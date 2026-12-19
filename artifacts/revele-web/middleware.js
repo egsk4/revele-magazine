@@ -58,6 +58,16 @@ const PAGES = {
     title: "Contact — Révèle",
     description: "Get in touch with the Révèle editorial team.",
   },
+  "/terms": {
+    title: "Terms of Service — Révèle",
+    description:
+      "The terms that apply to using the Révèle website and submitting work for publication.",
+  },
+  "/privacy": {
+    title: "Privacy Policy — Révèle",
+    description:
+      "How Révèle collects, uses and protects personal data from submissions and the website.",
+  },
   "/press": {
     title: "Press — Révèle",
     description: "Press and media resources for Révèle, a visual arts magazine.",

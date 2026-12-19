@@ -585,6 +585,18 @@ nav {
 .status-badge.shortlist { background: rgba(191,90,242,0.1); color: var(--shortlist-color); border: 1px solid rgba(191,90,242,0.25); }
 .status-badge.published { background: var(--published-bg); color: var(--published); border: 1px solid var(--published-border); }
 
+/* ═══════════ LEGAL PAGES ═══════════ */
+.legal-wrap { padding: 22px 20px; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.legal-head { background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 42px 48px; }
+.legal-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 42px 48px; }
+.legal-card h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 300; font-style: italic; margin: 30px 0 10px; }
+.legal-card h2:first-child { margin-top: 0; }
+.legal-card p, .legal-card li { font-size: 0.76rem; font-weight: 300; line-height: 1.9; color: var(--text-2); }
+.legal-card p { margin-bottom: 10px; }
+.legal-card ul { padding-left: 20px; margin: 6px 0 12px; }
+.legal-card a { color: var(--gold); }
+.legal-updated { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-top: 14px; }
+
 /* ═══════════ FAQ ═══════════ */
 .faq-wrap { padding: 22px 20px; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .faq-header { background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 42px 48px; }
@@ -598,7 +610,7 @@ nav {
 .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.35s ease; }
 .faq-a p { font-size: 0.76rem; font-weight: 300; line-height: 1.85; color: var(--text-2); padding: 0 26px 20px; }
 .faq-item.open .faq-icon { transform: rotate(45deg); }
-.faq-item.open .faq-a { max-height: 220px; }
+.faq-item.open .faq-a { max-height: 700px; }
 
 /* ═══════════ CONTACT ═══════════ */
 .contact-wrap { padding: 22px 20px; max-width: 1160px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
@@ -979,7 +991,7 @@ footer {
   .nl-banner { flex-direction: column; align-items: flex-start; padding: 24px; gap: 14px; }
   .nl-form { width: 100%; flex-direction: column; }
   .nl-input { width: 100%; }
-  .about-wrap, .issues-wrap, .submit-wrap, .press-wrap, .mood-wrap, .faq-wrap, .contact-wrap, .admin-wrap { padding: 14px; gap: 10px; }
+  .about-wrap, .issues-wrap, .submit-wrap, .press-wrap, .mood-wrap, .faq-wrap, .contact-wrap, .admin-wrap, .legal-wrap { padding: 14px; gap: 10px; }
   .about-hero-card, .submit-header { grid-template-columns: 1fr; }
   .about-l, .submit-header-l { padding: 30px 26px; border-right: none; border-bottom: 1px solid var(--border); }
   .about-r, .submit-header-r { padding: 30px 26px; }
@@ -1000,7 +1012,7 @@ footer {
   .mood-header { flex-direction: column; align-items: flex-start; gap: 12px; padding: 26px; }
   .mood-grid { grid-template-columns: 1fr; }
   .mood-cell:first-child { grid-column: span 1; }
-  .faq-header { padding: 26px; }
+  .faq-header, .legal-head, .legal-card { padding: 26px; }
   .faq-q { padding: 16px 18px; }
   .faq-a p { padding: 0 18px 16px; }
   footer { grid-template-columns: 1fr; }
@@ -1345,10 +1357,11 @@ footer {
     <div class="submit-body">
       <div class="guidelines-card">
         <div class="gl-head"><div class="gl-head-txt">Guidelines and requirements</div></div>
-        <div class="gl-row"><div class="gl-lbl">Image specifications</div><p class="gl-txt"><strong>Format:</strong> JPG or TIFF, sRGB colour profile<br><strong>Resolution:</strong> Minimum 300 DPI<br><strong>Dimensions:</strong> Min 2550 × 3300 px (8.5×11 in at 300 DPI)<br><strong>Quantity:</strong> 6 to 20 images per submission<br><br>No watermarks. Submit the original uncropped frame. After your submission is accepted we will send you a file upload link.</p></div>
+        <div class="gl-row"><div class="gl-lbl">Image specifications</div><p class="gl-txt"><strong>Format:</strong> JPG or TIFF, sRGB colour profile<br><strong>Resolution:</strong> Minimum 300 DPI<br><strong>Dimensions:</strong> Min 2550 × 3300 px (8.5×11 in at 300 DPI)<br><strong>Quantity:</strong> 6 to 20 images per submission<br><br>No watermarks. Submit the original uncropped frame. Upload final-quality files with your submission: we do not send upload links afterwards, so everything we need to review and publish your work must be in this form.</p></div>
         <div class="gl-row"><div class="gl-lbl">Team credits — required</div><p class="gl-txt">Every team member must be credited:<br><br><strong>Photographer</strong> — Name @handle<br><strong>Model(s)</strong> — Name @handle, agency if applicable<br><strong>Stylist</strong> — Name @handle<br><strong>Hair and Makeup</strong> — Name @handle<br><strong>Creative Director</strong> — Name @handle<br><strong>Wardrobe / Brands</strong> — label per image<br><br>Incomplete credits may delay or cancel publication.</p></div>
         <div class="gl-row"><div class="gl-lbl">The written story (optional)</div><p class="gl-txt">You may include a written piece of 200 to 800 words — the story behind the images. This is what makes Revele different, but it is not required.</p></div>
         <div class="gl-row"><div class="gl-lbl">Exclusivity</div><p class="gl-txt">Images must be unpublished and not posted on social media. After publication in Revele, exclusivity expires and you may share freely.</p></div>
+        <div class="gl-row"><div class="gl-lbl">Rights and publication</div><p class="gl-txt">You keep ownership of your work. By submitting, you agree to our <a href="#" onclick="return go('terms')" style="color:var(--gold)">Terms of Service</a> and <a href="#" onclick="return go('privacy')" style="color:var(--gold)">Privacy Policy</a>, and you give Révèle the right to publish your work, with credit, in our print and digital editions and to promote it if it is selected.</p></div>
         <div class="gl-row"><div class="gl-lbl">Response time</div><p class="gl-txt">Every submission is reviewed personally. Expect a response within <strong>7 to 10 days</strong>. All submissions receive a reply.</p></div>
       </div>
 
@@ -1371,6 +1384,10 @@ footer {
           <input id="f-files" type="file" accept="image/jpeg,image/tiff,image/png" multiple style="background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.74rem;padding:10px;width:100%;font-family:inherit">
           <div id="f-files-info" style="font-size:0.65rem;color:var(--text-3);margin-top:6px"></div>
           <div id="f-upload-progress" style="font-size:0.65rem;color:var(--gold);margin-top:6px;display:none"></div>
+        </div>
+        <div class="fg" style="display:flex;gap:10px;align-items:flex-start">
+          <input id="f-agree" type="checkbox" style="-webkit-appearance:checkbox;appearance:auto;width:17px;height:17px;padding:0;margin:2px 0 0;flex-shrink:0;accent-color:var(--gold);cursor:pointer">
+          <label for="f-agree" style="display:block;margin:0;text-transform:none;letter-spacing:0;font-size:0.7rem;font-weight:300;line-height:1.7;color:var(--text-2);cursor:pointer">I agree to the <a href="#" onclick="return go('terms')" style="color:var(--gold)">Terms of Service</a> and <a href="#" onclick="return go('privacy')" style="color:var(--gold)">Privacy Policy</a>, and I give Révèle the right to publish my submitted work, with credit, if it is selected. *</label>
         </div>
         <p class="form-note">All submissions are reviewed personally by our editor. We respond to every submission within 7–10 days.</p>
         <button class="f-btn" id="f-btn" onclick="submitForm()">
@@ -1403,16 +1420,112 @@ footer {
       <h1 class="pg-title">Questions,<br><em>answered.</em></h1>
     </div>
     <div class="faq-list">
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Do I need to be a professional photographer to submit?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Not at all. We welcome photographers at every stage, from first-time submitters to seasoned professionals. What matters is your point of view, not your resume or equipment.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I submit work shot on a phone?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Yes, as long as the files meet our minimum resolution requirements. Many phones can meet this. Check your export settings before submitting.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Is the written story required?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>No, it is optional. However, submissions that include a story are much more likely to be accepted. Even a few paragraphs can transform how we see your work.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I submit if I have already posted the images on Instagram?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Unfortunately no. We require that submitted images are unpublished. After your work is published in Revele, you are free to share it anywhere.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>How many images should I submit?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Between 6 and 20 images. We recommend around 10 to 15 for a well-rounded series. The images should feel cohesive and tell a single visual story.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Will I be paid for my work?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Revele is an independent publication in its launch phase. At this stage we do not offer monetary payment, but all featured photographers receive full credit, a digital tearsheet, and significant exposure across Instagram and MagCloud.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>How long does it take to hear back?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>We respond to every submission within 7 to 10 days. You will receive a reply whether your work is accepted or not.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>What genres or styles do you publish?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>All genres are welcome — portrait, documentary, street, fashion, fine art, landscape, conceptual. Visit our Mood page for the aesthetic direction of Issue 01, but do not let it limit you.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Do you accept series shot in colour and black and white?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Yes. Both are welcome. What matters is that the choice feels intentional.</p></div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I submit to more than one issue at a time?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Currently only Issue 01 is open. If your work is not selected for Issue 01, you are welcome to submit new or different work to future issues.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>How do I submit my work?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Go to the <a href="#" onclick="return go('submit')" style="color:var(--gold)">Submit</a> page, fill in your details, series title and team credits, add your story if you have one, upload 6 to 20 images, agree to the Terms and send. You will see a confirmation on screen straight away.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>What do my image files need to be?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>JPG or TIFF in sRGB (the form also accepts PNG), at least 2550 × 3300 px at 300 DPI, up to 300MB per file and 1GB in total. No watermarks, and please send the original uncropped frame.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Will you ask me for files later?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>No. We do not send upload links. Everything we need to review and publish your work must be in your original submission, so upload final-quality files from the start.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Why are team credits required?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Everyone who made the work is credited: photographer, models, stylist, hair and makeup, creative director, and wardrobe or brands. Incomplete credits may delay or cancel publication.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I submit images I have already posted online?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>No. Images must be unpublished and not posted on social media. Once your work is published in Révèle, exclusivity ends and you can share it anywhere.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>What rights do I give Révèle?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>You keep ownership and copyright. By submitting, you agree to our <a href="#" onclick="return go('terms')" style="color:var(--gold)">Terms of Service</a> and give us a non-exclusive licence to publish your work, with credit, in our print and digital editions and to promote it, if it is selected. Work that is not selected is used only for review.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Where will selected work appear?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>In Révèle's digital and print editions, and in promotion of the issue on our website and Instagram @revele.mag.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Is there a fee, and do you pay contributors?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>It is free to enter. Révèle is an independent publication in its launch phase and does not currently pay contributors. Featured photographers receive full credit, a digital tearsheet and promotion across our channels.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>How long until I hear back, and how do I check my status?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Within 7 to 10 days, and every submission receives a reply whether it is accepted or not. At any time you can use the status tracker at the bottom of the Submit page with the email address you submitted with.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Something went wrong with my upload, or I need to correct or withdraw my submission.</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Email <a href="mailto:submissions@revelemagazine.com" style="color:var(--gold)">submissions@revelemagazine.com</a> from the address you submitted with and tell us what you need. We can help with upload problems, corrections to credits, and withdrawals before publication.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Which email address should I use?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>submissions@revelemagazine.com for anything about a submission you have made, management@revelemagazine.com for partnerships, collaborations and advertising, and inquiries@revelemagazine.com for press and everything else.</p></div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)"><span>Can I submit again if my work is not selected?</span><span class="faq-icon">+</span></div><div class="faq-a"><p>Yes. You are welcome to submit new or different work to future issues.</p></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="terms" class="pg">
+  <div class="legal-wrap">
+    <div class="legal-head">
+      <div class="eyebrow" style="margin-bottom:16px">Legal</div>
+      <h1 class="pg-title">Terms of<br><em>Service.</em></h1>
+      <div class="legal-updated">Last updated 19 December 2026</div>
+    </div>
+    <div class="legal-card">
+      <h2>1. About these terms</h2>
+      <p>Révèle ("we", "us") is an independent visual arts magazine based in Doha, Qatar. By using revelemagazine.com or submitting work to us, you agree to these Terms and to our <a href="#" onclick="return go('privacy')">Privacy Policy</a>. If you do not agree, please do not submit.</p>
+      <h2>2. Who can submit</h2>
+      <p>You must be at least 18 years old. If you are younger, a parent or legal guardian must submit on your behalf and agree to these Terms.</p>
+      <h2>3. What you confirm when you submit</h2>
+      <ul>
+        <li>You own or control all rights in the images, text and credits you submit.</li>
+        <li>You have the permission of everyone who appears in the work and of everyone who contributed to it, including models, stylists, creative directors and any other credited team members.</li>
+        <li>Your work does not infringe anyone's copyright, privacy or other rights, and is lawful.</li>
+        <li>The images are unpublished and have not been posted on social media. This exclusivity ends once your work is published in Révèle.</li>
+        <li>Your team credits are accurate and complete.</li>
+        <li>You have uploaded final-quality files with your submission. We do not send upload links afterwards.</li>
+      </ul>
+      <h2>4. Your rights and the licence you give us</h2>
+      <p>You keep ownership and copyright in your work. By submitting, you give Révèle a non-exclusive, worldwide, royalty-free licence to store, copy and review your submission.</p>
+      <p>If your work is selected for publication, you also give us a non-exclusive, worldwide, royalty-free licence to reproduce, publish, display and distribute it, with credit to you and your team, in the print and digital editions of the issue (including through third-party printing and distribution platforms such as MagCloud), and to use it to promote Révèle and that issue on our website, our social media channels including Instagram, and in press materials.</p>
+      <p>The licence for the published issue is perpetual, because we cannot recall copies that have already been published or printed. We will not materially alter your images. We may make technical adjustments for print and web, such as resizing and colour profile conversion, and arrange them in the layout of the issue.</p>
+      <p>Work that is not selected is used only for review and is not published.</p>
+      <h2>5. Selection and no obligation</h2>
+      <p>Every submission is read personally by our editor. Submitting does not guarantee publication, and editorial decisions are ours. We aim to reply within 7 to 10 days, but this is a target, not a promise.</p>
+      <h2>6. Credit and payment</h2>
+      <p>Featured photographers receive full credit in print and digital editions, a digital tearsheet and promotion across Révèle channels. At this stage we do not pay contributors, and we do not charge a fee to submit.</p>
+      <h2>7. Withdrawing a submission</h2>
+      <p>You may ask us to withdraw your submission before it is published by emailing <a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a> from the address you submitted with. After publication, we will remove your work from our website and social channels on reasonable request, but we cannot recall copies of the issue that have already been published or printed.</p>
+      <h2>8. Using the website</h2>
+      <p>Do not misuse the site. This includes attempting to gain unauthorised access, uploading malicious files, scraping or overloading our systems, or submitting unlawful or infringing material. We may reject or remove any submission and block access if these Terms are broken.</p>
+      <h2>9. Our content</h2>
+      <p>The Révèle name, logo, website design and text are ours or our licensors'. Please do not use them without our written permission.</p>
+      <h2>10. Disclaimers and liability</h2>
+      <p>The website is provided "as is". Please keep copies of your original files, as we cannot guarantee that uploads will never be lost. To the fullest extent permitted by law, Révèle is not liable for indirect or consequential losses arising from your use of the website or your submission. Nothing in these Terms limits any liability that cannot be limited by law.</p>
+      <h2>11. Changes</h2>
+      <p>We may update these Terms. Changes apply from the date they are posted on this page. Submissions you made before a change remain covered by the Terms in force when you submitted.</p>
+      <h2>12. Governing law</h2>
+      <p>These Terms are governed by the laws of the State of Qatar, and the courts of Doha have jurisdiction over any dispute, unless the law where you live gives you rights that cannot be waived.</p>
+      <h2>13. Contact</h2>
+      <p>Questions about these Terms: <a href="mailto:inquiries@revelemagazine.com">inquiries@revelemagazine.com</a>. Questions about a submission: <a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a>.</p>
+    </div>
+  </div>
+</div>
+
+<div id="privacy" class="pg">
+  <div class="legal-wrap">
+    <div class="legal-head">
+      <div class="eyebrow" style="margin-bottom:16px">Legal</div>
+      <h1 class="pg-title">Privacy<br><em>Policy.</em></h1>
+      <div class="legal-updated">Last updated 19 December 2026</div>
+    </div>
+    <div class="legal-card">
+      <h2>1. Who we are</h2>
+      <p>Révèle is an independent visual arts magazine based in Doha, Qatar. We are responsible for the personal data described in this policy. Contact: <a href="mailto:inquiries@revelemagazine.com">inquiries@revelemagazine.com</a>.</p>
+      <h2>2. What we collect</h2>
+      <ul>
+        <li><strong>Submissions:</strong> your name, email address, Instagram handle (optional), series title, team credits (which include the names and handles of other people), your optional written story, your image files, and the date and status of your submission.</li>
+        <li><strong>Newsletter:</strong> your email address, if you subscribe.</li>
+        <li><strong>Technical data:</strong> basic request data such as your IP address, which our hosting providers process to run the site, prevent abuse and limit repeated requests.</li>
+        <li><strong>Emails you send us:</strong> the messages and attachments themselves.</li>
+      </ul>
+      <p>We do not use advertising cookies or third-party advertising trackers on this site. The site loads its fonts from Google Fonts, which means Google receives your IP address when a page loads.</p>
+      <h2>3. How we use it</h2>
+      <ul>
+        <li>To review submissions and tell you our decision.</li>
+        <li>To publish selected work with credit, and to promote it, as set out in our <a href="#" onclick="return go('terms')">Terms of Service</a>.</li>
+        <li>To let you check your submission status.</li>
+        <li>To send newsletter updates to people who subscribed.</li>
+        <li>To keep the site secure and to meet legal obligations.</li>
+      </ul>
+      <h2>4. Who we share it with</h2>
+      <p>We do not sell personal data. We share it only with service providers that host our website, store files and data, send and receive email, and notify our team of new submissions. They may only use it to provide those services. Work we publish, and the credits that go with it, is public.</p>
+      <h2>5. International transfers</h2>
+      <p>Our providers may process data in countries other than where you live. We use providers that apply reasonable safeguards.</p>
+      <h2>6. How long we keep it</h2>
+      <p>We keep submissions while they are under review and afterwards for our records. Work we publish stays in our archive. You can ask us to delete unselected files at any time. We keep newsletter emails until you unsubscribe.</p>
+      <h2>7. Your rights</h2>
+      <p>Depending on where you live, you may have the right to access, correct or delete your personal data, to withdraw consent, and to object to or restrict how we use it. Email <a href="mailto:inquiries@revelemagazine.com">inquiries@revelemagazine.com</a> and we will respond within a reasonable time.</p>
+      <h2>8. People you credit</h2>
+      <p>If you list other people in your team credits, you confirm that you may share their names and handles with us for publication.</p>
+      <h2>9. Children</h2>
+      <p>Our site is not directed at anyone under 18, and we do not knowingly collect their data without a parent or guardian.</p>
+      <h2>10. Security</h2>
+      <p>We use reasonable measures to protect your data, but no system is perfectly secure.</p>
+      <h2>11. Changes</h2>
+      <p>We may update this policy and will post the new version here with a new date.</p>
     </div>
   </div>
 </div>
@@ -1427,7 +1540,7 @@ footer {
       <h1 class="pg-title">Get in<br><em>touch.</em></h1>
     </div>
     <div class="contact-grid">
-      <div class="contact-card"><h3>Submissions</h3><p>For submitting your photographic work to Issue 01 or future issues.</p><a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a></div>
+      <div class="contact-card"><h3>Submissions</h3><p>For issues regarding your submission, such as upload problems, status updates or corrections. To submit your work, use the form on the Submit page.</p><a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a></div>
       <div class="contact-card"><h3>Management</h3><p>For partnerships, collaborations, advertising, or business enquiries.</p><a href="mailto:management@revelemagazine.com">management@revelemagazine.com</a></div>
       <div class="contact-card"><h3>General Inquiries</h3><p>For press, questions, feedback, or anything else.</p><a href="mailto:inquiries@revelemagazine.com">inquiries@revelemagazine.com</a></div>
     </div>
@@ -1485,7 +1598,7 @@ footer {
       <h1 class="opencall-title">The First Gaze<br><em>A call for photographers</em></h1>
       <div class="opencall-meta">
         <div class="opencall-meta-item"><strong>Issue 01</strong>The First Gaze</div>
-        <div class="opencall-meta-item"><strong>1 Sept 2026</strong>Submission deadline</div>
+        <div class="opencall-meta-item"><strong id="oc-deadline-short">—</strong>Submission deadline</div>
         <div class="opencall-meta-item"><strong>Free</strong>No entry fee</div>
         <div class="opencall-meta-item"><strong>Digital + Print</strong>Publication format</div>
       </div>
@@ -1505,7 +1618,7 @@ footer {
       <div class="opencall-req-card">
         <div class="opencall-req-title">Technical requirements</div>
         <ul class="opencall-req-list">
-          <li>Minimum 2550 × 3300 px (300 DPI) for final selected files</li>
+          <li>Minimum 2550 × 3300 px (300 DPI) for all submitted files</li>
           <li>JPG or TIFF, sRGB colour profile</li>
           <li>Include a written story — the narrative behind your images</li>
           <li>Full team credits: photographer, stylist, MUA, model, location</li>
@@ -1521,7 +1634,7 @@ footer {
     </div>
     <div class="opencall-cta">
       <div class="opencall-deadline">
-        <strong>1 September 2026</strong>
+        <strong id="oc-deadline-long">—</strong>
         <span>Submission deadline · Free to enter · Open internationally</span>
       </div>
       <button class="btn btn-gold" onclick="go('submit')">Submit your work</button>
@@ -1700,6 +1813,8 @@ footer {
         <li><a href="#" onclick="return go('opencall')">Open Call</a></li>
         <li><a href="#" onclick="return go('featured')">Featured</a></li>
         <li><a href="#" onclick="return go('press')">Press</a></li>
+        <li><a href="#" onclick="return go('terms')">Terms of Service</a></li>
+        <li><a href="#" onclick="return go('privacy')">Privacy Policy</a></li>
       </ul>
     </div>
     <div class="foot-col">
@@ -1777,12 +1892,21 @@ async function loadDeadline() {
       SUBMISSION_DEADLINE = new Date(data.deadline);
       checkDeadline();
       updateCountdown();
+      renderDeadline();
     }
   } catch (err) { console.error('[loadDeadline]', err); }
 }
 loadDeadline();
 
 let SUBMISSION_DEADLINE = new Date('2026-09-01T00:00:00');
+
+// Open Call page dates follow the deadline set in the admin panel (Asia/Qatar so the day matches the magazine's).
+function renderDeadline() {
+  const fmt = month => SUBMISSION_DEADLINE.toLocaleDateString('en-GB', { day: 'numeric', month, year: 'numeric', timeZone: 'Asia/Qatar' });
+  const short = document.getElementById('oc-deadline-short'), long = document.getElementById('oc-deadline-long');
+  if (short) short.textContent = fmt('short');
+  if (long) long.textContent = fmt('long');
+}
 
 function updateCountdown() {
   const unitsEl = document.getElementById('countdown-units');
@@ -1808,7 +1932,7 @@ updateCountdown(); setInterval(updateCountdown, 1000);
 const PAGE_PATHS = {
   home: '/', about: '/about', issues: '/issues', mood: '/mood',
   submit: '/submit', faq: '/faq', contact: '/contact', press: '/press',
-  opencall: '/opencall', featured: '/featured', admin: '/admin'
+  opencall: '/opencall', featured: '/featured', admin: '/admin', terms: '/terms', privacy: '/privacy'
 };
 
 function go(id) {
@@ -1943,6 +2067,7 @@ async function submitForm() {
   statusEl.className = 'f-status'; statusEl.textContent = '';
   if (!name || !email || !title || !credits) { statusEl.className = 'f-status err'; statusEl.textContent = 'Please fill in all required fields marked *.'; return; }
   if (!email.includes('@') || !email.includes('.')) { statusEl.className = 'f-status err'; statusEl.textContent = 'Please enter a valid email address.'; return; }
+  if (!document.getElementById('f-agree').checked) { statusEl.className = 'f-status err'; statusEl.textContent = 'Please agree to the Terms of Service and Privacy Policy to submit.'; return; }
   if (files.length < MIN_FILES || files.length > MAX_FILES) { statusEl.className = 'f-status err'; statusEl.textContent = `Please select between ${MIN_FILES} and ${MAX_FILES} images.`; return; }
   for (const f of files) {
     if (!ALLOWED_FILE_TYPES.has(f.type)) { statusEl.className = 'f-status err'; statusEl.textContent = `"${f.name}" is not a JPG, TIFF, or PNG file.`; return; }
@@ -1969,6 +2094,7 @@ async function submitForm() {
     statusEl.className = 'f-status ok'; statusEl.textContent = `✓ ${data.message} Use the tracker below to check your status from any device.`;
     ['f-name','f-email','f-insta','f-title','f-credits','f-story'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('f-files').value = '';
+    document.getElementById('f-agree').checked = false;
     document.getElementById('f-files-info').textContent = '';
     document.getElementById('cc-credits').textContent = '0 / 3000'; document.getElementById('cc-story').textContent = '0 / 5000';
     checkBackend();
@@ -2020,7 +2146,7 @@ async function adminLogin() {
     document.getElementById('admin-gate-wrap').style.display = 'none';
     document.getElementById('admin-panel').style.display = 'block';
     const dlInput = document.getElementById('deadline-input');
-    if (dlInput) dlInput.value = SUBMISSION_DEADLINE.toISOString().slice(0,16);
+    if (dlInput) dlInput.value = new Date(SUBMISSION_DEADLINE - SUBMISSION_DEADLINE.getTimezoneOffset() * 60000).toISOString().slice(0,16);
     loadAdmin(); loadAdminStats();
   } catch { errEl.textContent = 'Could not reach server.'; errEl.style.display = 'block'; }
   finally { spin.style.display = 'none'; btnTxt.textContent = 'Enter'; }
@@ -2044,6 +2170,7 @@ async function saveDeadline() {
       SUBMISSION_DEADLINE = new Date(iso);
       checkDeadline();
       updateCountdown();
+      renderDeadline();
       if (statusEl) { statusEl.style.display = 'inline'; setTimeout(() => statusEl.style.display = 'none', 2000); }
     } else {
       alert('Failed to save deadline.');
@@ -2212,7 +2339,7 @@ async function exportCSV() {
 
 function buildEmailDraft(sub) {
   if (!sub) return '';
-  if (sub.status === 'accepted') return `Subject: Your Submission to Révèle — Issue 01\n\nDear ${sub.name},\n\nThank you for submitting your series "${sub.series}" to Issue 01 — The First Gaze.\n\nWe are delighted to let you know that your work has been selected for publication in our debut issue.\n\nWe will be in touch shortly with next steps, including a secure link to upload your final high-resolution image files.\n\nIt is a privilege to publish your work.\n\nWith warmth,\nEbrahim Kassem\nFounder and Editor, Révèle Magazine\nsubmissions@revelemagazine.com`;
+  if (sub.status === 'accepted') return `Subject: Your Submission to Révèle — Issue 01\n\nDear ${sub.name},\n\nThank you for submitting your series "${sub.series}" to Issue 01 — The First Gaze.\n\nWe are delighted to let you know that your work has been selected for publication in our debut issue.\n\nWe will be in touch shortly with next steps, It is a privilege to publish your work.\n\nWith warmth,\nEbrahim Kassem\nFounder and Editor, Révèle Magazine\nsubmissions@revelemagazine.com`;
   if (sub.status === 'declined') return `Subject: Your Submission to Révèle — Issue 01\n\nDear ${sub.name},\n\nThank you for submitting your series "${sub.series}" to Issue 01 — The First Gaze.\n\nAfter careful consideration, we are not able to include your work in this issue. We genuinely encourage you to submit to future issues.\n\nThank you for sharing your vision with us.\n\nWith respect,\nEbrahim Kassem\nFounder and Editor, Révèle Magazine\nsubmissions@revelemagazine.com`;
   return '';
 }
