@@ -1,0 +1,33 @@
+// Shared SEO config for middleware.js and the /api/sitemap + /api/robots functions.
+// Everything deployment-specific comes from env vars (set them in Vercel):
+//   SITE_URL                  canonical origin, e.g. https://www.revelemagazine.com
+//   API_BASE                  API origin used for featured pages
+//   GOOGLE_SITE_VERIFICATION  token for the Search Console meta tag (optional)
+//   GOOGLE_VERIFICATION_FILE  filename of a Search Console HTML file, e.g. google1234abcd.html (optional)
+//   ORG_INSTAGRAM, ORG_EMAIL  Organization schema details (optional overrides)
+
+export const SITE_URL = (process.env.SITE_URL || "https://www.revelemagazine.com").replace(/\/+$/, "");
+export const API_BASE = (process.env.API_BASE || "https://revele-magazine.onrender.com").replace(/\/+$/, "");
+export const ORG = {
+  name: "Révèle",
+  founder: "Ebrahim Kassem",
+  instagram: process.env.ORG_INSTAGRAM || "https://instagram.com/revele.mag",
+  email: process.env.ORG_EMAIL || "inquiries@revelemagazine.com",
+};
+
+// Public, indexable pages. Private routes (e.g. /admin) are deliberately absent.
+export const PAGES = {
+  "/": { title: "Révèle — Visual Arts Magazine", description: "Révèle is a visual arts magazine dedicated to the story behind the image. Open submissions for Issue 01: The First Gaze." },
+  "/about": { title: "About Révèle — The Story Behind the Image", description: "Révèle is dedicated to the story that lives behind the photograph — the moment before the shutter, the world the photographer carried into the frame, the silence after." },
+  "/issues": { title: "Issues — Révèle Visual Arts Magazine", description: "Browse the issues of Révèle, a visual arts magazine built around the stories behind the image." },
+  "/mood": { title: "Mood — The Aesthetic of Révèle", description: "A visual mood board of the tone and texture Révèle is drawn to: the quiet, the overlooked, the tender." },
+  "/submit": { title: "Submit Your Photography — Révèle", description: "Submit your photography, and optionally the story behind it, for consideration in an upcoming issue of Révèle." },
+  "/faq": { title: "FAQ — Submitting to Révèle", description: "Answers to common questions about submitting to, and being featured in, Révèle: formats, rights, deadlines and what happens after you submit." },
+  "/contact": { title: "Contact Révèle — Editorial Team", description: "Get in touch with the Révèle editorial team about submissions, press and general enquiries." },
+  "/terms": { title: "Terms of Service — Révèle", description: "The terms that apply to using the Révèle website and submitting work for publication." },
+  "/privacy": { title: "Privacy Policy — Révèle", description: "How Révèle collects, uses and protects personal data from submissions and the website." },
+  "/press": { title: "Press & Brand Assets — Révèle", description: "Press and media resources for Révèle, a visual arts magazine based in Doha, Qatar." },
+  "/opencall": { title: "Open Call — Issue 01: The First Gaze — Révèle", description: "Révèle's open call for photographers: the theme of Issue 01, The First Gaze, the requirements, and the submission deadline." },
+  "/featured": { title: "Featured Photographers — Révèle", description: "Editorial features from photographers whose work has been selected for Révèle, each with the full story behind the series." },
+};
+export const PRIVATE_PATHS = ["/admin"];

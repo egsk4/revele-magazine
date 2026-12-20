@@ -32,6 +32,9 @@ export const submissions = pgTable("submissions", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
   rating: integer("rating").default(0),
+  // Proof the submitter agreed to the Terms of Service and Privacy Policy. Null on submissions made before this was recorded.
+  consentAt: timestamp("consent_at", { withTimezone: true }),
+  consentVersion: text("consent_version"),
 });
 
 export const newsletter = pgTable("newsletter", {

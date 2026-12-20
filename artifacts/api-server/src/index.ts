@@ -1,4 +1,5 @@
 import app from "./app";
+import { ensureSchema } from "@workspace/db";
 import { logger } from "./lib/logger";
 
 const rawPort = process.env["PORT"];
@@ -13,6 +14,14 @@ const port = Number(rawPort);
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
+}
+
+// If the migration fails, queries on submissions would fail too, so refuse to start and make the cause obvious in the logs.
+try {
+  await ensureSchema();
+} catch (err) {
+  logger.error({ err }, "Database migration failed");
+  process.exit(1);
 }
 
 app.listen(port, (err) => {

@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/robots.txt", "destination": "/api/robots" },
+    { "source": "/:f(google[a-zA-Z0-9]+\\.html)", "destination": "/api/gverify?f=:f" },
+    { "source": "/((?!assets/|api/).*)", "destination": "/index.html" }
   ]
 }

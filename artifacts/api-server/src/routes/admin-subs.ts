@@ -103,7 +103,7 @@ router.get("/admin/analytics", requireAdmin, async (_req, res) => {
 router.get("/admin/export", requireAdmin, async (_req, res) => {
   try {
     const rows = await db.select().from(submissions).orderBy(desc(submissions.createdAt));
-    const headers = ["id", "name", "email", "instagram", "series", "issue", "status", "rating", "createdAt"];
+    const headers = ["id", "name", "email", "instagram", "series", "issue", "status", "rating", "createdAt", "consentAt", "consentVersion"];
     const escapeCsv = (val: unknown) => {
       const s = val === null || val === undefined ? "" : String(val);
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -128,6 +128,52 @@ router.patch("/admin/subs/:id", requireAdmin, async (req, res) => {
   } catch (err) {
     console.error("Error updating status:", err);
     res.status(500).json({ error: "Failed to update status" });
+  }
+});
+
+// Edit the details a submitter typed in (fixes typos, corrects credits, etc.).
+// Files, consent record, status and notes are not editable here.
+const EDITABLE_TEXT_FIELDS = {
+  name: { max: 200, required: true },
+  email: { max: 200, required: true },
+  instagram: { max: 100, required: false },
+  series: { max: 300, required: true },
+  credits: { max: 3000, required: true },
+  story: { max: 5000, required: false },
+  issue: { max: 200, required: true },
+} as const;
+
+router.patch("/admin/subs/:id/details", requireAdmin, async (req, res) => {
+  try {
+    const body = req.body ?? {};
+    const update: Partial<typeof submissions.$inferInsert> = {};
+
+    for (const [field, rule] of Object.entries(EDITABLE_TEXT_FIELDS)) {
+      if (!(field in body)) continue;
+      const raw = body[field];
+      if (raw !== null && typeof raw !== "string") return res.status(400).json({ error: `Invalid ${field}` });
+      const value = (raw ?? "").trim();
+      if (value.length > rule.max) return res.status(400).json({ error: `${field} is too long (max ${rule.max} characters)` });
+      if (!value && rule.required) return res.status(400).json({ error: `${field} is required` });
+      (update as Record<string, string | null>)[field] = value || null;
+    }
+
+    if (typeof update.email === "string") {
+      if (!update.email.includes("@")) return res.status(400).json({ error: "Please enter a valid email address" });
+      update.email = update.email.toLowerCase();
+    }
+    if (Object.keys(update).length === 0) return res.status(400).json({ error: "Nothing to update" });
+
+    const rows = await db
+      .update(submissions)
+      .set({ ...update, updatedAt: new Date() })
+      .where(eq(submissions.id, req.params.id))
+      .returning();
+    if (rows.length === 0) return res.status(404).json({ error: "Submission not found" });
+    res.json({ success: true, submission: rows[0] });
+  } catch (err) {
+    console.error("Error editing submission:", err);
+    res.status(500).json({ error: "Failed to save changes" });
   }
 });
 

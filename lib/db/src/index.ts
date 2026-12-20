@@ -14,3 +14,13 @@ export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";
+
+// The production database is not migrated by hand, so add any new columns at startup.
+// Idempotent: safe to run on every boot.
+export async function ensureSchema(): Promise<void> {
+  await pool.query(
+    `ALTER TABLE submissions
+       ADD COLUMN IF NOT EXISTS consent_at timestamptz,
+       ADD COLUMN IF NOT EXISTS consent_version text`,
+  );
+}
