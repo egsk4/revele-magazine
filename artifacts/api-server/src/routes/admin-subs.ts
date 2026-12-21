@@ -4,6 +4,8 @@ import { dispatchSubmission, notifyEdit } from "../lib/discordQueue";
 // Admin CRUD for submissions, stats, analytics, and CSV export.
 // All routes require "Authorization: Bearer <token>".
 
+import { pipeline } from "node:stream/promises";
+import { exportNames, seriesZip } from "../lib/seriesExport";
 import { Router } from "express";
 import { randomUUID } from "crypto";
 import { db, pool } from "@workspace/db";
@@ -337,6 +339,36 @@ router.delete("/admin/subs/:id/files", requireAdmin, async (req, res) => {
   }
 });
 
+router.get("/admin/subs/:id/download", requireAdmin, async (req, res) => {
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+  try {
+    const [sub] = await db.select().from(submissions).where(eq(submissions.id, String(req.params.id))).limit(1);
+    if (!sub?.files?.length) return res.sendStatus(404);
+    async function* read(key: string) {
+      const object = await r2.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }), {
+        abortSignal: controller.signal,
+      });
+      if (!object.Body) throw new Error("Missing original");
+      yield* object.Body.transformToWebStream();
+    }
+    const names = exportNames(sub);
+    res.set("Cache-Control", "private, no-store");
+    if (req.query.frame !== undefined) {
+      const index = names.frames.indexOf(String(req.query.frame));
+      if (index < 0) return res.sendStatus(404);
+      res.attachment(names.frames[index]);
+      await pipeline(read(sub.files[index]), res);
+    } else {
+      res.attachment(names.archive);
+      await pipeline(seriesZip(sub, read), res);
+    }
+  } catch {
+    if (!res.headersSent && !res.destroyed) res.sendStatus(502);
+    else res.destroy();
+  }
+});
+
 router.get("/admin/subs/:id/files", requireAdmin, async (req, res) => {
   try {
     const rows = await db.select().from(submissions).where(eq(submissions.id, String(req.params.id))).limit(1);
@@ -350,7 +382,7 @@ router.get("/admin/subs/:id/files", requireAdmin, async (req, res) => {
         return { key, url };
       })
     );
-    res.json({ files: urls });
+    res.set("Cache-Control", "private, no-store").json({ files: urls, ...exportNames(sub) });
   } catch (err) {
     console.error("Error generating file URLs:", err);
     res.status(500).json({ error: "Failed to load files" });
