@@ -2126,10 +2126,11 @@ async function trackSubmission() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Server error');
     if (!data.found) { resultEl.innerHTML = `<div class="tracker-notfound">No submission found for <strong>${escHtml(email)}</strong>.<br>If you submitted recently, please allow a few minutes and try again.</div>`; return; }
-    const sub  = data.submission;
-    const msg  = STATUS_MESSAGES[sub.status] || 'Status update pending.';
-    const date = new Date(sub.submitted).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-    resultEl.innerHTML = `<div class="tracker-card-inner"><div class="tracker-status-row"><div class="tracker-series">Your submission</div><span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div><div class="tracker-meta"><span>Submitted: ${date}</span></div><div class="tracker-message">${escHtml(msg)}</div></div>`;
+    resultEl.innerHTML = (data.submissions || [data.submission]).map(sub => {
+      const msg  = STATUS_MESSAGES[sub.status] || 'Status update pending.';
+      const date = new Date(sub.submitted).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+      return `<div class="tracker-card-inner"><div class="tracker-status-row"><div class="tracker-series">${escHtml(sub.issue || 'Your submission')}</div><span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div><div class="tracker-meta"><span>Submitted: ${date}</span></div><div class="tracker-message">${escHtml(msg)}</div></div>`;
+    }).join('');
   } catch { resultEl.innerHTML = `<div class="tracker-notfound">Could not retrieve status. Please try again.</div>`; }
 }
 
