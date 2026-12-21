@@ -4442,6 +4442,37 @@
         object-fit: cover;
         border-radius: 0;
       }
+      #modal-box .save-frame {
+        width: 100%;
+        min-height: 42px;
+        margin-top: 6px;
+        padding: 6px;
+        border: 1px solid #bda27666;
+        background: #bda27616;
+        color: inherit;
+        font-size: 12px;
+        border-radius: 12px;
+      }
+      #modal-box .series-tools {
+        grid-column: 1/-1;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        font: 13px/1.5 system-ui;
+        text-transform: none;
+        letter-spacing: normal;
+      }
+      #modal-box .series-tools button {
+        border-radius: 24px;
+        padding: 12px 18px;
+        color: #181410;
+        background: linear-gradient(120deg, #efdfbc, #c7ac76);
+      }
+      .series-tools span {
+        flex: 1 1 180px;
+        overflow-wrap: anywhere;
+      }
       .proof-item a {
         display: block;
         padding: 6px;
@@ -7149,6 +7180,48 @@
         }
       }
 
+      async function saveOriginals(id, name, isSeries, button, status) {
+        if (!adminToken || button.disabled) return;
+        button.disabled = true;
+        const oldText = button.textContent;
+        button.textContent = "Saving…";
+        try {
+          const handle = window.showSaveFilePicker
+            ? await window.showSaveFilePicker({ suggestedName: name })
+            : null;
+          const query = isSeries ? "" : "?frame=" + encodeURIComponent(name);
+          const response = await fetch(API + "/api/admin/subs/" + encodeURIComponent(id) + "/download" + query, {
+            headers: { Authorization: "Bearer " + adminToken },
+          });
+          if (!response.ok || !response.body) throw new Error("Download failed");
+          let bytes = 0;
+          const stream = response.body.pipeThrough(new TransformStream({
+            transform(chunk, controller) {
+              bytes += chunk.byteLength;
+              button.textContent = (bytes / 1048576).toFixed(1) + " MB";
+              controller.enqueue(chunk);
+            },
+          }));
+          if (handle) {
+            await stream.pipeTo(await handle.createWritable());
+          } else {
+            const blob = await new Response(stream, { headers: { "Content-Type": response.headers.get("Content-Type") || "application/octet-stream" } }).blob();
+            const url = URL.createObjectURL(blob);
+            const link = el("a", { href: url, download: name });
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+          }
+          status.textContent = isSeries ? "Unzip " + name + " and open index.html offline." : "Download · " + name;
+        } catch (err) {
+          if (err.name !== "AbortError") status.textContent = "Download failed. Reopen this submission and try again, or save one frame at a time.";
+        } finally {
+          button.disabled = false;
+          button.textContent = oldText;
+        }
+      }
+
       async function loadSubmissionFiles(id) {
         if (!adminToken) return;
         const grid = document.getElementById("modal-files-grid");
@@ -7167,6 +7240,14 @@
             return;
           }
           grid.replaceChildren();
+          const status = el("span", { role: "status", textContent: "Artist-labelled originals, credits and an offline contact sheet. Unzip to view." });
+          if (data.archive) {
+            const download = el("button", {
+              type: "button", title: data.archive, textContent: "↓ Download series · ZIP",
+              onclick: () => saveOriginals(id, data.archive, true, download, status),
+            });
+            grid.append(el("div", { className: "series-tools" }, download, status));
+          }
           data.files.forEach((file, i) => {
             const preview = el(
               "button",
@@ -7186,6 +7267,13 @@
                 "div",
                 { className: "proof-item" },
                 preview,
+                ...(data.frames?.[i] ? [el("button", {
+                  className: "save-frame",
+                  type: "button",
+                  title: data.frames[i],
+                  textContent: "↓ Save " + String(i + 1).padStart(2, "0"),
+                  onclick: (event) => saveOriginals(id, data.frames[i], false, event.currentTarget, status),
+                })] : []),
                 el("a", { href: file.url, target: "_blank", rel: "noopener", textContent: "Original ↗" }),
               ),
             );
