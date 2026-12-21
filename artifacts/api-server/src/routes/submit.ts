@@ -8,7 +8,8 @@ import { writeLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
 import { db } from "@workspace/db";
 import { submissions } from "@workspace/db/schema";
-import { sendDiscordWebhook } from "../lib/discordWebhook";
+import { sql } from "drizzle-orm";
+import { dispatchSubmission } from "../lib/discordQueue";
 import { TERMS_VERSION } from "../lib/terms";
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
 import { r2, R2_BUCKET } from "../lib/r2";
@@ -77,40 +78,28 @@ router.post("/submit", writeLimiter, async (req, res) => {
     const cleanInstagram = typeof instagram === "string" && instagram.trim() ? instagram.trim() : null;
     const submissionId = randomUUID();
 
-    await db.insert(submissions).values({
-      id: submissionId,
-      name: cleanName,
-      email: email.trim().toLowerCase(),
-      instagram: cleanInstagram,
-      series: cleanSeries,
-      credits: credits.trim(),
-      story: cleanStory,
-      issue: cleanIssue,
-      status: "received",
-      isRead: false,
-      rating: 0,
-      files,
-      consentAt: new Date(),
-      consentVersion: TERMS_VERSION,
+    // A successful response means the submission and its alert are both durable.
+    const jobId = "submission:" + submissionId;
+    await db.transaction(async (tx) => {
+      await tx.insert(submissions).values({
+        id: submissionId,
+        name: cleanName,
+        email: email.trim().toLowerCase(),
+        instagram: cleanInstagram,
+        series: cleanSeries,
+        credits: credits.trim(),
+        story: cleanStory,
+        issue: cleanIssue,
+        status: "received",
+        isRead: false,
+        rating: 0,
+        files,
+        consentAt: new Date(),
+        consentVersion: TERMS_VERSION,
+      });
+      await tx.execute(sql`INSERT INTO discord_jobs(id, record_id) VALUES (${jobId}, ${submissionId})`);
     });
-
-    sendDiscordWebhook(process.env.SUBMISSIONS_WEBHOOK, {
-      title: `📸 New Submission — ${cleanSeries}`,
-      color: 0xd4af37,
-      fields: [
-        { name: "👤 Photographer", value: cleanName, inline: true },
-        { name: "📧 Email", value: email.trim().toLowerCase(), inline: true },
-        { name: "📸 Instagram", value: cleanInstagram ?? "Not provided", inline: true },
-        { name: "📖 Issue", value: cleanIssue, inline: true },
-        { name: "🆔 Submission ID", value: submissionId, inline: false },
-        { name: "🖼️ Images", value: `${files.length} file(s)`, inline: true },
-        { name: "🎬 Team Credits", value: credits.trim().slice(0, 1000), inline: false },
-        { name: "✍️ Story (optional)", value: cleanStory ? cleanStory.slice(0, 1000) : "Not provided", inline: false },
-        { name: "✅ Consent", value: `Agreed to Terms of Service and Privacy Policy (version ${TERMS_VERSION})`, inline: false },
-      ],
-      footer: { text: "Submitted via revelemagazine.com — Revele Submissions System" },
-      timestamp: new Date().toISOString(),
-    });
+    dispatchSubmission(jobId);
 
     res.json({ message: "Your submission has been received." });
   } catch (err) {

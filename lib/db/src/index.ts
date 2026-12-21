@@ -21,7 +21,8 @@ export async function ensureSchema(): Promise<void> {
   await pool.query(
     `ALTER TABLE submissions
        ADD COLUMN IF NOT EXISTS consent_at timestamptz,
-       ADD COLUMN IF NOT EXISTS consent_version text`,
+       ADD COLUMN IF NOT EXISTS consent_version text,
+       ADD COLUMN IF NOT EXISTS discord_sent_at timestamptz`,
   );
   await pool.query(
     `ALTER TABLE newsletter
@@ -41,4 +42,12 @@ export async function ensureSchema(): Promise<void> {
     SELECT 'newsletter:'||id::text,id::text FROM newsletter
     WHERE discord_attempt IS NOT NULL AND discord_sent IS NULL
     ON CONFLICT DO NOTHING`);
+  // The pre-queue sender did not retain failures. Recover the approved incident
+  // window, including submissions accepted during the rolling deployment.
+  const recovered = await pool.query(`INSERT INTO discord_jobs(id, record_id, created_at, due_at)
+    SELECT 'submission:' || id::text, id::text, consent_at, now()+interval '90 seconds' FROM submissions
+    WHERE consent_at >= timestamptz '2026-12-21 18:37:17.725866+00'
+      AND consent_at < now() AND discord_sent_at IS NULL
+    ON CONFLICT DO NOTHING`);
+  if (recovered.rowCount) console.info("Recovered submission notifications", recovered.rowCount);
 }

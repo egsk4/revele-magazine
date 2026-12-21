@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { postDiscord } from "./discordWebhook";
+import { postDiscord, submissionEmbed, type SubmissionAlert } from "./discordWebhook";
 
 // Persist record IDs only. Resolve subscriber addresses at delivery so a removed
 // subscription can't be replayed from a stored Discord payload.
@@ -27,23 +27,43 @@ async function dispatch(id: string | null = null) {
   );
   if (!job) return "queued";
 
-  const edit = job.action !== null;
-  const subscriber = edit
-    ? null
-    : (await pool.query<{ email: string }>("SELECT email FROM newsletter WHERE id=$1", [job.record_id])).rows[0];
-  if (!edit && !subscriber) {
+  const channel = job.id.startsWith("submission:") ? "submissions" : job.action !== null ? "edits" : "newsletter";
+  const submission =
+    channel === "submissions"
+      ? (
+          await pool.query<SubmissionAlert>(
+            `SELECT id,name,email,series,instagram,issue,credits,story,files,consent_version,consent_at
+       FROM submissions WHERE id=$1 AND discord_sent_at IS NULL AND consent_at IS NOT NULL`,
+            [job.record_id],
+          )
+        ).rows[0]
+      : undefined;
+  const subscriber =
+    channel === "newsletter"
+      ? (await pool.query<{ email: string }>("SELECT email FROM newsletter WHERE id=$1", [job.record_id])).rows[0]
+      : undefined;
+  if ((channel === "submissions" && !submission) || (channel === "newsletter" && !subscriber)) {
     await pool.query("DELETE FROM discord_jobs WHERE id=$1", [job.id]);
     return "removed";
   }
 
-  const result = await postDiscord(edit ? process.env.EDITS_WEBHOOK : process.env.NEWSLETTER_WEBHOOK, {
-    title: job.action ?? "New newsletter subscriber",
-    fields: [{ name: edit ? "Record" : "Email", value: subscriber?.email ?? job.record_id }],
-    color: 0xc8a06a,
-    timestamp: job.created_at.toISOString(),
-  });
+  const result = submission
+    ? await postDiscord(process.env.SUBMISSIONS_WEBHOOK, submissionEmbed(submission))
+    : await postDiscord(subscriber ? process.env.NEWSLETTER_WEBHOOK : process.env.EDITS_WEBHOOK, {
+        title: job.action ?? "New newsletter subscriber",
+        fields: [{ name: subscriber ? "Email" : "Record", value: subscriber?.email ?? job.record_id }],
+        color: 0xc8a06a,
+        timestamp: job.created_at.toISOString(),
+      });
   if (result.ok) {
-    if (edit) {
+    if (submission) {
+      await pool.query(
+        `WITH done AS (DELETE FROM discord_jobs WHERE id=$1 RETURNING record_id)
+         UPDATE submissions SET discord_sent_at=now()
+         WHERE id::text IN (SELECT record_id FROM done)`,
+        [job.id],
+      );
+    } else if (channel === "edits") {
       await pool.query("DELETE FROM discord_jobs WHERE id=$1", [job.id]);
     } else {
       await pool.query(
@@ -53,6 +73,7 @@ async function dispatch(id: string | null = null) {
         [job.id],
       );
     }
+    console.info("Discord delivery confirmed", { channel, attempts: job.attempts });
     return "sent";
   }
   const delay = Math.max(result.retryAfter, Math.min(3600, 60 * 2 ** Math.min(6, job.attempts - 1)));
@@ -60,8 +81,12 @@ async function dispatch(id: string | null = null) {
     job.id,
     delay,
   ]);
-  console.warn("Discord notification deferred", { channel: edit ? "edits" : "newsletter", seconds: delay });
+  console.warn("Discord notification deferred", { channel, seconds: delay });
   return "queued";
+}
+
+export function dispatchSubmission(jobId: string) {
+  void dispatch(jobId).catch(() => console.error("Submission notification deferred"));
 }
 
 export async function notifyEdit(action: string, recordId: string) {

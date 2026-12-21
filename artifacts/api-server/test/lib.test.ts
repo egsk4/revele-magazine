@@ -12,7 +12,13 @@ test("csvCell neutralises spreadsheet formulas and quotes specials", () => {
 });
 
 test("fitEmbed clips to Discord limits and fills empty values", () => {
-  const e = fitEmbed({ title: "t", fields: [{ name: "a", value: "y".repeat(3000) }, { name: "b", value: "" }] });
+  const e = fitEmbed({
+    title: "t",
+    fields: [
+      { name: "a", value: "y".repeat(3000) },
+      { name: "b", value: "" },
+    ],
+  });
   assert.equal(e.fields![0].value.length, 1024);
   assert.equal(e.fields![1].value, "—");
   const big = fitEmbed({ fields: Array.from({ length: 10 }, (_, i) => ({ name: `n${i}`, value: "z".repeat(1024) })) });
@@ -27,29 +33,53 @@ test("only keys made by /api/upload-url are accepted", () => {
   assert.ok(!SUBMISSION_KEY.test(`submissions/${id}.html`));
 });
 
-import { sendDiscordWebhook } from "../src/lib/discordWebhook.ts";
+import { postDiscord, submissionEmbed } from "../src/lib/discordWebhook.ts";
 
-test("Discord waits for confirmation and reports missing or rejected hooks", async t => {
+test("Discord waits for confirmation and reports missing or rejected hooks", async (t) => {
   const hook = "https://example.invalid/hook";
   const request = t.mock.method(globalThis, "fetch", async (url: URL) => {
     assert.equal(url.searchParams.get("wait"), "true");
-    return new Response("{}", {status: 200});
+    return new Response("{}", { status: 200 });
   });
-  assert.equal(await sendDiscordWebhook(undefined, {}), false);
-  assert.equal(await sendDiscordWebhook(hook, {title:"signup"}), true);
-  request.mock.mockImplementation(async () => new Response("", {status:404}));
-  assert.equal(await sendDiscordWebhook(hook, {}), false);
+  assert.equal((await postDiscord(undefined, {})).ok, false);
+  assert.equal((await postDiscord(hook, { title: "signup" })).ok, true);
+  request.mock.mockImplementation(async () => new Response("", { status: 404 }));
+  assert.equal((await postDiscord(hook, {})).ok, false);
   assert.equal(request.mock.callCount(), 2);
 });
 
-import { postDiscord } from "../src/lib/discordWebhook.ts";
-
-test("Discord global limits respect the longer retry delay across both channels", async t => {
+test("Discord global limits respect the longer retry delay across all three channels", async (t) => {
   const request = t.mock.method(globalThis, "fetch", async () =>
-    Response.json({global:true, retry_after:120}, {status:429, headers:{"retry-after":"30"}}));
+    Response.json({ global: true, retry_after: 120 }, { status: 429, headers: { "retry-after": "30" } }),
+  );
   const first = await postDiscord("https://example.invalid/newsletter", {});
-  assert.equal(first.retryAfter,120);
+  assert.equal(first.retryAfter, 120);
   const second = await postDiscord("https://example.invalid/edits", {});
   assert.ok(!second.ok && second.retryAfter > 115);
-  assert.equal(request.mock.callCount(),1);
+  const third = await postDiscord("https://example.invalid/submissions", {});
+  assert.ok(!third.ok && third.retryAfter > 115);
+  assert.equal(request.mock.callCount(), 1);
+});
+
+test("replayed submissions retain the original timestamp and ID without disclosing storage keys", () => {
+  const consent_at = new Date("2026-12-21T18:43:52Z");
+  const embed = fitEmbed(
+    submissionEmbed({
+      id: "test-id",
+      series: "Sample",
+      name: "Test",
+      email: "test@example.invalid",
+      instagram: null,
+      credits: "Team",
+      issue: "01",
+      story: "a".repeat(5000),
+      files: ["private-key"],
+      consent_at,
+      consent_version: "v1",
+    }),
+  );
+  assert.equal(embed.timestamp, consent_at.toISOString());
+  assert.ok(embed.fields?.some((f) => f.value === "test-id"));
+  assert.ok(embed.fields?.every((f) => f.value.length <= 1024));
+  assert.ok(!JSON.stringify(embed).includes("private-key"));
 });
