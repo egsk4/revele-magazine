@@ -37,6 +37,7 @@ export async function ensureSchema(): Promise<void> {
     due_at timestamptz NOT NULL DEFAULT now(),
     attempts integer NOT NULL DEFAULT 0
   )`);
+  await pool.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS hidden_pages text[] NOT NULL DEFAULT ARRAY['mood']`);
   // Recover only previously attempted, unconfirmed signups, never the full mailing list.
   await pool.query(`INSERT INTO discord_jobs (id, record_id)
     SELECT 'newsletter:'||id::text,id::text FROM newsletter
@@ -47,7 +48,7 @@ export async function ensureSchema(): Promise<void> {
   const recovered = await pool.query(`INSERT INTO discord_jobs(id, record_id, created_at, due_at)
     SELECT 'submission:' || id::text, id::text, consent_at, now()+interval '90 seconds' FROM submissions
     WHERE consent_at >= timestamptz '2026-12-21 18:37:17.725866+00'
-      AND consent_at < now() AND discord_sent_at IS NULL
+      AND consent_at < timestamptz '2026-12-21 18:51:26+00' AND discord_sent_at IS NULL
     ON CONFLICT DO NOTHING`);
   if (recovered.rowCount) console.info("Recovered submission notifications", recovered.rowCount);
 }

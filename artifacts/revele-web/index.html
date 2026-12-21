@@ -1422,12 +1422,6 @@
       #adm .row input {
         width: auto;
       }
-      #news {
-        display: grid;
-        gap: 6px;
-        grid-column: 1/-1;
-        max-width: 320px;
-      }
       .sw span,
       .ledger > * {
         transition:
@@ -1579,13 +1573,6 @@
         max-height: 420px;
         margin: auto;
       }
-      .stay {
-        margin-top: 56px;
-      }
-      .stay #news {
-        margin: auto;
-      }
-
       @media (max-width: 700px) {
         nav a {
           padding: 10px 3px;
@@ -3751,20 +3738,6 @@
       #admin-panel .admin-row .star.on {
         color: var(--gold);
       }
-      #delivery summary {
-        cursor: pointer;
-        color: var(--gold);
-      }
-      #delivery form {
-        margin-top: 12px;
-      }
-      #delivery input {
-        max-width: 340px;
-      }
-      #delivery output {
-        display: block;
-        margin-top: 8px;
-      }
       @media (max-width: 720px) {
         #p-admin .admin-row-top,
         #p-admin .admin-controls {
@@ -4145,6 +4118,555 @@
           padding: 12px;
         }
       }
+      /* Editorial workspace */
+      #p-admin .admin-wrap {
+        gap: 20px;
+      }
+      #p-admin .desk-title {
+        margin: 20px 0 0;
+        font-size: clamp(48px, 5.5vw, 80px);
+        letter-spacing: -0.04em;
+      }
+      #p-admin .desk-title::before {
+        content: "RÉVÈLE   /   PRIVATE";
+        display: block;
+        font:
+          500 10px/1.4 Inter,
+          sans-serif;
+        letter-spacing: 0.24em;
+        color: var(--gold);
+        margin-bottom: 12px;
+      }
+      #p-admin .admin-gate-wrap {
+        justify-content: start;
+      }
+      #p-admin .admin-gate {
+        padding: 32px;
+        max-width: 460px;
+      }
+      #p-admin .admin-gate input {
+        margin-bottom: 16px;
+      }
+      #p-admin .desk-tabs,
+      .desk-line,
+      #visibility-options,
+      #review-steps {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #p-admin .desk-tabs {
+        padding: 7px !important;
+        margin-bottom: 28px;
+        border-radius: 26px !important;
+        background: linear-gradient(115deg, #cba06813, #7168670a) !important;
+      }
+      #p-admin .desk-tabs button,
+      #review-steps button {
+        color: var(--fg);
+        background: none;
+        box-shadow: none;
+        border: 0;
+        min-height: 44px;
+        padding: 8px 16px;
+        backdrop-filter: none;
+      }
+      #p-admin .desk-tabs button[aria-pressed="true"],
+      #p-admin .desk-tabs button:hover {
+        background: var(--gold);
+        color: var(--bg);
+      }
+      #p-admin .desk-tabs button:last-child {
+        margin-left: auto;
+      }
+      #p-admin .desk-heading {
+        margin: 0;
+        font:
+          italic 300 clamp(32px, 4vw, 46px)/1.1 "Cormorant Garamond",
+          serif;
+        letter-spacing: -0.03em;
+        animation: none;
+      }
+      #admin-count,
+      #alert-badge:not(:empty) {
+        font:
+          500 13px Inter,
+          sans-serif;
+        letter-spacing: 0;
+        display: inline-block;
+        border-radius: 99px;
+        padding: 6px 10px;
+        vertical-align: middle;
+        background: #ba905839;
+        color: inherit;
+      }
+      .desk-line {
+        justify-content: space-between;
+        margin: 16px 0;
+      }
+      .desk-card {
+        margin: 20px 0;
+        padding: clamp(16px, 4vw, 32px);
+        border: 1px solid var(--gb);
+        border-radius: 24px;
+        background: linear-gradient(130deg, #b68c5421, #8881);
+      }
+      #visibility-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 12px;
+        margin: 24px 0;
+      }
+      #visibility-options label {
+        font:
+          400 15px Inter,
+          sans-serif;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border: 1px solid var(--gb);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      #visibility-options label:has(input:checked) {
+        border-color: var(--gold);
+        background: #c99c5010;
+      }
+      #visibility-options input {
+        accent-color: var(--gold);
+        margin: 0;
+      }
+      #p-admin #deadline-input {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #p-admin .admin-stat {
+        transition:
+          background 0.2s,
+          translate 0.2s;
+        border-radius: 18px !important;
+        background: linear-gradient(135deg, #aaa1, #cca25c09) !important;
+        box-shadow: inset 0 1px 0 #ffffff1f;
+      }
+      #p-admin .admin-stat[aria-pressed="true"] {
+        background: linear-gradient(135deg, #caa26740, #b9773410) !important;
+      }
+      #p-admin .admin-stat-l {
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
+      }
+      #p-admin .admin-controls button,
+      #p-admin .admin-row-actions button,
+      #p-admin .admin-sort,
+      #p-admin .admin-select {
+        min-height: 40px;
+        border-radius: 14px;
+        padding: 8px 12px;
+      }
+      #p-admin .admin-sort,
+      #p-admin .admin-select {
+        background: var(--dim);
+        border: 1px solid var(--gb);
+      }
+      #p-admin .admin-search {
+        border-radius: 14px;
+      }
+      #p-admin .admin-row {
+        border-radius: 20px !important;
+        background: linear-gradient(120deg, #9991, #6661) !important;
+        box-shadow: inset 0 1px 0 #ffffff10;
+      }
+      #p-admin .admin-row.unread {
+        background: linear-gradient(110deg, #cba05b23, #7771) !important;
+      }
+      #p-admin .admin-row-name {
+        font-size: 25px;
+        line-height: 1.2;
+      }
+      #p-admin .admin-row-series {
+        color: var(--fg);
+      }
+      #p-admin .admin-row-bottom {
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      #p-admin :is(.admin-date, .admin-id, .admin-insta, .image-total, .admin-row-email) {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      #p-admin .image-total {
+        color: var(--mute);
+        margin-left: auto;
+      }
+      #p-admin .admin-row-actions .admin-view-btn {
+        background: var(--gold);
+        color: var(--bg);
+        min-width: 70px;
+      }
+      #p-admin .admin-row-actions .admin-del-btn {
+        color: var(--err);
+        background: none;
+        box-shadow: none;
+        border-color: transparent;
+      }
+      #p-admin .analytics-chart {
+        height: 180px;
+        gap: 6px;
+        margin: 32px 0;
+        padding-top: 20px;
+      }
+      .analytics-bar {
+        background: linear-gradient(to top, #9e733b33, var(--gold));
+        border-radius: 6px 6px 0 0;
+        opacity: 0.9;
+      }
+      #p-admin .analytics-chip {
+        font-size: 14px;
+        padding: 10px 14px;
+      }
+      #p-admin .analytics-h {
+        font-size: 13px;
+      }
+      #p-admin #delivery {
+        padding: clamp(14px, 3vw, 32px);
+      }
+      .delivery-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .delivery-stats div {
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--mute);
+        border-left: 1px solid var(--gb);
+        padding-left: 14px;
+      }
+      .delivery-stats b {
+        font:
+          300 clamp(38px, 6vw, 72px)/1 "Cormorant Garamond",
+          serif;
+        color: var(--fg);
+      }
+      #alert-pending,
+      .pending {
+        color: var(--gold);
+      }
+      #alert-sent,
+      .sent {
+        color: light-dark(#186440, #93d3aa);
+      }
+      #delivery-list {
+        margin-top: 16px;
+      }
+      .delivery-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 14px;
+        align-items: center;
+        border-top: 1px solid var(--gb);
+        padding: 16px 0;
+      }
+      .delivery-item b {
+        font:
+          500 15px/1.5 Inter,
+          sans-serif;
+      }
+      .delivery-item small,
+      #delivery-updated,
+      #pages-result {
+        color: var(--mute);
+        font-size: 13px;
+        display: block;
+        margin-top: 4px;
+      }
+      #modal-box {
+        max-width: 850px;
+        padding: clamp(18px, 4vw, 38px);
+        background: var(--dim);
+        color: var(--fg);
+        border: 1px solid var(--gb);
+        border-radius: 26px;
+      }
+      #modal-box .modal-close {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+      }
+      #review-steps {
+        margin: 0 48px 20px 0;
+        gap: 8px;
+      }
+      #review-steps button {
+        border: 1px solid var(--gb);
+      }
+      #review-steps span {
+        color: var(--mute);
+        font-size: 13px;
+      }
+      #modal-box .modal-val,
+      #modal-box .profile-email {
+        font-size: 15px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      #modal-box .modal-lbl {
+        font-size: 12px;
+        letter-spacing: 0.12em;
+      }
+      #modal-files-grid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+        gap: 12px !important;
+      }
+      #modal-files-grid > span {
+        grid-column: 1/-1;
+      }
+      #modal-box .proof {
+        padding: 0;
+        width: 100%;
+        aspect-ratio: 4/5;
+        border-radius: 10px;
+        overflow: hidden;
+        display: block;
+        cursor: zoom-in;
+      }
+      #modal-box .proof img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 0;
+      }
+      .proof-item a {
+        display: block;
+        padding: 6px;
+        font-size: 12px;
+        text-align: center;
+      }
+      @media (max-width: 840px) {
+        #p-admin .desk-tabs {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 4px;
+        }
+        #p-admin .desk-tabs button {
+          padding: 8px 4px;
+          width: 100%;
+          font-size: 13px !important;
+        }
+        #p-admin #alert-badge:not(:empty) {
+          font-size: 11px;
+          padding: 2px 5px;
+        }
+        #p-admin .admin-stats {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 6px;
+        }
+        #p-admin .admin-stat {
+          padding: 12px 6px;
+          justify-items: center;
+          min-width: 0;
+        }
+        #p-admin .admin-stat:first-child {
+          grid-column: auto;
+        }
+        #p-admin .admin-stat-l {
+          font-size: 10px;
+          letter-spacing: 0;
+        }
+        #p-admin .admin-stat-n {
+          font-size: 32px;
+        }
+        #p-admin .admin-stat:last-child {
+          grid-column: span 2;
+        }
+        #p-admin .admin-row-top {
+          align-items: stretch;
+          flex-direction: column;
+        }
+        #p-admin .admin-row {
+          padding: 15px;
+        }
+        #p-admin .admin-controls {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        #p-admin .admin-controls :is(label, input, .admin-sort) {
+          min-width: 0;
+        }
+        #p-admin .admin-controls > div,
+        #p-admin .admin-controls > input,
+        #p-admin .admin-controls > label {
+          grid-column: 1/-1;
+        }
+        #p-admin .admin-controls > input {
+          width: 100%;
+        }
+        #p-admin .admin-controls > div {
+          display: grid !important;
+          min-width: 0;
+        }
+        #p-admin .admin-row-actions {
+          gap: 5px;
+        }
+        #p-admin .admin-row-actions :is(select, button) {
+          min-height: 44px;
+          padding: 6px 9px;
+          font-size: 13px !important;
+        }
+        #p-admin .delivery-item {
+          grid-template-columns: 1fr auto;
+          gap: 6px;
+        }
+        .delivery-item button {
+          grid-row: 1/3;
+          grid-column: 2;
+        }
+        .delivery-stats div {
+          padding-left: 7px;
+          font-size: 12px;
+        }
+        #modal-box {
+          max-height: 92svh;
+        }
+        #review-steps {
+          gap: 4px;
+        }
+        #review-steps button {
+          padding: 5px 8px;
+          font-size: 12px !important;
+        }
+        .modal-overlay {
+          padding: 8px;
+        }
+      }
+      @media (max-width: 420px) {
+        #p-admin .admin-stats {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        #p-admin .admin-stat:first-child {
+          grid-column: 1/-1;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          gap: 8px;
+        }
+        #p-admin .admin-stat:last-child {
+          grid-column: auto;
+        }
+      }
+      #compare-toggle {
+        position: absolute;
+        left: 18px;
+        top: 16px;
+        color: #fff;
+        background: #24221f;
+        min-height: 44px;
+      }
+      #compare-toggle[aria-pressed="true"] {
+        color: #111;
+        background: #d9b477;
+      }
+      #fs-lightbox.comparing {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        padding: 76px 58px;
+      }
+      #fs-lightbox.comparing img {
+        display: block;
+        position: static;
+        width: 100%;
+        height: calc(100dvh - 152px);
+        object-fit: contain;
+      }
+      #compare-image {
+        order: -1;
+      }
+      #fs-lightbox output {
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      #modal-box .proof-item {
+        min-width: 0;
+      }
+      #modal-box .proof-item img {
+        font-size: 12px;
+      }
+      #admin-analytics .volume-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 15px;
+        margin: 12px 0;
+      }
+      #admin-analytics .volume-metrics strong {
+        display: block;
+        color: var(--gold);
+        font:
+          italic 40px/1.25 "Cormorant Garamond",
+          serif;
+      }
+      #admin-analytics .volume-metrics span {
+        display: block;
+        font:
+          13px Inter,
+          sans-serif;
+        color: var(--mute);
+      }
+      #admin-analytics .analytics-chart {
+        gap: 2px;
+      }
+      #admin-analytics .analytics-bar.zero {
+        background: var(--line);
+        min-height: 2px;
+      }
+      #admin-analytics .analytics-chart {
+        overflow: visible;
+      }
+      #admin-analytics .analytics-bar:focus {
+        opacity: 1;
+      }
+      #admin-analytics .analytics-bar:focus::after {
+        content: attr(data-tip);
+        white-space: nowrap;
+        position: absolute;
+        bottom: 100%;
+        background: var(--dim);
+        padding: 5px;
+        z-index: 2;
+      }
+      #admin-analytics .analytics-bar:nth-last-child(-n + 18)::after {
+        left: auto;
+        right: 0;
+        transform: none;
+      }
+      #admin-analytics .analytics-bar:nth-child(-n + 18)::after {
+        left: 0;
+        transform: none;
+      }
+      #admin-analytics .analytics-chip {
+        cursor: pointer;
+        box-shadow: none;
+      }
+      @media (max-width: 720px) {
+        #fs-lightbox.comparing {
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: repeat(2, minmax(0, 1fr));
+          padding: 72px 8px 68px;
+        }
+        #fs-lightbox.comparing img {
+          height: 100%;
+          min-height: 0;
+        }
+        #admin-analytics {
+          padding: 14px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -4152,7 +4674,7 @@
       <a class="logo" href="/">RÉVÈLE</a>
       <button id="menu-toggle" aria-controls="navigation" aria-expanded="false">Menu</button>
       <nav id="navigation" aria-label="Main">
-        <a href="/">Home</a><a href="/issues">Issue</a><a href="/mood">Mood</a><a href="/featured">Featured</a
+        <a href="/">Home</a><a href="/issues">Issue</a><a hidden href="/mood">Mood</a><a href="/featured">Featured</a
         ><a href="/submit">Submit</a><a href="/guidelines">Guidelines</a><a href="/status">Status</a
         ><a href="/about">About</a>
       </nav>
@@ -4242,15 +4764,6 @@
             <img src="/assets/mood-05.jpg" alt="Detail and texture" onerror="this.remove()" />
             <figcaption>Detail and texture</figcaption>
           </figure>
-        </div>
-        <div class="mid stay">
-          <h2>Stay in the <i>frame.</i></h2>
-          <p>Hear when Issue 01 drops.</p>
-          <form id="news">
-            <label for="nl-email">Your email</label
-            ><input id="nl-email" type="email" required placeholder="you@email.com" /><button>Subscribe</button>
-            <p role="status" id="nl-msg"></p>
-          </form>
         </div>
       </section>
       <section id="p-issue" hidden>
@@ -4900,192 +5413,215 @@
           </div>
 
           <div id="admin-panel" style="display: none">
-            <div
-              style="
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                background: var(--bg-1);
-                border-radius: var(--radius-sm);
-                border: 1px solid var(--border);
-                padding: 14px 22px;
-                flex-wrap: wrap;
-                gap: 10px;
-              "
-            >
-              <span
-                style="
-                  font-size: 0.66rem;
-                  font-weight: 400;
-                  letter-spacing: 0.05em;
-                  text-transform: uppercase;
-                  color: var(--text-3);
-                "
-                >Submissions · <span id="admin-count">0</span> shown</span
-              >
-              <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                <button
-                  class="btn btn-ghost"
-                  style="font-size: 0.6rem"
-                  id="analytics-toggle"
-                  onclick="toggleAnalytics()"
-                >
-                  Analytics
-                </button>
-                <button
-                  class="btn btn-ghost"
-                  style="font-size: 0.6rem"
-                  id="editor-toggle"
-                  onclick="toggleFeaturedEditor()"
-                >
-                  Featured Editor
-                </button>
-                <button class="btn btn-ghost" onclick="adminLogout()">Log out</button>
+            <div class="desk-tabs" aria-label="Editorial tools">
+              <button data-desk="inbox" aria-pressed="true">Inbox</button>
+              <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
+              <button data-desk="featured" id="editor-toggle">Featured</button>
+              <button data-desk="analytics" id="analytics-toggle">Analytics</button>
+              <button data-desk="settings">Settings</button>
+              <button onclick="adminLogout()">Log out</button>
+            </div>
+            <div data-pane="settings" hidden>
+              <h2 class="desk-heading">Open call</h2>
+              <div class="admin-controls" style="justify-content: space-between">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+                  <label
+                    style="font-size: 0.62rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em"
+                    >Submission deadline</label
+                  >
+                  <input
+                    type="datetime-local"
+                    id="deadline-input"
+                    style="
+                      background: var(--bg-3);
+                      border: 1px solid var(--border);
+                      border-radius: var(--radius-sm);
+                      color: var(--text);
+                      font-size: 0.74rem;
+                      padding: 7px 10px;
+                      font-family: inherit;
+                    "
+                  />
+                  <button class="btn btn-gold" style="font-size: 0.6rem" onclick="saveDeadline()">Save deadline</button>
+                  <span id="deadline-save-status" style="font-size: 0.6rem; color: var(--gold); display: none"
+                    >Saved!</span
+                  >
+                </div>
+              </div>
+
+              <h2 class="desk-heading">Public pages</h2>
+              <div class="desk-card">
+                <p>
+                  Choose which pages readers can visit. Hiding a page keeps its content and removes it from navigation
+                  and the sitemap.
+                </p>
+                <div id="visibility-options">
+                  <label><input type="checkbox" id="visible-mood" />Mood</label>
+                  <label><input type="checkbox" id="visible-about" checked />About</label>
+                  <label><input type="checkbox" id="visible-press" checked />Press</label>
+                </div>
+                <button class="btn btn-gold" id="save-pages" onclick="savePages()" disabled>Save visibility</button>
+                <output id="pages-result"></output>
               </div>
             </div>
+            <div data-pane="inbox">
+              <div class="desk-line">
+                <h2 class="desk-heading">Submissions <i id="admin-count">0</i></h2>
+                <button class="btn btn-ghost" onclick="showDesk('inbox')">↻ Refresh</button>
+              </div>
+              <div class="admin-stats">
+                <button class="admin-stat" data-status="" aria-pressed="true" onclick="setFilter(this.dataset.status)">
+                  <span class="admin-stat-n" id="st-total">0</span> <span class="admin-stat-l">Total</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="received"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-received" style="color: var(--gold)">0</span>
+                  <span class="admin-stat-l">Received</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="reviewing"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-reviewing" style="color: var(--reviewing)">0</span>
+                  <span class="admin-stat-l">Reviewing</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="shortlist"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-shortlist" style="color: var(--shortlist-color)">0</span>
+                  <span class="admin-stat-l">Shortlist</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="accepted"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-accepted" style="color: var(--accepted)">0</span>
+                  <span class="admin-stat-l">Accepted</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="declined"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-declined" style="color: var(--declined)">0</span>
+                  <span class="admin-stat-l">Declined</span>
+                </button>
+                <button
+                  class="admin-stat"
+                  data-status="published"
+                  aria-pressed="false"
+                  onclick="setFilter(this.dataset.status)"
+                >
+                  <span class="admin-stat-n" id="st-published" style="color: var(--published)">0</span>
+                  <span class="admin-stat-l">Published</span>
+                </button>
+              </div>
 
-            <div class="admin-controls" style="justify-content: space-between">
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+              <div class="admin-controls">
                 <label
-                  style="font-size: 0.62rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em"
-                  >Submission deadline</label
-                >
-                <input
-                  type="datetime-local"
-                  id="deadline-input"
                   style="
-                    background: var(--bg-3);
-                    border: 1px solid var(--border);
-                    border-radius: var(--radius-sm);
-                    color: var(--text);
-                    font-size: 0.74rem;
-                    padding: 7px 10px;
-                    font-family: inherit;
+                    display: flex;
+                    align-items: center;
+                    gap: 7px;
+                    font-size: 0.62rem;
+                    color: var(--text-3);
+                    cursor: pointer;
+                    flex-shrink: 0;
+                    white-space: nowrap;
                   "
-                />
-                <button class="btn btn-gold" style="font-size: 0.6rem" onclick="saveDeadline()">Save deadline</button>
-                <span id="deadline-save-status" style="font-size: 0.6rem; color: var(--gold); display: none"
-                  >Saved!</span
                 >
+                  <input type="checkbox" class="admin-cb" id="select-all-cb" onchange="selectAll(this.checked)" /> All
+                </label>
+                <input
+                  class="admin-search"
+                  id="admin-search"
+                  type="text"
+                  placeholder="Search name, email or series   /"
+                  aria-label="Search submissions"
+                  oninput="debounceAdminLoad()"
+                />
+                <select class="admin-sort" id="inbox-view" aria-label="Review filter" onchange="filterInbox()">
+                  <option value="">All entries</option>
+                  <option value="unread">Unread</option>
+                  <option value="rated">4–5 stars</option>
+                  <option value="notes">With notes</option>
+                </select>
+                <select class="admin-sort" aria-label="Sort submissions" id="admin-sort" onchange="loadAdmin()">
+                  <option value="newest">Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="rating">Highest rated</option>
+                </select>
+                <button class="btn btn-ghost" onclick="clearInbox()">Reset</button>
+                <button class="btn btn-ghost" onclick="exportCSV()" style="font-size: 0.6rem; white-space: nowrap">
+                  ⬇ Export CSV
+                </button>
+              </div>
+
+              <div class="bulk-bar" id="bulk-bar">
+                <span class="bulk-count" id="bulk-count">0 selected</span>
+                <button class="bulk-action-btn" onclick="bulkAction('status', 'accepted')">Accept</button>
+                <button class="bulk-action-btn" onclick="bulkAction('status', 'shortlist')">Shortlist</button>
+                <button class="bulk-action-btn" onclick="bulkAction('status', 'declined')">Decline</button>
+                <button class="bulk-action-btn del" onclick="bulkAction('delete')">Delete</button>
+              </div>
+
+              <div class="admin-list" id="admin-list"></div>
+            </div>
+            <div data-pane="alerts" hidden>
+              <div class="desk-line">
+                <h2 class="desk-heading">Submission alerts</h2>
+                <button class="btn btn-ghost" onclick="loadAlerts()">↻ Refresh</button>
+              </div>
+              <div id="delivery">
+                <div class="delivery-stats">
+                  <div><b id="alert-pending">—</b>Pending</div>
+                  <div><b id="alert-sent">—</b>Delivered</div>
+                  <div><b id="alert-unknown">—</b>No receipt</div>
+                </div>
+                <p>
+                  Queued alerts retry automatically. Older submissions may have no receipt even if Discord delivered
+                  them.
+                </p>
+                <div class="desk-line">
+                  <select
+                    id="alert-filter"
+                    class="admin-sort"
+                    aria-label="Filter delivery status"
+                    onchange="renderAlerts()"
+                  >
+                    <option value="">All notifications</option>
+                    <option value="pending">Pending</option>
+                    <option value="sent">Delivered</option>
+                    <option value="unknown">No receipt</option></select
+                  ><output id="delivery-updated"></output>
+                </div>
+                <div id="delivery-list"></div>
               </div>
             </div>
-
-            <div class="admin-stats">
-              <button class="admin-stat" data-status="" aria-pressed="true" onclick="setFilter(this.dataset.status)">
-                <span class="admin-stat-n" id="st-total">0</span> <span class="admin-stat-l">Total</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="received"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-received" style="color: var(--gold)">0</span>
-                <span class="admin-stat-l">Received</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="reviewing"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-reviewing" style="color: var(--reviewing)">0</span>
-                <span class="admin-stat-l">Reviewing</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="shortlist"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-shortlist" style="color: var(--shortlist-color)">0</span>
-                <span class="admin-stat-l">Shortlist</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="accepted"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-accepted" style="color: var(--accepted)">0</span>
-                <span class="admin-stat-l">Accepted</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="declined"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-declined" style="color: var(--declined)">0</span>
-                <span class="admin-stat-l">Declined</span>
-              </button>
-              <button
-                class="admin-stat"
-                data-status="published"
-                aria-pressed="false"
-                onclick="setFilter(this.dataset.status)"
-              >
-                <span class="admin-stat-n" id="st-published" style="color: var(--published)">0</span>
-                <span class="admin-stat-l">Published</span>
-              </button>
-            </div>
-
-            <div class="admin-controls">
-              <label
-                style="
-                  display: flex;
-                  align-items: center;
-                  gap: 7px;
-                  font-size: 0.62rem;
-                  color: var(--text-3);
-                  cursor: pointer;
-                  flex-shrink: 0;
-                  white-space: nowrap;
-                "
-              >
-                <input type="checkbox" class="admin-cb" id="select-all-cb" onchange="selectAll(this.checked)" /> All
-              </label>
-              <input
-                class="admin-search"
-                id="admin-search"
-                type="text"
-                placeholder="Search by name, email, or series…"
-                oninput="debounceAdminLoad()"
-              />
-              <select class="admin-sort" id="admin-sort" onchange="loadAdmin()">
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-              </select>
-              <button class="btn btn-ghost" onclick="exportCSV()" style="font-size: 0.6rem; white-space: nowrap">
-                ⬇ Export CSV
-              </button>
-            </div>
-
-            <div class="bulk-bar" id="bulk-bar">
-              <span class="bulk-count" id="bulk-count">0 selected</span>
-              <button class="bulk-action-btn" onclick="bulkAction('status', 'accepted')">Accept</button>
-              <button class="bulk-action-btn" onclick="bulkAction('status', 'shortlist')">Shortlist</button>
-              <button class="bulk-action-btn" onclick="bulkAction('status', 'declined')">Decline</button>
-              <button class="bulk-action-btn del" onclick="bulkAction('delete')">Delete</button>
-            </div>
-
-            <details id="delivery">
-              <summary>Newsletter delivery</summary>
-              <form id="retry-signup">
-                <input type="email" required placeholder="Subscriber email" aria-label="Subscriber email" />
-                <button class="btn btn-ghost">Resend to Discord</button>
-              </form>
-              <output></output>
-            </details>
-            <div class="admin-list" id="admin-list"></div>
-
-            <div class="analytics-card" id="admin-analytics" style="display: none">
+            <div class="analytics-card" id="admin-analytics" data-pane="analytics" hidden>
+              <div class="volume-metrics">
+                <span>Last 7 days<strong id="week-total">—</strong></span>
+                <span>Previous 7 days<strong id="previous-total">—</strong></span>
+                <span>Last 60 days<strong id="period-total">—</strong></span>
+              </div>
               <div class="analytics-h">Submission volume — last 60 days</div>
               <div class="analytics-chart" id="analytics-chart"></div>
               <div class="analytics-status-row" id="analytics-status-row"></div>
             </div>
 
-            <div id="admin-featured-section" style="display: none">
+            <div id="admin-featured-section" data-pane="featured" hidden>
               <div
                 style="
                   background: var(--bg-1);
@@ -5235,7 +5771,7 @@
     <div id="toast" role="status"></div>
     <div id="bar"></div>
     <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
-      <div class="modal-box" id="modal-box">
+      <div role="dialog" aria-modal="true" aria-label="Editorial review" class="modal-box" id="modal-box">
         <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
         <div id="modal-content"></div>
       </div>
@@ -5251,6 +5787,8 @@
       <img id="fs-lightbox-img" alt="" />
       <button class="fs-lightbox-nav next" onclick="lightboxStep(1)">→</button>
       <output id="image-count"></output>
+      <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
+      <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
     <script>
       "use strict";
@@ -5293,6 +5831,11 @@
       });
       function go(k) {
         setMenu(false);
+        if (hiddenPages.has(k)) {
+          if (!visibilityReady && location.pathname === "/mood") return;
+          k = "home";
+          history.replaceState(null, "", "/");
+        }
         closeLightbox();
         closeModal();
         if (!document.getElementById("p-" + k)) k = "home";
@@ -5658,12 +6201,16 @@
         try {
           const res = await fetch(API + "/api/settings", { signal: AbortSignal.timeout(30000) });
           if (!res.ok) throw Error();
-          const { deadline } = await res.json();
+          const { deadline, hiddenPages: pages } = await res.json();
+          const requestedMood = !visibilityReady && location.pathname === "/mood";
+          applyVisibility(Array.isArray(pages) ? pages : ["mood"]);
+          if (requestedMood && !hiddenPages.has("mood")) go("mood");
           if (deadline && !Number.isFinite(Date.parse(deadline))) throw Error();
           SUBMISSION_DEADLINE = deadline ? new Date(deadline) : null;
           renderDeadline();
           updateCountdown();
         } catch {
+          if (location.pathname === "/mood") go("home");
           $("#sub-closed-banner").innerHTML =
             'Cannot check the deadline. <button onclick="loadDeadline()">Try again</button>';
         }
@@ -5721,51 +6268,12 @@
         );
       }
 
-      $("#news").onsubmit = async (e) => {
-        e.preventDefault();
-        const button = $("#news button");
-        button.disabled = true;
-        try {
-          await nlSubmit();
-        } finally {
-          button.disabled = false;
-        }
-      };
       $("#tracker").onsubmit = (e) => {
         e.preventDefault();
         trackSubmission();
       };
       function copyText(txt) {
         navigator.clipboard.writeText(txt).then(() => alert("Copied to clipboard"));
-      }
-
-      async function nlSubmit() {
-        const emailEl = document.getElementById("nl-email");
-        const msgEl = document.getElementById("nl-msg");
-        const email = emailEl.value.trim();
-        if (!email || !email.includes("@")) {
-          msgEl.textContent = "Please enter a valid email address.";
-          msgEl.className = "nl-msg err";
-          msgEl.style.display = "block";
-          return;
-        }
-        try {
-          const res = await fetch(`${API}/api/newsletter`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email }),
-          });
-          const data = await res.json();
-          if (!res.ok || !data.success) throw new Error(data.error || "Failed");
-          msgEl.textContent = "Your newsletter signup is saved.";
-          msgEl.className = "nl-msg ok";
-          msgEl.style.display = "block";
-          emailEl.value = "";
-        } catch {
-          msgEl.textContent = "Something went wrong. Please try again.";
-          msgEl.className = "nl-msg err";
-          msgEl.style.display = "block";
-        }
       }
 
       const MAX_FILES = 20;
@@ -5999,8 +6507,7 @@
             dlInput.value = new Date(SUBMISSION_DEADLINE - SUBMISSION_DEADLINE.getTimezoneOffset() * 60000)
               .toISOString()
               .slice(0, 16);
-          loadAdmin();
-          loadAdminStats();
+          showDesk("inbox");
         } catch {
           errEl.textContent = "Could not reach server.";
           errEl.style.display = "block";
@@ -6012,11 +6519,34 @@
 
       function adminLogout() {
         adminToken = null;
+        window._editSub = null;
+        _currentGallery = [];
+        closeLightbox();
         listVersion++;
         closeModal();
         selectAll(false);
-        $("#retry-signup").reset();
-        $("#delivery output").textContent = "";
+        deliveryRows = [];
+        inboxRows = [];
+        deliveryVersion++;
+        $("#delivery-list").replaceChildren();
+        $("#alert-badge").textContent = "";
+        $("#alert-filter").value = "";
+        $("#analytics-chart").replaceChildren();
+        $("#analytics-status-row").replaceChildren();
+        $("#new-featured-form").style.display = "none";
+        $("#new-featured-form")
+          .querySelectorAll("input,textarea")
+          .forEach((input) => {
+            input.value = input.defaultValue;
+            input.checked = input.defaultChecked;
+          });
+        nfImages = [];
+        efImages = [];
+        $("#nf-image-thumbs").replaceChildren();
+        $("#admin-search").value = "";
+        $("#inbox-view").value = "";
+        $("#admin-sort").value = "newest";
+        setFilter("", false);
         $("#admin-list").replaceChildren();
         $("#modal-content").replaceChildren();
         $("#admin-featured-list").replaceChildren();
@@ -6054,32 +6584,238 @@
         }
       }
 
-      $("#retry-signup").onsubmit = async (e) => {
-        e.preventDefault();
-        const button = $("#retry-signup button"),
-          out = $("#delivery output");
+      const optionalPages = ["mood", "about", "press"];
+      let hiddenPages = new Set(["mood"]);
+      let visibilityReady = false;
+      function applyVisibility(pages) {
+        hiddenPages = new Set(optionalPages.filter((k) => pages.includes(k)));
+        for (const key of optionalPages) {
+          document.querySelectorAll('a[href="/' + key + '"]').forEach((a) => (a.hidden = hiddenPages.has(key)));
+          $("#visible-" + key).checked = !hiddenPages.has(key);
+        }
+        visibilityReady = true;
+        $("#save-pages").disabled = false;
+        if (hiddenPages.has(location.pathname.slice(1))) {
+          history.replaceState(null, "", "/");
+          go("home");
+        }
+      }
+      async function savePages() {
+        const button = $("#save-pages");
+        const pages = optionalPages.filter((k) => !$("#visible-" + k).checked);
         button.disabled = true;
-        out.textContent = "Waiting for Discord…";
         try {
-          const res = await fetch(API + "/api/admin/newsletter/resend", {
-            method: "POST",
-            headers: { Authorization: "Bearer " + adminToken, "Content-Type": "application/json" },
-            body: JSON.stringify({ email: $("#retry-signup input").value }),
+          const response = await fetch(API + "/api/admin/settings", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
+            body: JSON.stringify({ hiddenPages: pages }),
           });
-          const data = await res.json();
-          out.textContent = res.ok && data.success ? "Discord confirmed delivery." : data.error || "Delivery failed.";
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          applyVisibility(result.hiddenPages);
+          $("#pages-result").textContent = "Navigation updated.";
         } catch {
-          out.textContent = "Could not confirm delivery.";
+          $("#pages-result").textContent = "Could not update navigation. Try again.";
         } finally {
           button.disabled = false;
         }
-      };
-      function setFilter(value) {
+      }
+
+      let activeDesk = "inbox",
+        deliveryRows = [],
+        inboxRows = [],
+        deliveryVersion = 0;
+      function showDesk(name) {
+        activeDesk = name;
+        document.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== name));
+        document
+          .querySelectorAll("[data-desk]")
+          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.desk === name)));
+        if (name === "inbox") {
+          loadAdmin();
+          loadAdminStats();
+        }
+        if (name === "featured") loadAdminFeatured();
+        if (name === "analytics") loadAnalytics();
+        if (name === "settings" && !visibilityReady) loadDeadline();
+        if (name === "alerts" || name === "inbox") loadAlerts();
+      }
+      document.querySelectorAll("[data-desk]").forEach((b) => (b.onclick = () => showDesk(b.dataset.desk)));
+      const formatTime = (value) =>
+        new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      function deliveryState(a) {
+        if (a.deliveredAt) return "Delivered";
+        if (a.retryAt) return a.attempts ? "Retry scheduled" : "Queued";
+        return "No receipt";
+      }
+      async function loadAlerts() {
+        if (!adminToken) return;
+        const version = ++deliveryVersion;
+        try {
+          const res = await fetch(API + "/api/admin/submission-alerts", {
+            headers: { Authorization: "Bearer " + adminToken },
+          });
+          if (version !== deliveryVersion || !adminToken) return;
+          if (res.status === 401) {
+            adminLogout();
+            return;
+          }
+          if (!res.ok) throw Error();
+          const data = await res.json();
+          if (version !== deliveryVersion || !adminToken) return;
+          deliveryRows = data.alerts;
+          const pending = deliveryRows.filter((a) => a.retryAt && !a.deliveredAt);
+          const sent = deliveryRows.filter((a) => a.deliveredAt);
+          $("#alert-pending").textContent = pending.length;
+          $("#alert-sent").textContent = sent.length;
+          $("#alert-unknown").textContent = deliveryRows.length - pending.length - sent.length;
+          $("#alert-badge").textContent = pending.length || "";
+          $("#delivery-updated").textContent = "Local time · Updated " + formatTime(Date.now());
+          renderAlerts();
+        } catch {
+          if (version === deliveryVersion)
+            $("#delivery-updated").textContent = "Delivery status unavailable. Refresh to retry.";
+        }
+      }
+      function renderAlerts() {
+        const filter = $("#alert-filter").value;
+        const list = $("#delivery-list");
+        const rows = deliveryRows.filter(
+          (a) =>
+            !filter ||
+            (filter === "pending"
+              ? a.retryAt && !a.deliveredAt
+              : filter === "sent"
+                ? a.deliveredAt
+                : !a.retryAt && !a.deliveredAt),
+        );
+        list.replaceChildren();
+        for (const a of rows) {
+          const state = deliveryState(a);
+          const when = a.deliveredAt
+            ? "Confirmed " + formatTime(a.deliveredAt)
+            : a.retryAt
+              ? new Date(a.retryAt) > Date.now()
+                ? "Next attempt after " + formatTime(a.retryAt)
+                : "Waiting for worker"
+              : "Delivery history unavailable";
+          const item = el(
+            "div",
+            { className: "delivery-item" },
+            el(
+              "div",
+              {},
+              el("b", { textContent: a.series || "Untitled" }),
+              el("small", { textContent: "Received " + formatTime(a.createdAt) }),
+            ),
+            el(
+              "div",
+              {},
+              el("b", { className: a.deliveredAt ? "sent" : a.retryAt ? "pending" : "", textContent: state }),
+              el("small", { textContent: when }),
+            ),
+          );
+          const canRetry = a.hasConsent && !a.deliveredAt && (!a.retryAt || new Date(a.retryAt) <= Date.now());
+          const action = el("button", {
+            type: "button",
+            textContent: canRetry ? "Queue alert" : "View",
+            className: "btn btn-ghost",
+          });
+          action.onclick = () => (canRetry ? retryAlert(a, action) : viewSubDetail(a.id));
+          item.append(action);
+          list.append(item);
+        }
+        if (!rows.length) list.textContent = "No alerts in this view.";
+      }
+      async function retryAlert(a, button) {
+        if (
+          !confirm(
+            "Queue a submission notification for " +
+              a.series +
+              "? An older alert without a receipt may have been delivered.",
+          )
+        )
+          return;
+        button.disabled = true;
+        try {
+          const response = await fetch(API + "/api/admin/submission-alerts/" + encodeURIComponent(a.id) + "/retry", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + adminToken },
+          });
+          const data = await response.json();
+          say(response.ok ? "Alert queued." : data.error || "Unable to queue alert.");
+          await loadAlerts();
+        } catch {
+          say("Could not verify the retry. Refresh delivery status.");
+        } finally {
+          button.disabled = false;
+        }
+      }
+      setInterval(() => {
+        if (
+          adminToken &&
+          !document.hidden &&
+          !$("#p-admin").hidden &&
+          activeDesk === "alerts" &&
+          !$("#modal-overlay").classList.contains("open")
+        )
+          loadAlerts();
+      }, 30000);
+      function filterInbox() {
+        const view = $("#inbox-view").value;
+        const shown = inboxRows.filter((s) =>
+          view === "unread" ? !s.isRead : view === "rated" ? s.rating >= 4 : view === "notes" ? Boolean(s.notes) : true,
+        );
+        if ($("#admin-sort").value === "rating") shown.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+        $("#admin-count").textContent = shown.length;
+        selectAll(false);
+        renderAdminList(shown);
+      }
+      function clearInbox() {
+        $("#inbox-view").value = "";
+        $("#admin-search").value = "";
+        $("#admin-sort").value = "newest";
+        setFilter("");
+      }
+      function moveReview(direction) {
+        const rows = [...document.querySelectorAll("#admin-list .admin-row")];
+        const index = rows.findIndex((row) => row.dataset.id === window._editSub?.id);
+        const row = rows[index + direction];
+        if (index < 0 || !row) return;
+        const notes = $("#modal-content .admin-notes-area");
+        if (
+          (document.getElementById("ed-status") || (notes && notes.value !== notes.defaultValue)) &&
+          !confirm("Discard unsaved changes and continue?")
+        )
+          return;
+        row.querySelector(".admin-view-btn").click();
+      }
+      document.addEventListener("keydown", (e) => {
+        if (
+          !adminToken ||
+          $("#p-admin").hidden ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.target.closest("input,textarea,select,[contenteditable]") ||
+          $("#fs-lightbox").open
+        )
+          return;
+        if ($("#modal-overlay").classList.contains("open")) {
+          if (!$("#review-steps")) return;
+          if (e.key === "ArrowLeft") moveReview(-1);
+          if (e.key === "ArrowRight") moveReview(1);
+        } else if (e.key === "/" && activeDesk === "inbox") {
+          e.preventDefault();
+          $("#admin-search").focus();
+        }
+      });
+      function setFilter(value, refresh = true) {
         document
           .querySelectorAll(".admin-stat")
           .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === value)));
         adminFilter = value;
-        loadAdmin();
+        if (refresh) loadAdmin();
       }
 
       function debounceAdminLoad() {
@@ -6090,6 +6826,7 @@
       let listVersion = 0;
       async function loadAdmin() {
         const version = ++listVersion;
+        inboxRows = [];
         selectAll(false);
         if (!adminToken) return;
         const list = document.getElementById("admin-list");
@@ -6111,10 +6848,11 @@
             if (res.status === 401) adminLogout();
             return;
           }
-          document.getElementById("admin-count").textContent = data.submissions.length;
-          renderAdminList(data.submissions);
+          inboxRows = data.submissions;
+          filterInbox();
         } catch {
-          list.innerHTML = '<div class="admin-empty">Could not reach server.</div>';
+          if (version === listVersion && adminToken)
+            list.innerHTML = '<div class="admin-empty">Could not reach server.</div>';
         }
       }
 
@@ -6123,7 +6861,7 @@
         try {
           const res = await fetch(`${API}/api/admin/stats`, { headers: { Authorization: `Bearer ${adminToken}` } });
           const data = await res.json();
-          if (!res.ok) return;
+          if (!res.ok || !adminToken) return;
           document.getElementById("st-total").textContent = data.total;
           document.getElementById("st-received").textContent = data.received;
           document.getElementById("st-reviewing").textContent = data.reviewing;
@@ -6168,6 +6906,11 @@
           const isNew = adminPrevLoginTime && new Date(sub.createdAt) > adminPrevLoginTime;
           const canFeature = sub.status === "accepted" || sub.status === "shortlist";
           row.innerHTML = `<div class="admin-row-top"><div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0"><input type="checkbox" class="admin-cb" onchange="toggleBulk('${escHtml(sub.id)}')" style="margin-top:5px"><div style="flex:1;min-width:0"><div class="admin-row-name">${escHtml(sub.name)}${isNew ? '<span class="new-badge">NEW</span>' : ""}${sub.notes ? '<span class="notes-dot" title="Has notes"></span>' : ""}${sub.consentAt ? "" : '<span class="new-badge" style="background:var(--err);color:#fff" title="No consent record">NO CONSENT</span>'}</div><div class="admin-row-series">${escHtml(sub.series)}</div><div class="admin-row-email">${escHtml(sub.email)}</div><div style="margin-top:5px">${renderStarsHtml(sub.id, sub.rating || 0)}</div></div></div><div class="admin-row-actions"><select class="admin-select" onchange="updateSubStatus('${escHtml(sub.id)}',this.value)">${statuses.map((s) => '<option value="' + s + '"' + (sub.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>").join("")}</select><button class="admin-view-btn" onclick="markAsRead('${escHtml(sub.id)}',this);viewSubDetail('${escHtml(sub.id)}')">View</button>${canFeature ? '<button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px;color:var(--gold);border-color:rgba(200,160,106,0.4)" data-sid="' + escHtml(sub.id) + '" data-sname="' + escHtml(sub.name) + '" onclick="promoteToFeatured(this.dataset.sid,this.dataset.sname)">★ Feature</button>' : ""}<button class="admin-del-btn" data-sid="${escHtml(sub.id)}" data-sname="${escHtml(sub.name)}" onclick="deleteSub(this.dataset.sid,this.dataset.sname)">Delete</button></div></div><div class="admin-row-bottom"><span class="admin-id">ID: ${escHtml(sub.id.substring(0, 8))}…</span><span class="admin-date">${date}</span>${sub.instagram ? '<span class="admin-insta">' + escHtml(sub.instagram) + "</span>" : ""}<span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div>`;
+          row.querySelector(".admin-cb").setAttribute("aria-label", "Select " + sub.series);
+          row.querySelector(".admin-select").setAttribute("aria-label", "Status of " + sub.series);
+          row
+            .querySelector(".admin-row-bottom")
+            .append(el("span", { className: "image-total", textContent: (sub.files?.length || 0) + " photos" }));
           list.appendChild(row);
         });
         _selectedIds.clear();
@@ -6215,17 +6958,25 @@
 
       function closeModal(e) {
         if (!e || e.target === document.getElementById("modal-overlay") || e.target.classList.contains("modal-close")) {
+          detailVersion++;
           document.getElementById("modal-overlay").classList.remove("open");
+          if (!$("#p-admin").hidden) {
+            _currentGallery = [];
+            $("#modal-content").replaceChildren();
+          }
         }
       }
       async function markAsRead(id, btn) {
         if (!adminToken) return;
         try {
-          await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}/read`, {
+          const result = await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}/read`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ isRead: true }),
           });
+          if (!result.ok) throw Error();
+          const seen = inboxRows.find((s) => s.id === id);
+          if (seen) seen.isRead = true;
           const row = document.querySelector(`.admin-row[data-id="${id}"]`);
           if (row) row.classList.remove("unread");
         } catch (e) {
@@ -6233,11 +6984,15 @@
         }
       }
 
+      let detailVersion = 0;
       async function viewSubDetail(id) {
+        const request = ++detailVersion;
         if (!adminToken) return;
         try {
           const res = await fetch(`${API}/api/admin/subs`, { headers: { Authorization: `Bearer ${adminToken}` } });
           const data = await res.json();
+          if (!adminToken || request !== detailVersion) return;
+          if (!res.ok) throw Error();
           const sub = data.submissions.find((s) => s.id === id);
           if (!sub) return;
           const date = new Date(sub.createdAt).toLocaleString("en-GB", {
@@ -6321,10 +7076,28 @@
                 draftId +
                 "\" onclick=\"navigator.clipboard.writeText(document.getElementById(this.dataset.draft).value).then(()=>{this.textContent='Copied!';setTimeout(()=>{this.textContent='Copy email'},2000)})\">Copy email</button></div></div>"
               : "");
+          const reviewIds = Array.from(document.querySelectorAll("#admin-list .admin-row"), (r) => r.dataset.id);
+          const position = reviewIds.indexOf(id);
+          if (position >= 0 && activeDesk === "inbox") {
+            $("#modal-content").prepend(
+              el(
+                "div",
+                { id: "review-steps" },
+                el("button", { textContent: "← Previous", disabled: !position, onclick: () => moveReview(-1) }),
+                el("span", { textContent: position + 1 + " of " + reviewIds.length }),
+                el("button", {
+                  textContent: "Next →",
+                  disabled: position === reviewIds.length - 1,
+                  onclick: () => moveReview(1),
+                }),
+              ),
+            );
+          }
+          $("#modal-box").scrollTop = 0;
           document.getElementById("modal-overlay").classList.add("open");
           loadSubmissionFiles(sub.id);
         } catch (err) {
-          console.error("[Admin] View detail failed:", err);
+          say("Could not open this submission.");
         }
       }
 
@@ -6393,12 +7166,30 @@
             grid.innerHTML = '<span style="font-size:0.7rem;color:var(--text-3)">No images found.</span>';
             return;
           }
-          grid.innerHTML = data.files
-            .map(
-              (f) =>
-                `<a href="${f.url}" target="_blank" rel="noopener"><img src="${f.url}" style="width:90px;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"></a>`,
-            )
-            .join("");
+          grid.replaceChildren();
+          data.files.forEach((file, i) => {
+            const preview = el(
+              "button",
+              {
+                className: "proof",
+                type: "button",
+                ariaLabel: "Enlarge image " + (i + 1),
+                onclick: () => {
+                  _currentGallery = data.files.map((f) => f.url);
+                  openLightbox(i);
+                },
+              },
+              el("img", { src: file.url, alt: "Frame " + (i + 1), loading: "lazy" }),
+            );
+            grid.append(
+              el(
+                "div",
+                { className: "proof-item" },
+                preview,
+                el("a", { href: file.url, target: "_blank", rel: "noopener", textContent: "Original ↗" }),
+              ),
+            );
+          });
         } catch (err) {
           console.error("[Admin] Load files failed:", err);
           grid.innerHTML = '<span style="font-size:0.7rem;color:var(--err)">Failed to load images.</span>';
@@ -6431,11 +7222,13 @@
         const el = document.getElementById(`notes-${id}`);
         if (!el) return;
         try {
-          await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}/notes`, {
+          const response = await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}/notes`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ notes: el.value }),
           });
+          if (!response.ok) throw Error();
+          el.defaultValue = el.value;
           const btn = el.nextElementSibling;
           if (btn) {
             const orig = btn.textContent;
@@ -6444,7 +7237,7 @@
           }
           loadAdmin();
         } catch (err) {
-          console.error("[saveNotes]", err);
+          say("Notes could not be saved.");
         }
       }
 
@@ -6482,18 +7275,22 @@
         const subId = starsId.replace(/-modal$/, "");
         if (!adminToken) return;
         try {
-          await fetch(`${API}/api/admin/subs/${encodeURIComponent(subId)}/rating`, {
+          const response = await fetch(`${API}/api/admin/subs/${encodeURIComponent(subId)}/rating`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ rating: n }),
           });
+          if (!response.ok) throw Error();
+          const entry = inboxRows.find((s) => s.id === subId);
+          if (entry) entry.rating = n;
+          if ($("#inbox-view").value === "rated" || $("#admin-sort").value === "rating") filterInbox();
           [starsId, subId, subId + "-modal"].forEach((sid) => {
             const el = document.getElementById("stars-" + sid);
             if (!el) return;
             el.querySelectorAll(".star").forEach((s, i) => s.classList.toggle("on", i < n));
           });
         } catch (err) {
-          console.error("[rateSub]", err);
+          say("Rating could not be saved.");
         }
       }
 
@@ -6543,6 +7340,10 @@
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ ids, action, status }),
           });
+          if (!res.ok) {
+            say("Bulk change failed.");
+            return;
+          }
           if (res.ok) {
             _selectedIds.clear();
             const cb = document.getElementById("select-all-cb");
@@ -6552,41 +7353,42 @@
             loadAdminStats();
           }
         } catch (err) {
-          console.error("[bulkAction]", err);
+          say("Could not confirm the bulk change.");
         }
       }
 
-      let _analyticsVisible = false;
-      async function toggleAnalytics() {
-        const el = document.getElementById("admin-analytics");
-        _analyticsVisible = !_analyticsVisible;
-        el.style.display = _analyticsVisible ? "block" : "none";
-        $("#analytics-toggle").setAttribute("aria-expanded", String(_analyticsVisible));
-        if (_analyticsVisible) {
-          $("#admin-panel").firstElementChild.after(el);
-          el.scrollIntoView({ block: "nearest" });
-        }
-        if (_analyticsVisible) loadAnalytics();
-      }
       async function loadAnalytics() {
         if (!adminToken) return;
         try {
           const res = await fetch(`${API}/api/admin/analytics`, { headers: { Authorization: `Bearer ${adminToken}` } });
           const data = await res.json();
-          if (!res.ok) return;
+          if (!res.ok || !adminToken) return;
           const chart = document.getElementById("analytics-chart");
           const statusRow = document.getElementById("analytics-status-row");
           if (!chart) return;
-          const daily = data.daily || [];
+          const totals = new Map((data.daily || []).map((d) => [d.day, Number(d.total)]));
+          const today = new Date();
+          const daily = Array.from({ length: 60 }, (_, i) => {
+            const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 59 + i))
+              .toISOString()
+              .slice(0, 10);
+            return { day, total: totals.get(day) || 0 };
+          });
+          const sum = (arr) => arr.reduce((total, d) => total + d.total, 0);
+          $("#week-total").textContent = sum(daily.slice(-7));
+          $("#previous-total").textContent = sum(daily.slice(-14, -7));
+          $("#period-total").textContent = sum(daily);
           const max = Math.max(...daily.map((d) => d.total), 1);
-          if (daily.length === 0) {
+          if (!sum(daily)) {
             chart.innerHTML = '<span style="font-size:0.66rem;color:var(--text-3)">No data yet.</span>';
           } else {
             chart.innerHTML = daily
               .map((d) => {
                 const pct = Math.max(Math.round((d.total / max) * 100), 2);
                 return (
-                  '<div class="analytics-bar" style="height:' +
+                  '<div class="analytics-bar' +
+                  (d.total ? "" : " zero") +
+                  '" style="height:' +
                   pct +
                   '%" data-tip="' +
                   d.day +
@@ -6606,37 +7408,32 @@
             published: "var(--published)",
           };
           if (statusRow) {
-            statusRow.innerHTML = Object.entries(data.byStatus || {})
-              .map(
-                ([s, n]) =>
-                  '<div class="analytics-chip"><div class="analytics-dot" style="background:' +
-                  (DOTS[s] || "var(--text-3)") +
-                  '"></div>' +
-                  s +
-                  ': <strong style="color:var(--text);margin-left:3px">' +
-                  n +
-                  "</strong></div>",
-              )
-              .join("");
+            statusRow.replaceChildren();
+            for (const [status, count] of Object.entries(data.byStatus || {})) {
+              if (!Object.hasOwn(DOTS, status)) continue;
+              const button = el(
+                "button",
+                {
+                  className: "analytics-chip",
+                  onclick: () => {
+                    $("#inbox-view").value = "";
+                    $("#admin-search").value = "";
+                    setFilter(status, false);
+                    showDesk("inbox");
+                  },
+                },
+                el("span", { className: "analytics-dot" }),
+                status + " · " + count,
+              );
+              button.firstChild.style.background = DOTS[status];
+              statusRow.append(button);
+            }
           }
         } catch (err) {
           console.error("[loadAnalytics]", err);
         }
       }
 
-      let _featuredEditorVisible = false;
-
-      function toggleFeaturedEditor() {
-        const el = document.getElementById("admin-featured-section");
-        _featuredEditorVisible = !_featuredEditorVisible;
-        el.style.display = _featuredEditorVisible ? "block" : "none";
-        $("#editor-toggle").setAttribute("aria-expanded", String(_featuredEditorVisible));
-        if (_featuredEditorVisible) {
-          $("#admin-panel").firstElementChild.after(el);
-          el.scrollIntoView({ block: "nearest" });
-        }
-        if (_featuredEditorVisible) loadAdminFeatured();
-      }
       function openNewFeaturedForm() {
         const f = document.getElementById("new-featured-form");
         f.style.display = f.style.display === "none" ? "block" : "none";
@@ -6969,7 +7766,7 @@
           if (res.ok) {
             alert('"' + name + '" added as a draft. Open the Featured Editor to publish it.');
             _featuredLoaded = false;
-            if (_featuredEditorVisible) loadAdminFeatured();
+            if (activeDesk === "featured") loadAdminFeatured();
           }
         } catch (err) {
           console.error("[promoteToFeatured]", err);
@@ -7210,8 +8007,32 @@
       $("#fs-lightbox").oncancel = closeLightbox;
       let _currentGallery = [];
       let _lightboxIndex = 0;
+      let pinnedIndex = -1;
+      function unpin() {
+        pinnedIndex = -1;
+        $("#compare-image").hidden = true;
+        $("#compare-image").removeAttribute("src");
+        $("#fs-lightbox").classList.remove("comparing");
+        $("#compare-toggle").textContent = "Pin for comparison";
+        $("#compare-toggle").setAttribute("aria-pressed", "false");
+      }
+      $("#compare-toggle").onclick = () => {
+        if (pinnedIndex >= 0) {
+          unpin();
+          return;
+        }
+        pinnedIndex = _lightboxIndex;
+        $("#compare-image").src = _currentGallery[pinnedIndex];
+        $("#compare-image").hidden = false;
+        $("#fs-lightbox").classList.add("comparing");
+        $("#compare-toggle").setAttribute("aria-pressed", "true");
+        $("#compare-toggle").textContent = "Unpin frame " + (pinnedIndex + 1);
+        lightboxStep(1);
+      };
       function openLightbox(index) {
         if (!_currentGallery.length) return;
+        unpin();
+        $("#compare-toggle").hidden = !adminToken || $("#p-admin").hidden || _currentGallery.length < 2;
         _lightboxIndex = index;
         $("#fs-lightbox-img").src = _currentGallery[_lightboxIndex];
         $("#image-count").value = _lightboxIndex + 1 + " / " + _currentGallery.length;
@@ -7219,12 +8040,17 @@
         $("#fs-lightbox").showModal();
       }
       function closeLightbox() {
+        unpin();
+        $("#fs-lightbox-img").removeAttribute("src");
         $("#fs-lightbox").close();
         $("#fs-lightbox").classList.remove("open");
       }
       function lightboxStep(dir) {
         if (!_currentGallery.length) return;
-        _lightboxIndex = (_lightboxIndex + dir + _currentGallery.length) % _currentGallery.length;
+        if (pinnedIndex >= 0 && _currentGallery.length === 2) return;
+        do {
+          _lightboxIndex = (_lightboxIndex + dir + _currentGallery.length) % _currentGallery.length;
+        } while (_lightboxIndex === pinnedIndex);
         $("#fs-lightbox-img").src = _currentGallery[_lightboxIndex];
         $("#image-count").value = _lightboxIndex + 1 + " / " + _currentGallery.length;
       }

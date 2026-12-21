@@ -1,4 +1,4 @@
-import { notifyEdit } from "../lib/discordQueue";
+import { dispatchSubmission, notifyEdit } from "../lib/discordQueue";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-subs.ts
 //
 // Admin CRUD for submissions, stats, analytics, and CSV export.
@@ -6,7 +6,7 @@ import { notifyEdit } from "../lib/discordQueue";
 
 import { Router } from "express";
 import { randomUUID } from "crypto";
-import { db } from "@workspace/db";
+import { db, pool } from "@workspace/db";
 import { submissions, featured } from "@workspace/db/schema";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { requireAdmin } from "../middleware/requireAdmin";
@@ -39,6 +39,38 @@ router.get("/admin/subs", requireAdmin, async (req, res) => {
   } catch (err) {
     console.error("Error loading admin submissions:", err);
     res.status(500).json({ error: "Failed to load submissions" });
+  }
+});
+
+// Delivery metadata only. Keep contact details, webhook URLs and file keys out of polling.
+router.get("/admin/submission-alerts", requireAdmin, async (_req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT s.id, s.series, s.created_at AS "createdAt", s.discord_sent_at AS "deliveredAt",
+        j.due_at AS "retryAt", j.attempts, s.consent_at IS NOT NULL AS "hasConsent"
+      FROM submissions s
+      LEFT JOIN discord_jobs j ON j.id='submission:'||s.id::text
+      ORDER BY (j.id IS NOT NULL) DESC, s.created_at DESC`);
+    res.set("Cache-Control","no-store").json({alerts:rows});
+  } catch {
+    res.status(500).json({error:"Unable to read Discord delivery status."});
+  }
+});
+
+router.post("/admin/submission-alerts/:id/retry", requireAdmin, async (req, res) => {
+  try {
+    // Never reset a cooldown, take an active lease or re-send a confirmed alert.
+    const {rows:[job]} = await pool.query(`
+      INSERT INTO discord_jobs(id,record_id,created_at)
+      SELECT 'submission:'||id::text,id::text,consent_at FROM submissions
+      WHERE id::text=$1 AND consent_at IS NOT NULL AND discord_sent_at IS NULL
+      ON CONFLICT(id) DO UPDATE SET due_at=now() WHERE discord_jobs.due_at<=now()
+      RETURNING id`, [String(req.params.id)]);
+    if (!job) return res.status(409).json({error:"Already sent, waiting for retry, or unavailable."});
+    dispatchSubmission(job.id);
+    return res.status(202).json({queued:true});
+  } catch {
+    return res.status(500).json({error:"Could not queue the alert."});
   }
 });
 

@@ -33,3 +33,13 @@ export const PAGES = {
   "/featured": { title: "Featured Photographers — Révèle", description: "Editorial features from photographers whose work has been selected for Révèle, each with the full story behind the series." },
 };
 export const PRIVATE_PATHS = ["/admin"];
+
+export const OPTIONAL_PAGES = ["mood", "about", "press"];
+export async function hiddenPages() {
+  try {
+    const response = await fetch(API_BASE + "/api/settings", {signal:AbortSignal.timeout(3000)});
+    const pages = response.ok && (await response.json()).hiddenPages;
+    if (Array.isArray(pages)) return OPTIONAL_PAGES.filter(p => pages.includes(p));
+  } catch { /* Use the same defaults as the client on a cold start. */ }
+  return ["mood"];
+}
