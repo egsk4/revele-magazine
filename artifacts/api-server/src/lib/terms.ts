@@ -2,4 +2,4 @@
 // Stored with each submission so we know exactly which version the person agreed to.
 // Bump this whenever those pages change.
 // Bump this date whenever the Terms of Service or Privacy Policy text changes: it is stored with each consent.
-export const TERMS_VERSION = "2026-12-19";
+export const TERMS_VERSION = "2026-12-21";
