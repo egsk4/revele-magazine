@@ -1499,9 +1499,10 @@ footer {
       <p>Révèle is an independent visual arts magazine based in Doha, Qatar. We are responsible for the personal data described in this policy. Contact: <a href="mailto:inquiries@revelemagazine.com">inquiries@revelemagazine.com</a>.</p>
       <h2>2. What we collect</h2>
       <ul>
-        <li><strong>Submissions:</strong> your name, email address, Instagram handle (optional), series title, team credits (which include the names and handles of other people), your optional written story, your image files, and the date and status of your submission.</li>
+        <li><strong>Submissions:</strong> your name, email address, Instagram handle (optional), series title, team credits (which include the names and handles of other people), your optional written story, your image files, the date and status of your submission, and a record of when you agreed to the Terms of Service and this Privacy Policy.</li>
         <li><strong>Newsletter:</strong> your email address, if you subscribe.</li>
         <li><strong>Technical data:</strong> basic request data such as your IP address, which our hosting providers process to run the site, prevent abuse and limit repeated requests.</li>
+        <li><strong>Service providers:</strong> we use Cloudflare (file storage), Neon (database), Render and Vercel (hosting) and Discord. When you submit, a notification containing your submission details (name, email, Instagram handle, series title, credits and story) is posted to a private Révèle team channel on Discord.</li>
         <li><strong>Emails you send us:</strong> the messages and attachments themselves.</li>
       </ul>
       <p>We do not use advertising cookies or third-party advertising trackers on this site. The site loads its fonts from Google Fonts, which means Google receives your IP address when a page loads.</p>
@@ -2128,7 +2129,7 @@ async function trackSubmission() {
     const sub  = data.submission;
     const msg  = STATUS_MESSAGES[sub.status] || 'Status update pending.';
     const date = new Date(sub.submitted).toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
-    resultEl.innerHTML = `<div class="tracker-card-inner"><div class="tracker-status-row"><div class="tracker-series">${escHtml(sub.series)}</div><span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div><div class="tracker-meta"><span>Issue: ${escHtml(sub.issue)}</span><span>Submitted: ${date}</span></div><div class="tracker-message">${escHtml(msg)}</div></div>`;
+    resultEl.innerHTML = `<div class="tracker-card-inner"><div class="tracker-status-row"><div class="tracker-series">Your submission</div><span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div><div class="tracker-meta"><span>Submitted: ${date}</span></div><div class="tracker-message">${escHtml(msg)}</div></div>`;
   } catch { resultEl.innerHTML = `<div class="tracker-notfound">Could not retrieve status. Please try again.</div>`; }
 }
 

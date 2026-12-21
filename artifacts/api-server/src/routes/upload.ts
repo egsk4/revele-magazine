@@ -29,7 +29,7 @@ router.post("/upload-url", uploadLimiter, async (req, res) => {
     if (!contentType || !ALLOWED_TYPES.has(contentType)) {
       return res.status(400).json({ error: "File must be JPG, TIFF, or PNG" });
     }
-    if (typeof fileSize !== "number" || fileSize <= 0) {
+    if (!Number.isInteger(fileSize) || fileSize <= 0) {
       return res.status(400).json({ error: "fileSize is required" });
     }
     if (fileSize > MAX_FILE_SIZE) {
@@ -42,9 +42,10 @@ router.post("/upload-url", uploadLimiter, async (req, res) => {
       Bucket: R2_BUCKET,
       Key: fileKey,
       ContentType: contentType,
+      ContentLength: fileSize, // signed: R2 rejects an upload whose size differs from what was declared (and checked above)
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 }); // 5 min
+    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300, signableHeaders: new Set(["content-type"]) }); // 5 min
 
     res.json({ uploadUrl, fileKey });
   } catch (err) {

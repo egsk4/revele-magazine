@@ -29,8 +29,6 @@ router.get("/track/:email", publicLimiter, async (req, res) => {
     res.json({
       found: true,
       submission: {
-        series: rows[0].series,
-        issue: rows[0].issue,
         status: rows[0].status,
         submitted: rows[0].createdAt,
       },

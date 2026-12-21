@@ -111,12 +111,12 @@ router.post("/admin/featured/upload-url", requireAdmin, async (req, res) => {
     const { filename, contentType, fileSize } = req.body ?? {};
     if (!filename || typeof filename !== "string") return res.status(400).json({ error: "filename is required" });
     if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) return res.status(400).json({ error: "File must be JPG, PNG, or WEBP" });
-    if (typeof fileSize !== "number" || fileSize <= 0) return res.status(400).json({ error: "fileSize is required" });
+    if (!Number.isInteger(fileSize) || fileSize <= 0) return res.status(400).json({ error: "fileSize is required" });
     if (fileSize > MAX_FEATURED_IMAGE_SIZE) return res.status(400).json({ error: "File exceeds 50MB limit" });
 
     const fileKey = `featured/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
-    const command = new PutObjectCommand({ Bucket: R2_BUCKET, Key: fileKey, ContentType: contentType });
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+    const command = new PutObjectCommand({ Bucket: R2_BUCKET, Key: fileKey, ContentType: contentType, ContentLength: fileSize });
+    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300, signableHeaders: new Set(["content-type"]) });
     res.json({ uploadUrl, fileKey });
   } catch (err) {
     console.error("Error generating featured upload URL:", err);

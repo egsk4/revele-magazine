@@ -52,13 +52,21 @@ router.post("/submit", writeLimiter, async (req, res) => {
     if (uniqueFiles.length !== files.length || !uniqueFiles.every((k) => SUBMISSION_KEY.test(k))) {
       return res.status(400).json({ error: "Invalid file list." });
     }
-    try {
-      const heads = await Promise.all(uniqueFiles.map((Key) => r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key }))));
-      if (heads.some((h) => (h.ContentLength ?? 0) <= 0 || (h.ContentLength ?? 0) > MAX_FILE_SIZE || !h.ContentType?.startsWith("image/"))) {
-        return res.status(400).json({ error: "One or more uploads are missing or too large. Please try again." });
+    // A missing object means the upload never finished. Any other storage error (permissions, network)
+    // must not block every submission, so it is logged and the file is accepted (the key itself is already validated).
+    for (const Key of uniqueFiles) {
+      try {
+        const h = await r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key }));
+        if ((h.ContentLength ?? 0) <= 0 || (h.ContentLength ?? 0) > MAX_FILE_SIZE || !h.ContentType?.startsWith("image/")) {
+          return res.status(400).json({ error: "One or more uploads are missing or too large. Please try again." });
+        }
+      } catch (err) {
+        const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+        if (e.name === "NotFound" || e.$metadata?.httpStatusCode === 404) {
+          return res.status(400).json({ error: "One or more uploads did not finish. Please try again." });
+        }
+        console.error("Could not verify upload", Key, e.name);
       }
-    } catch {
-      return res.status(400).json({ error: "One or more uploads did not finish. Please try again." });
     }
 
     const cleanName = name.trim();

@@ -26,6 +26,7 @@ router.post("/admin/login", loginLimiter, (req, res) => {
   }
 
   if (typeof password !== "string" || !safeCompare(password, adminPassword)) {
+    console.warn(`Failed admin login from ${req.ip}`); // watch for repeats in the Render logs
     return res.status(401).json({ error: "Incorrect password." });
   }
 

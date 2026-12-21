@@ -146,8 +146,8 @@ export default async function middleware(request) {
   }
 
   if (featuredMatch) {
-    const id = decodeURIComponent(featuredMatch[1]);
     try {
+      const id = decodeURIComponent(featuredMatch[1]); // a malformed %-escape throws: fall back to the generic page below
       const itemRes = await fetch(`${API_BASE}/api/featured/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(2500) });
       if (itemRes.status === 404) return notFound();
       if (itemRes.ok) {
@@ -172,7 +172,7 @@ export default async function middleware(request) {
         return htmlResponse(injectMeta(html, { title, description, image, url: canonical, jsonLd: ld }));
       }
     } catch {
-      // API slow/asleep: fall back to the generic /featured meta (still 200, canonical to the item URL).
+      // Bad address encoding or API slow/asleep: fall back to the generic /featured meta (still 200, canonical to the item URL).
     }
     const f = PAGES["/featured"];
     return htmlResponse(injectMeta(html, { title: f.title, description: f.description, image: defaultImage, url: canonical }));

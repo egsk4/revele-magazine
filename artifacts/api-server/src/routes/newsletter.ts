@@ -30,7 +30,7 @@ router.post("/newsletter", writeLimiter, async (req, res) => {
       .limit(1);
 
     if (existing.length > 0) {
-      return res.json({ success: true, alreadySubscribed: true });
+      return res.json({ success: true });
     }
 
     await db.insert(newsletter).values({
@@ -53,7 +53,7 @@ router.post("/newsletter", writeLimiter, async (req, res) => {
   } catch (err) {
     // Postgres unique_violation - another concurrent request already inserted this email
     if (err && typeof err === "object" && "code" in err && err.code === "23505") {
-      return res.json({ success: true, alreadySubscribed: true });
+      return res.json({ success: true });
     }
     console.error("Error saving newsletter signup:", err);
     res.status(500).json({ error: "Failed to save signup" });
