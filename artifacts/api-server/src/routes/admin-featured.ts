@@ -1,3 +1,4 @@
+import { notifyEdit } from "../lib/discordWebhook";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-featured.ts
 //
 // Admin CRUD for the Featured Editor. All routes require "Authorization: Bearer <token>".
@@ -88,8 +89,10 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
       updates.images = images;
     }
 
-    await db.update(featured).set(updates).where(eq(featured.id, String(req.params.id)));
-    res.json({ success: true });
+    const [row] = await db.update(featured).set(updates).where(eq(featured.id, String(req.params.id))).returning({id:featured.id});
+    if (!row) return res.status(404).json({error:"Featured story not found"});
+    const notified = await notifyEdit("Featured story edited", String(req.params.id));
+    res.json({ success: true, notified });
   } catch (err) {
     console.error("Error updating featured entry:", err);
     res.status(500).json({ error: "Failed to update entry" });

@@ -38,6 +38,8 @@ export const submissions = pgTable("submissions", {
 });
 
 export const newsletter = pgTable("newsletter", {
+  discordSent: timestamp("discord_sent", { withTimezone: true }),
+  discordAttempt: timestamp("discord_attempt", { withTimezone: true }),
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),

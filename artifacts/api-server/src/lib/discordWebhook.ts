@@ -1,10 +1,10 @@
 // PATH IN YOUR REPO: artifacts/api-server/src/lib/discordWebhook.ts
 //
-// Fire-and-forget Discord webhook notifier. Never throws, never blocks the response.
+// Return delivery status without exposing the webhook credential or payload.
 //
 // Discord rejects the WHOLE message with HTTP 400 if any limit is broken (field value over 1024
 // characters, an empty value, or more than 6000 characters in total), so everything is trimmed
-// to fit first. Failures are logged with Discord's reply so the real cause shows up in the logs.
+// to fit first. Log only HTTP status codes.
 
 interface DiscordEmbedField {
   name: string;
@@ -41,9 +41,7 @@ export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
   }));
 
   const total = () =>
-    (title?.length ?? 0) +
-    (footer?.text.length ?? 0) +
-    fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
+    (title?.length ?? 0) + (footer?.text.length ?? 0) + fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
 
   while (total() > MAX_TOTAL && fields.length) {
     const longest = fields.reduce((a, b) => (b.value.length > a.value.length ? b : a));
@@ -53,30 +51,39 @@ export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
   return { ...embed, title, footer, fields };
 }
 
-async function post(url: string, body: unknown, attempt = 0): Promise<void> {
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (res.ok) return;
-    if (res.status === 429 && attempt < 2) {
-      const wait = Math.min(Number(res.headers.get("retry-after")) || 1, 5) * 1000;
-      await new Promise((r) => setTimeout(r, wait));
-      return post(url, body, attempt + 1);
-    }
-    console.error(`Discord webhook rejected (HTTP ${res.status}): ${(await res.text()).slice(0, 300)}`);
-  } catch (err) {
-    console.error("Discord webhook failed:", err);
+export async function sendDiscordWebhook(url: string | undefined, embed: DiscordEmbed): Promise<boolean> {
+  if (!url?.trim()) {
+    console.warn("Discord webhook is not configured");
+    return false;
   }
+  try {
+    const target = new URL(url.trim());
+    target.searchParams.set("wait", "true");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await fetch(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ embeds: [fitEmbed(embed)], allowed_mentions: { parse: [] } }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (response.ok) return true;
+      console.error("Discord webhook HTTP", response.status);
+      if (response.status !== 429 && response.status < 500) break;
+      const delay = Number(response.headers.get("retry-after")) || 1;
+      if (attempt === 2 || delay > 5) break;
+      await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+    }
+  } catch {
+    console.error("Discord webhook request failed");
+  }
+  return false;
 }
 
-export function sendDiscordWebhook(url: string | undefined, embed: DiscordEmbed): void {
-  if (!url) {
-    console.warn("Discord webhook not sent: the webhook URL environment variable is not set");
-    return;
-  }
-  void post(url, { embeds: [fitEmbed(embed)] });
+export function notifyEdit(action: string, id: string) {
+  return sendDiscordWebhook(process.env.EDITS_WEBHOOK, {
+    title: action,
+    fields: [{ name: "Record", value: id }],
+    color: 0xc8a06a,
+    timestamp: new Date().toISOString(),
+  });
 }
