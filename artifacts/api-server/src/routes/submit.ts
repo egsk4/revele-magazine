@@ -4,16 +4,23 @@
 // story is optional. consent must be true (agreement to the Terms of Service and Privacy Policy).
 
 import { Router } from "express";
-import { publicLimiter } from "../middleware/rateLimit";
+import { writeLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
 import { db } from "@workspace/db";
 import { submissions } from "@workspace/db/schema";
 import { sendDiscordWebhook } from "../lib/discordWebhook";
 import { TERMS_VERSION } from "../lib/terms";
+import { HeadObjectCommand } from "@aws-sdk/client-s3";
+import { r2, R2_BUCKET } from "../lib/r2";
+import { SUBMISSION_KEY } from "../lib/uploadKeys";
+
+const MAX_FILE_SIZE = 300 * 1024 * 1024;
+const LIMITS = { name: 200, email: 200, instagram: 100, series: 300, credits: 3000, story: 5000, issue: 200 } as const;
+const tooLong = (v: unknown, max: number) => typeof v === "string" && v.trim().length > max;
 
 const router = Router();
 
-router.post("/submit", publicLimiter, async (req, res) => {
+router.post("/submit", writeLimiter, async (req, res) => {
   try {
     const { name, email, instagram, series, credits, story, issue, files, consent } = req.body ?? {};
 
@@ -30,6 +37,28 @@ router.post("/submit", publicLimiter, async (req, res) => {
       !files.every((f: unknown) => typeof f === "string" && f.length > 0)
     ) {
       return res.status(400).json({ error: "Please fill in all required fields and include 6 to 20 images." });
+    }
+
+    if (
+      tooLong(name, LIMITS.name) || tooLong(email, LIMITS.email) || tooLong(instagram, LIMITS.instagram) ||
+      tooLong(series, LIMITS.series) || tooLong(credits, LIMITS.credits) || tooLong(story, LIMITS.story) ||
+      tooLong(issue, LIMITS.issue) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      return res.status(400).json({ error: "One of the fields is too long or the email address is not valid." });
+    }
+
+    // Only keys made by /api/upload-url, each one really uploaded, an image, and not oversized.
+    const uniqueFiles = [...new Set(files as string[])];
+    if (uniqueFiles.length !== files.length || !uniqueFiles.every((k) => SUBMISSION_KEY.test(k))) {
+      return res.status(400).json({ error: "Invalid file list." });
+    }
+    try {
+      const heads = await Promise.all(uniqueFiles.map((Key) => r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key }))));
+      if (heads.some((h) => (h.ContentLength ?? 0) <= 0 || (h.ContentLength ?? 0) > MAX_FILE_SIZE || !h.ContentType?.startsWith("image/"))) {
+        return res.status(400).json({ error: "One or more uploads are missing or too large. Please try again." });
+      }
+    } catch {
+      return res.status(400).json({ error: "One or more uploads did not finish. Please try again." });
     }
 
     const cleanName = name.trim();

@@ -5,11 +5,11 @@
 import rateLimit from "express-rate-limit";
 
 // General public read/write endpoints: settings, count, featured-public, track, newsletter, submit
-// 100 requests per 15 minutes per IP — generous for real visitors and page polling,
+// 200 requests per 15 minutes per IP — generous for real visitors and page polling,
 // tight enough to block scripted abuse
 export const publicLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 500,
+  limit: 200,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
@@ -19,7 +19,7 @@ export const publicLimiter = rateLimit({
 // can legitimately make 6-20 requests (one per image) in a short burst
 export const uploadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 1000,
+  limit: 300,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many upload requests. Please try again later." },
@@ -28,8 +28,17 @@ export const uploadLimiter = rateLimit({
 // Admin login: 5 attempts per 15 minutes per IP — brute-force protection
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please try again later." },
+});
+
+// Submit and newsletter signup each post to Discord and the database, so they get a tight cap.
+export const writeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again later." },
 });

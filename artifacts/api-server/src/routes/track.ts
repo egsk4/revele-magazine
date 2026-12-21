@@ -12,7 +12,7 @@ const router = Router();
 
 router.get("/track/:email", publicLimiter, async (req, res) => {
   try {
-    const email = decodeURIComponent(req.params.email).trim().toLowerCase();
+    const email = decodeURIComponent(String(req.params.email)).trim().toLowerCase();
     if (!email || !email.includes("@")) {
       return res.status(400).json({ error: "A valid email is required" });
     }
@@ -29,8 +29,6 @@ router.get("/track/:email", publicLimiter, async (req, res) => {
     res.json({
       found: true,
       submission: {
-        id: rows[0].id,
-        name: rows[0].name,
         series: rows[0].series,
         issue: rows[0].issue,
         status: rows[0].status,

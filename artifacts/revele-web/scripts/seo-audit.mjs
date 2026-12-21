@@ -20,7 +20,7 @@ let sitemapUrl;
     m ? ok(`robots.txt references sitemap (${m[1]})`) : bad("robots.txt has no Sitemap line");
     sitemapUrl = m?.[1];
     /^Disallow:\s*\/\s*$/im.test(t) ? bad("robots.txt blocks the entire site") : ok("robots.txt does not block the whole site");
-    /^Disallow:\s*\/admin/im.test(t) ? ok("robots.txt blocks /admin") : warn("robots.txt does not block /admin");
+    /^Disallow:\s*\/admin/im.test(t) ? warn("robots.txt blocks /admin, so Google cannot read its noindex tag") : ok("robots.txt leaves /admin crawlable so its noindex is seen");
   }
 }
 let pages = [];
@@ -75,6 +75,8 @@ for (const u of pages) {
   const markup = h.replace(/<script[\s\S]*?<\/script>/g, ""); // ignore JS template strings
   const h1s = (markup.match(/<h1[\s>]/g) || []).length;
   h1s ? ok(`${tag} has an H1`) : bad(`${tag} no H1`);
+  const levels = [...markup.matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
+  levels.some((l, i) => i && l > levels[i - 1] + 1) ? warn(`${tag} heading levels skip a step (e.g. h1 → h3)`) : ok(`${tag} heading order is logical`);
   if (h1s > 1) warn(`${tag} HTML has ${h1s} <h1> (one per hidden SPA section; only one is visible per page)`);
   for (const img of markup.match(/<img\b[^>]*>/g) || []) {
     if (!/\balt=/.test(img)) bad(`${tag} image without alt: ${img.slice(0, 80)}`);
@@ -91,7 +93,7 @@ for (const u of pages) {
 }
 for (const [what, m] of [["title", titles], ["description", descs]])
   for (const [v, ps] of m) ps.length > 1 ? bad(`duplicate ${what} on ${ps.join(", ")}`) : 0;
-res.fail.length || ok("no duplicate titles/descriptions");
+[...titles.values(), ...descs.values()].some((ps) => ps.length > 1) || ok("no duplicate titles/descriptions");
 
 // status codes
 const nf = await get("/definitely-not-a-page");

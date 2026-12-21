@@ -8,10 +8,10 @@ import { db } from "@workspace/db";
 import { featured } from "@workspace/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/requireAdmin";
-import { randomUUID as uuid4 } from "crypto";
 import { PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, R2_BUCKET } from "../lib/r2";
+import { EXT_FOR_TYPE, FEATURED_KEY } from "../lib/uploadKeys";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FEATURED_IMAGE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -52,7 +52,7 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       credits: String(credits).trim(),
       story: String(story).trim(),
       status: status === "published" ? "published" : "draft",
-      images: Array.isArray(images) ? images : [],
+      images: Array.isArray(images) ? images.filter((k) => typeof k === "string" && FEATURED_KEY.test(k)) : [],
       sortOrder: 0,
     });
 
@@ -67,17 +67,28 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
   try {
     const { status, series, photographer, instagram, issue, credits, story, sortOrder, images } = req.body ?? {};
     const updates: Record<string, unknown> = { updatedAt: new Date() };
-    if (status !== undefined) updates.status = status;
-    if (series !== undefined) updates.series = series;
-    if (photographer !== undefined) updates.photographer = photographer;
-    if (instagram !== undefined) updates.instagram = instagram;
-    if (issue !== undefined) updates.issue = issue;
-    if (credits !== undefined) updates.credits = credits;
-    if (story !== undefined) updates.story = story;
-    if (sortOrder !== undefined) updates.sortOrder = sortOrder;
-    if (images !== undefined) updates.images = images;
+    const text = { series, photographer, instagram, issue, credits, story } as Record<string, unknown>;
+    for (const [k, v] of Object.entries(text)) {
+      if (v === undefined) continue;
+      if (typeof v !== "string" || v.length > 10000) return res.status(400).json({ error: `Invalid ${k}` });
+      updates[k] = v.trim();
+    }
+    if (status !== undefined) {
+      if (status !== "draft" && status !== "published") return res.status(400).json({ error: "Invalid status" });
+      updates.status = status;
+    }
+    if (sortOrder !== undefined) {
+      if (!Number.isInteger(sortOrder)) return res.status(400).json({ error: "Invalid sortOrder" });
+      updates.sortOrder = sortOrder;
+    }
+    if (images !== undefined) {
+      if (!Array.isArray(images) || !images.every((k) => typeof k === "string" && FEATURED_KEY.test(k))) {
+        return res.status(400).json({ error: "Invalid images" });
+      }
+      updates.images = images;
+    }
 
-    await db.update(featured).set(updates).where(eq(featured.id, req.params.id));
+    await db.update(featured).set(updates).where(eq(featured.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error updating featured entry:", err);
@@ -87,7 +98,7 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
 
 router.delete("/admin/featured/:id", requireAdmin, async (req, res) => {
   try {
-    await db.delete(featured).where(eq(featured.id, req.params.id));
+    await db.delete(featured).where(eq(featured.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error deleting featured entry:", err);
@@ -103,8 +114,7 @@ router.post("/admin/featured/upload-url", requireAdmin, async (req, res) => {
     if (typeof fileSize !== "number" || fileSize <= 0) return res.status(400).json({ error: "fileSize is required" });
     if (fileSize > MAX_FEATURED_IMAGE_SIZE) return res.status(400).json({ error: "File exceeds 50MB limit" });
 
-    const ext = filename.split(".").pop()?.toLowerCase() || "jpg";
-    const fileKey = `featured/${uuid4()}.${ext}`;
+    const fileKey = `featured/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
     const command = new PutObjectCommand({ Bucket: R2_BUCKET, Key: fileKey, ContentType: contentType });
     const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
     res.json({ uploadUrl, fileKey });

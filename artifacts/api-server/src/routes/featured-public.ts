@@ -12,7 +12,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, R2_BUCKET } from "../lib/r2";
 
-async function signImages(keys) {
+async function signImages(keys: string[] | null | undefined) {
   const list = keys || [];
   return Promise.all(
     list.map(async (key) => {
@@ -45,7 +45,7 @@ router.get("/featured/:id", publicLimiter, async (req, res) => {
     const rows = await db
       .select()
       .from(featured)
-      .where(and(eq(featured.id, req.params.id), eq(featured.status, "published")))
+      .where(and(eq(featured.id, String(req.params.id)), eq(featured.status, "published")))
       .limit(1);
 
     if (rows.length === 0) return res.status(404).json({ error: "Not found" });

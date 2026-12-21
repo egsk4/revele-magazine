@@ -32,40 +32,43 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+// String replacement, not a pattern: a series title containing $& or $' must not be treated as a special code.
+const rep = (html, find, text) => html.replace(find, () => text);
+
 function injectMeta(html, meta) {
   const safeTitle = escapeHtml(meta.title);
   const safeDesc = escapeHtml(meta.description.slice(0, 200));
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`);
-  html = html.replace(
+  html = rep(html, /<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`);
+  html = rep(html, 
     /<meta name="description" content="[\s\S]*?">/,
     `<meta name="description" content="${safeDesc}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta property="og:title" content="[\s\S]*?">/,
     `<meta property="og:title" content="${safeTitle}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta property="og:description" content="[\s\S]*?">/,
     `<meta property="og:description" content="${safeDesc}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta property="og:image" content="[\s\S]*?">/,
     `<meta property="og:image" content="${meta.image}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta property="og:url" content="[\s\S]*?">/,
     `<meta property="og:url" content="${meta.url}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta name="twitter:title" content="[\s\S]*?">/,
     `<meta name="twitter:title" content="${safeTitle}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta name="twitter:description" content="[\s\S]*?">/,
     `<meta name="twitter:description" content="${safeDesc}">`,
   );
-  html = html.replace(
+  html = rep(html, 
     /<meta name="twitter:image" content="[\s\S]*?">/,
     `<meta name="twitter:image" content="${meta.image}">`,
   );
@@ -77,7 +80,7 @@ function injectMeta(html, meta) {
       : "",
     meta.jsonLd ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>` : "",
   ].join("\n");
-  return html.replace("</head>", `${head}\n</head>`);
+  return rep(html, "</head>", `${head}\n</head>`);
 }
 
 function jsonLd(path, title, description, extra) {
@@ -115,7 +118,9 @@ export default async function middleware(request) {
   // One 301 straight to the canonical form (no chains): strip trailing slashes.
   if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
     const clean = url.pathname.replace(/\/+$/, "") || "/";
-    return Response.redirect(SITE_URL + clean + url.search, 301);
+    const host = new URL(SITE_URL).host;
+    const target = url.host === host || url.host === host.replace(/^www\./, "") ? SITE_URL : url.origin; // previews stay on their own URL
+    return Response.redirect(target + clean + url.search, 301);
   }
   const path = url.pathname;
   const defaultImage = `${SITE_URL}${DEFAULT_IMAGE_PATH}`;

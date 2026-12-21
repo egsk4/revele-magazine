@@ -12,6 +12,7 @@ import { randomUUID } from "crypto";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, R2_BUCKET } from "../lib/r2";
+import { EXT_FOR_TYPE } from "../lib/uploadKeys";
 
 const router = Router();
 
@@ -32,11 +33,10 @@ router.post("/upload-url", uploadLimiter, async (req, res) => {
       return res.status(400).json({ error: "fileSize is required" });
     }
     if (fileSize > MAX_FILE_SIZE) {
-      return res.status(400).json({ error: "File exceeds 100MB limit" });
+      return res.status(400).json({ error: "File exceeds 300MB limit" });
     }
 
-    const ext = filename.split(".").pop()?.toLowerCase() || "jpg";
-    const fileKey = `submissions/${randomUUID()}.${ext}`;
+    const fileKey = `submissions/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
 
     const command = new PutObjectCommand({
       Bucket: R2_BUCKET,

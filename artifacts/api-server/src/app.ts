@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
@@ -17,7 +17,8 @@ app.use(
         return {
           id: req.id,
           method: req.method,
-          url: req.url?.split("?")[0],
+          // /api/track/<email> would put personal data in the logs
+          url: req.url?.split("?")[0]?.replace(/^\/api\/track\/.*/, "/api/track/[redacted]"),
         };
       },
       res(res) {
@@ -55,9 +56,20 @@ app.use(
     },
   }),
 );
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+// A rejected CORS origin (or any thrown error) gets a plain JSON reply, not an HTML stack page.
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  res.status(err.message.startsWith("CORS:") ? 403 : 500).json({ error: err.message.startsWith("CORS:") ? "Origin not allowed" : "Server error" });
+});
 
 export default app;

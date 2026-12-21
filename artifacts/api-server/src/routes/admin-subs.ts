@@ -9,9 +9,10 @@ import { db } from "@workspace/db";
 import { submissions, featured } from "@workspace/db/schema";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { requireAdmin } from "../middleware/requireAdmin";
-import { GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, CopyObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { r2, R2_BUCKET } from "../lib/r2";
+import { r2, R2_BUCKET, deleteUnusedKeys } from "../lib/r2";
+import { csvCell } from "../lib/csv";
 
 const router = Router();
 
@@ -104,11 +105,7 @@ router.get("/admin/export", requireAdmin, async (_req, res) => {
   try {
     const rows = await db.select().from(submissions).orderBy(desc(submissions.createdAt));
     const headers = ["id", "name", "email", "instagram", "series", "issue", "status", "rating", "createdAt", "consentAt", "consentVersion"];
-    const escapeCsv = (val: unknown) => {
-      const s = val === null || val === undefined ? "" : String(val);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const csvLines = [headers.join(","), ...rows.map((r) => headers.map((h) => escapeCsv((r as any)[h])).join(","))];
+    const csvLines = [headers.join(","), ...rows.map((r) => headers.map((h) => csvCell((r as any)[h])).join(","))];
 
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="revele-submissions.csv"`);
@@ -123,7 +120,7 @@ router.patch("/admin/subs/:id", requireAdmin, async (req, res) => {
   try {
     const { status } = req.body ?? {};
     if (!status || !VALID_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
-    await db.update(submissions).set({ status, updatedAt: new Date() }).where(eq(submissions.id, req.params.id));
+    await db.update(submissions).set({ status, updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error updating status:", err);
@@ -167,7 +164,7 @@ router.patch("/admin/subs/:id/details", requireAdmin, async (req, res) => {
     const rows = await db
       .update(submissions)
       .set({ ...update, updatedAt: new Date() })
-      .where(eq(submissions.id, req.params.id))
+      .where(eq(submissions.id, String(req.params.id)))
       .returning();
     if (rows.length === 0) return res.status(404).json({ error: "Submission not found" });
     res.json({ success: true, submission: rows[0] });
@@ -180,7 +177,7 @@ router.patch("/admin/subs/:id/details", requireAdmin, async (req, res) => {
 router.patch("/admin/subs/:id/read", requireAdmin, async (req, res) => {
   try {
     const { isRead } = req.body ?? {};
-    await db.update(submissions).set({ isRead: Boolean(isRead), updatedAt: new Date() }).where(eq(submissions.id, req.params.id));
+    await db.update(submissions).set({ isRead: Boolean(isRead), updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error updating read state:", err);
@@ -191,7 +188,7 @@ router.patch("/admin/subs/:id/read", requireAdmin, async (req, res) => {
 router.patch("/admin/subs/:id/notes", requireAdmin, async (req, res) => {
   try {
     const { notes } = req.body ?? {};
-    await db.update(submissions).set({ notes: typeof notes === "string" ? notes : "", updatedAt: new Date() }).where(eq(submissions.id, req.params.id));
+    await db.update(submissions).set({ notes: typeof notes === "string" ? notes : "", updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error saving notes:", err);
@@ -204,7 +201,7 @@ router.patch("/admin/subs/:id/rating", requireAdmin, async (req, res) => {
     const { rating } = req.body ?? {};
     const n = Number(rating);
     if (!Number.isInteger(n) || n < 0 || n > 5) return res.status(400).json({ error: "Rating must be 0-5" });
-    await db.update(submissions).set({ rating: n, updatedAt: new Date() }).where(eq(submissions.id, req.params.id));
+    await db.update(submissions).set({ rating: n, updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error saving rating:", err);
@@ -212,9 +209,16 @@ router.patch("/admin/subs/:id/rating", requireAdmin, async (req, res) => {
   }
 });
 
+// Deleting a submission also deletes its photos (except ones a featured entry still uses).
+async function purgeFiles(ids: string[]) {
+  const rows = await db.select({ files: submissions.files }).from(submissions).where(inArray(submissions.id, ids));
+  await deleteUnusedKeys(rows.flatMap((r) => r.files ?? []));
+}
+
 router.delete("/admin/subs/:id", requireAdmin, async (req, res) => {
   try {
-    await db.delete(submissions).where(eq(submissions.id, req.params.id));
+    await purgeFiles([String(req.params.id)]);
+    await db.delete(submissions).where(eq(submissions.id, String(req.params.id)));
     res.json({ success: true });
   } catch (err) {
     console.error("Error deleting submission:", err);
@@ -227,7 +231,10 @@ router.post("/admin/subs/bulk", requireAdmin, async (req, res) => {
     const { ids, action, status } = req.body ?? {};
     if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "No ids provided" });
 
+    if (!ids.every((i: unknown) => typeof i === "string")) return res.status(400).json({ error: "Invalid ids" });
+
     if (action === "delete") {
+      await purgeFiles(ids);
       await db.delete(submissions).where(inArray(submissions.id, ids));
     } else if (action === "status") {
       if (!status || !VALID_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
@@ -244,9 +251,18 @@ router.post("/admin/subs/bulk", requireAdmin, async (req, res) => {
 
 router.post("/admin/subs/:id/feature", requireAdmin, async (req, res) => {
   try {
-    const rows = await db.select().from(submissions).where(eq(submissions.id, req.params.id)).limit(1);
+    const rows = await db.select().from(submissions).where(eq(submissions.id, String(req.params.id))).limit(1);
     if (rows.length === 0) return res.status(404).json({ error: "Submission not found" });
     const sub = rows[0];
+
+    // Copy the photos so deleting the submission's files later cannot break the published page.
+    const images = await Promise.all(
+      (sub.files || []).map(async (key) => {
+        const copyKey = `featured/${randomUUID()}.${key.split(".").pop()}`;
+        await r2.send(new CopyObjectCommand({ Bucket: R2_BUCKET, CopySource: `${R2_BUCKET}/${key}`, Key: copyKey }));
+        return copyKey;
+      }),
+    );
 
     await db.insert(featured).values({
       id: randomUUID(),
@@ -258,7 +274,7 @@ router.post("/admin/subs/:id/feature", requireAdmin, async (req, res) => {
       credits: sub.credits,
       status: "draft",
       submissionId: sub.id,
-      images: sub.files || [],
+      images,
       sortOrder: 0,
     });
 
@@ -271,15 +287,13 @@ router.post("/admin/subs/:id/feature", requireAdmin, async (req, res) => {
 
 router.delete("/admin/subs/:id/files", requireAdmin, async (req, res) => {
   try {
-    const rows = await db.select().from(submissions).where(eq(submissions.id, req.params.id)).limit(1);
+    const rows = await db.select().from(submissions).where(eq(submissions.id, String(req.params.id))).limit(1);
     const sub = rows[0];
     if (!sub) return res.status(404).json({ error: "Submission not found" });
     const fileKeys = sub.files || [];
-    await Promise.all(
-      fileKeys.map((key) => r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key })))
-    );
-    await db.update(submissions).set({ files: [] }).where(eq(submissions.id, req.params.id));
-    res.json({ success: true, deletedCount: fileKeys.length });
+    const deletedCount = await deleteUnusedKeys(fileKeys);
+    await db.update(submissions).set({ files: [] }).where(eq(submissions.id, String(req.params.id)));
+    res.json({ success: true, deletedCount });
   } catch (err) {
     console.error("Error deleting files:", err);
     res.status(500).json({ error: "Failed to delete files" });
@@ -288,7 +302,7 @@ router.delete("/admin/subs/:id/files", requireAdmin, async (req, res) => {
 
 router.get("/admin/subs/:id/files", requireAdmin, async (req, res) => {
   try {
-    const rows = await db.select().from(submissions).where(eq(submissions.id, req.params.id)).limit(1);
+    const rows = await db.select().from(submissions).where(eq(submissions.id, String(req.params.id))).limit(1);
     const sub = rows[0];
     if (!sub) return res.status(404).json({ error: "Submission not found" });
     const fileKeys = sub.files || [];
