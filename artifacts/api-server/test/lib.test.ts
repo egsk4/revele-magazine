@@ -26,3 +26,18 @@ test("only keys made by /api/upload-url are accepted", () => {
   assert.ok(!SUBMISSION_KEY.test(`submissions/../${id}.jpg`));
   assert.ok(!SUBMISSION_KEY.test(`submissions/${id}.html`));
 });
+
+import { sendDiscordWebhook } from "../src/lib/discordWebhook.ts";
+
+test("Discord waits for confirmation and reports missing or rejected hooks", async t => {
+  const hook = "https://example.invalid/hook";
+  const request = t.mock.method(globalThis, "fetch", async (url: URL) => {
+    assert.equal(url.searchParams.get("wait"), "true");
+    return new Response("{}", {status: 200});
+  });
+  assert.equal(await sendDiscordWebhook(undefined, {}), false);
+  assert.equal(await sendDiscordWebhook(hook, {title:"signup"}), true);
+  request.mock.mockImplementation(async () => new Response("", {status:404}));
+  assert.equal(await sendDiscordWebhook(hook, {}), false);
+  assert.equal(request.mock.callCount(), 2);
+});

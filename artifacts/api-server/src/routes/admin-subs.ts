@@ -1,3 +1,4 @@
+import { notifyEdit } from "../lib/discordWebhook";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-subs.ts
 //
 // Admin CRUD for submissions, stats, analytics, and CSV export.
@@ -120,8 +121,10 @@ router.patch("/admin/subs/:id", requireAdmin, async (req, res) => {
   try {
     const { status } = req.body ?? {};
     if (!status || !VALID_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
-    await db.update(submissions).set({ status, updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id)));
-    res.json({ success: true });
+    const [row] = await db.update(submissions).set({ status, updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id))).returning({id: submissions.id});
+    if (!row) return res.status(404).json({error:"Submission not found"});
+    const notified = await notifyEdit("Submission status changed to " + status, row.id);
+    res.json({ success: true, notified });
   } catch (err) {
     console.error("Error updating status:", err);
     res.status(500).json({ error: "Failed to update status" });
@@ -167,7 +170,8 @@ router.patch("/admin/subs/:id/details", requireAdmin, async (req, res) => {
       .where(eq(submissions.id, String(req.params.id)))
       .returning();
     if (rows.length === 0) return res.status(404).json({ error: "Submission not found" });
-    res.json({ success: true, submission: rows[0] });
+    const notified = await notifyEdit("Submission edited", String(req.params.id));
+    res.json({ success: true, submission: rows[0], notified });
   } catch (err) {
     console.error("Error editing submission:", err);
     res.status(500).json({ error: "Failed to save changes" });

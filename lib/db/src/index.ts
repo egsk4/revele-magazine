@@ -23,4 +23,9 @@ export async function ensureSchema(): Promise<void> {
        ADD COLUMN IF NOT EXISTS consent_at timestamptz,
        ADD COLUMN IF NOT EXISTS consent_version text`,
   );
+  await pool.query(
+    `ALTER TABLE newsletter
+       ADD COLUMN IF NOT EXISTS discord_sent timestamptz,
+       ADD COLUMN IF NOT EXISTS discord_attempt timestamptz`,
+  );
 }

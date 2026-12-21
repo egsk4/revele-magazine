@@ -295,7 +295,9 @@
         background: linear-gradient(160deg, var(--dim), var(--bg));
         border: 1px solid var(--line);
       }
-      img {
+      figure img,
+      .leaf img,
+      #sheet img {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -862,7 +864,7 @@
         padding: 10px 20px;
         border-radius: 99px;
         transition: 0.3s;
-        z-index: 20;
+        z-index: 12000;
         width: max-content;
         max-width: 90vw;
       }
@@ -2762,33 +2764,6 @@
       .admin-search::placeholder {
         color: var(--text-3);
       }
-      .admin-filter-group {
-        display: flex;
-        gap: 5px;
-        flex-wrap: wrap;
-      }
-      .filter-pill {
-        font-size: 0.6rem;
-        font-weight: 400;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        padding: 5px 12px;
-        border-radius: var(--radius-full);
-        border: 1px solid var(--border);
-        color: var(--text-3);
-        cursor: pointer;
-        transition: all 0.2s;
-        background: none;
-      }
-      .filter-pill:hover {
-        color: var(--text);
-        border-color: var(--border-2);
-      }
-      .filter-pill.active {
-        background: var(--gold);
-        color: #000;
-        border-color: var(--gold);
-      }
       .admin-sort {
         background: var(--bg-3);
         border: 1px solid var(--border);
@@ -3497,6 +3472,323 @@
           height: 48px;
         }
       }
+      /* The folio keeps a full spread centered, including its closed cover. */
+      .book {
+        margin-left: auto;
+        margin-right: auto;
+        transition: translate 0.6s ease;
+      }
+      .book.open {
+        translate: 50% 0;
+      }
+      .book .leaf {
+        overflow: visible;
+        -webkit-backdrop-filter: none;
+        filter: none;
+      }
+      .book .leaf > span {
+        -webkit-backface-visibility: hidden;
+        box-shadow: inset 0 0 0 1px #ffffff25;
+      }
+      .book .leaf > span + span {
+        border-radius: 16px 0 0 16px;
+        box-shadow: inset -22px 0 30px -24px #40260f99;
+      }
+      .book .last {
+        background:
+          linear-gradient(0deg, #130b05e0, transparent 85%),
+          url(/assets/mood-03.jpg) center/cover;
+      }
+      .folio-tools {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        margin-bottom: 22px;
+      }
+      .folio-tools button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #fs-lightbox {
+        margin: auto;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        border: 0;
+        color: white;
+      }
+      #fs-lightbox::backdrop {
+        background: #070605;
+      }
+      #fs-lightbox img {
+        width: auto;
+        height: auto;
+        max-height: 88dvh;
+      }
+      #fs-lightbox button,
+      .modal-close {
+        z-index: 2;
+      }
+      #fs-lightbox .fs-lightbox-close {
+        top: 16px;
+        right: 16px;
+      }
+      #fs-lightbox output {
+        position: absolute;
+        bottom: 14px;
+        letter-spacing: 0.15em;
+      }
+      body:has(#fs-lightbox[open], .modal-overlay.open) {
+        overflow: hidden;
+      }
+      .featured-spread-gallery img {
+        height: auto;
+        cursor: zoom-in;
+      }
+      .featured-detail-credits-box {
+        margin-block: 28px;
+      }
+      main dl.specs {
+        gap: 14px;
+        border: 0;
+        background: radial-gradient(ellipse at 26% 48%, #b3773636, transparent 68%);
+        overflow: visible;
+      }
+      main dl.specs > div,
+      .featured-detail-credits-box,
+      #p-admin
+        :is(
+          .admin-gate,
+          .admin-stat,
+          .admin-row,
+          .analytics-card,
+          #admin-featured-section,
+          .admin-controls,
+          #admin-panel > div:first-child
+        ),
+      #delivery {
+        background:
+          radial-gradient(220px circle at var(--mx, 10%) var(--my, 0%), #e9bd7230, transparent),
+          linear-gradient(125deg, #ffffff15, #ffffff04 60%, #c18a3814) !important;
+        border: 1px solid var(--gb) !important;
+        border-radius: 22px !important;
+        box-shadow:
+          inset 0 1px 0 #ffffff38,
+          inset 0 -1px 10px #ffffff08,
+          0 12px 28px #0002;
+        backdrop-filter: blur(20px) saturate(160%);
+        -webkit-backdrop-filter: blur(20px) saturate(160%);
+        transition:
+          translate 0.25s ease,
+          box-shadow 0.25s ease;
+      }
+      main dl.specs dt {
+        font-size: 1.65rem;
+        color: var(--gold);
+      }
+      main dl.specs dd,
+      .featured-detail-credits-txt {
+        color: var(--fg);
+        opacity: 0.85;
+      }
+      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        main dl.specs > div:hover,
+        .admin-stat:hover,
+        .featured-detail-credits-box:hover {
+          translate: 0 -4px;
+          box-shadow:
+            inset 0 1px 1px #fff6,
+            0 12px 30px #bc864525;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .book,
+        .leaf {
+          transition: none !important;
+        }
+      }
+      #p-admin {
+        --text-3: var(--mute);
+        --text-2: var(--mute);
+        --bg-1: var(--dim);
+      }
+      #p-admin .admin-wrap {
+        width: 100%;
+        padding: 12px 0;
+      }
+      .desk-title {
+        font:
+          300 clamp(44px, 7vw, 84px)/1 "Cormorant Garamond",
+          serif;
+        margin: 20px 0;
+      }
+      .desk-title i {
+        color: var(--gold);
+      }
+      #p-admin :is(.admin-controls, .admin-stats, .admin-list, #admin-analytics, #admin-featured-section, #delivery) {
+        margin: 16px 0;
+      }
+      #p-admin :is(.admin-controls, #admin-featured-section),
+      #delivery {
+        padding: 18px;
+      }
+      #p-admin .admin-controls,
+      .admin-row-top,
+      .admin-row-bottom,
+      .admin-row-actions,
+      #delivery form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      #p-admin .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+        gap: 10px;
+      }
+      #p-admin .admin-stat {
+        display: grid;
+        gap: 5px;
+        justify-items: start;
+        padding: 18px;
+        cursor: pointer;
+      }
+      #p-admin .admin-stat[aria-pressed="true"] {
+        outline: 2px solid var(--gold);
+        outline-offset: -2px;
+      }
+      #p-admin .admin-stat-n {
+        font:
+          300 42px/1 "Cormorant Garamond",
+          serif;
+      }
+      #p-admin .admin-stat-l {
+        color: var(--fg);
+        letter-spacing: 0.06em;
+        font-size: 11px;
+      }
+      #p-admin .admin-list {
+        background: none;
+        border: none;
+        display: grid;
+        gap: 12px;
+        overflow: visible;
+      }
+      #p-admin .admin-row {
+        padding: 20px;
+        overflow-wrap: anywhere;
+      }
+      #p-admin .admin-row.unread {
+        border-left: 4px solid var(--gold) !important;
+      }
+      #p-admin :is(button, select, input:not([type="checkbox"]), textarea),
+      .modal-box :is(input, textarea, button, select) {
+        font: inherit;
+        font-size: 14px !important;
+        min-height: 40px;
+        max-width: 100%;
+        color: var(--fg);
+      }
+      #p-admin :is(.btn-gold, .f-btn) {
+        background: var(--gold);
+        color: var(--bg);
+      }
+      #p-admin :is(.admin-row-name, .admin-row-series, .admin-row-email, .admin-gate h2) {
+        font-size: 15px;
+      }
+      #p-admin .admin-row-name {
+        font-size: 19px;
+      }
+      #p-admin .admin-gate h2 {
+        font:
+          italic 36px/1.2 "Cormorant Garamond",
+          serif;
+        margin: 0 0 24px;
+      }
+      #p-admin .admin-search {
+        flex: 1;
+        min-width: min(200px, 100%);
+      }
+      #p-admin input[type="checkbox"] {
+        padding: 0;
+        width: 18px;
+        height: 18px;
+      }
+      #p-admin .star,
+      .modal-box .star {
+        font-size: 20px !important;
+        padding: 3px;
+        background: none;
+        border: none;
+        box-shadow: none;
+        min-height: 28px;
+      }
+      #p-admin .star.on,
+      .modal-box .star.on {
+        color: var(--gold);
+      }
+      #p-admin .bulk-bar:not(.show) {
+        visibility: hidden;
+      }
+      #admin-panel .featured-editor-item > div:last-child {
+        max-width: 100%;
+        flex-shrink: 1 !important;
+      }
+      #admin-panel .featured-editor-info {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #admin-panel .admin-row .star:not(.on) { color: var(--mute) }
+      #admin-panel .admin-row .star.on { color: var(--gold) }
+      #delivery summary {
+        cursor: pointer;
+        color: var(--gold);
+      }
+      #delivery form {
+        margin-top: 12px;
+      }
+      #delivery input {
+        max-width: 340px;
+      }
+      #delivery output {
+        display: block;
+        margin-top: 8px;
+      }
+      @media (max-width: 720px) {
+        #p-admin .admin-row-top,
+        #p-admin .admin-controls {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        #p-admin .admin-gate {
+          padding: 24px;
+        }
+        #p-admin .bulk-bar { bottom: 84px }
+        #p-admin .admin-stat:first-child { grid-column: 1 / -1 }
+        #p-admin .admin-row-actions {
+          justify-content: flex-start;
+        }
+        #p-admin .bulk-bar {
+          white-space: normal;
+          gap: 4px;
+          padding: 10px;
+        }
+        .fs-lightbox-nav {
+          bottom: 12px;
+          top: auto !important;
+          transform: none !important;
+        }
+        #fs-lightbox {
+          padding: 58px 8px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -3595,7 +3887,7 @@
       </section>
       <section id="p-issue" hidden>
         <h2 class="mid">The <i>First Gaze</i></h2>
-        <p class="mid">Tap a page to turn it.</p>
+        <p class="mid">Tap a page or use the arrows to turn it.</p>
         <div class="book">
           <button type="button" class="leaf" style="--i: 0" aria-label="Turn page 1">
             <span
@@ -3611,6 +3903,11 @@
             ><span><em>The silence after.</em></span>
           </button>
           <div class="last"><em>Your series goes here.</em></div>
+        </div>
+        <div class="folio-tools">
+          <button id="book-prev" aria-label="Previous page">←</button>
+          <output id="book-position">Cover</output>
+          <button id="book-next" aria-label="Next page">→</button>
         </div>
         <p class="mid"><a class="go" href="/submit">Submit to Issue 01</a></p>
         <p class="big">
@@ -4203,20 +4500,8 @@
         <p class="big">There is no rigid brief. Capture not only what was seen, but the act of seeing.</p>
       </section>
       <section id="p-admin" hidden>
-        <h2>Submission <i>desk.</i></h2>
         <div class="admin-wrap">
-          <div
-            style="
-              background: var(--bg-1);
-              border-radius: var(--radius);
-              border: 1px solid var(--border);
-              padding: 40px;
-            "
-          >
-            <div class="eyebrow" style="margin-bottom: 16px">Admin</div>
-            <h1 class="pg-title">Submission<br /><em>manager.</em></h1>
-          </div>
-
+          <h1 class="desk-title">Editorial <i>desk.</i></h1>
           <div class="admin-gate-wrap" id="admin-gate-wrap">
             <div class="admin-gate">
               <h2>Enter password</h2>
@@ -4256,11 +4541,23 @@
                   text-transform: uppercase;
                   color: var(--text-3);
                 "
-                >Submissions — <span id="admin-count">0</span> total</span
+                >Submissions · <span id="admin-count">0</span> shown</span
               >
               <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                <button class="btn btn-ghost" style="font-size: 0.6rem" onclick="toggleAnalytics()">Analytics</button>
-                <button class="btn btn-ghost" style="font-size: 0.6rem" onclick="toggleFeaturedEditor()">
+                <button
+                  class="btn btn-ghost"
+                  style="font-size: 0.6rem"
+                  id="analytics-toggle"
+                  onclick="toggleAnalytics()"
+                >
+                  Analytics
+                </button>
+                <button
+                  class="btn btn-ghost"
+                  style="font-size: 0.6rem"
+                  id="editor-toggle"
+                  onclick="toggleFeaturedEditor()"
+                >
                   Featured Editor
                 </button>
                 <button class="btn btn-ghost" onclick="adminLogout()">Log out</button>
@@ -4294,34 +4591,63 @@
             </div>
 
             <div class="admin-stats">
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-total">0</div>
-                <div class="admin-stat-l">Total</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-received" style="color: var(--gold)">0</div>
-                <div class="admin-stat-l">Received</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-reviewing" style="color: var(--reviewing)">0</div>
-                <div class="admin-stat-l">Reviewing</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-shortlist" style="color: var(--shortlist-color)">0</div>
-                <div class="admin-stat-l">Shortlist</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-accepted" style="color: var(--accepted)">0</div>
-                <div class="admin-stat-l">Accepted</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-declined" style="color: var(--declined)">0</div>
-                <div class="admin-stat-l">Declined</div>
-              </div>
-              <div class="admin-stat">
-                <div class="admin-stat-n" id="st-published" style="color: var(--published)">0</div>
-                <div class="admin-stat-l">Published</div>
-              </div>
+              <button class="admin-stat" data-status="" aria-pressed="true" onclick="setFilter(this.dataset.status)">
+                <span class="admin-stat-n" id="st-total">0</span> <span class="admin-stat-l">Total</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="received"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-received" style="color: var(--gold)">0</span>
+                <span class="admin-stat-l">Received</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="reviewing"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-reviewing" style="color: var(--reviewing)">0</span>
+                <span class="admin-stat-l">Reviewing</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="shortlist"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-shortlist" style="color: var(--shortlist-color)">0</span>
+                <span class="admin-stat-l">Shortlist</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="accepted"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-accepted" style="color: var(--accepted)">0</span>
+                <span class="admin-stat-l">Accepted</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="declined"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-declined" style="color: var(--declined)">0</span>
+                <span class="admin-stat-l">Declined</span>
+              </button>
+              <button
+                class="admin-stat"
+                data-status="published"
+                aria-pressed="false"
+                onclick="setFilter(this.dataset.status)"
+              >
+                <span class="admin-stat-n" id="st-published" style="color: var(--published)">0</span>
+                <span class="admin-stat-l">Published</span>
+              </button>
             </div>
 
             <div class="admin-controls">
@@ -4346,27 +4672,6 @@
                 placeholder="Search by name, email, or series…"
                 oninput="debounceAdminLoad()"
               />
-              <div class="admin-filter-group" id="filter-group">
-                <button class="filter-pill active" data-filter="" onclick="setFilter(this, '')">All</button>
-                <button class="filter-pill" data-filter="received" onclick="setFilter(this, 'received')">
-                  Received
-                </button>
-                <button class="filter-pill" data-filter="reviewing" onclick="setFilter(this, 'reviewing')">
-                  Reviewing
-                </button>
-                <button class="filter-pill" data-filter="shortlist" onclick="setFilter(this, 'shortlist')">
-                  Shortlist
-                </button>
-                <button class="filter-pill" data-filter="accepted" onclick="setFilter(this, 'accepted')">
-                  Accepted
-                </button>
-                <button class="filter-pill" data-filter="declined" onclick="setFilter(this, 'declined')">
-                  Declined
-                </button>
-                <button class="filter-pill" data-filter="published" onclick="setFilter(this, 'published')">
-                  Published
-                </button>
-              </div>
               <select class="admin-sort" id="admin-sort" onchange="loadAdmin()">
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
@@ -4376,6 +4681,22 @@
               </button>
             </div>
 
+            <div class="bulk-bar" id="bulk-bar">
+              <span class="bulk-count" id="bulk-count">0 selected</span>
+              <button class="bulk-action-btn" onclick="bulkAction('status', 'accepted')">Accept</button>
+              <button class="bulk-action-btn" onclick="bulkAction('status', 'shortlist')">Shortlist</button>
+              <button class="bulk-action-btn" onclick="bulkAction('status', 'declined')">Decline</button>
+              <button class="bulk-action-btn del" onclick="bulkAction('delete')">Delete</button>
+            </div>
+
+            <details id="delivery">
+              <summary>Newsletter delivery</summary>
+              <form id="retry-signup">
+                <input type="email" required placeholder="Subscriber email" aria-label="Subscriber email" />
+                <button class="btn btn-ghost">Resend to Discord</button>
+              </form>
+              <output></output>
+            </details>
             <div class="admin-list" id="admin-list"></div>
 
             <div class="analytics-card" id="admin-analytics" style="display: none">
@@ -4539,12 +4860,18 @@
         <div id="modal-content"></div>
       </div>
     </div>
-    <div class="fs-lightbox" id="fs-lightbox" onclick="if (event.target === this) closeLightbox();">
-      <button class="fs-lightbox-close" onclick="closeLightbox()">✕</button>
+    <dialog
+      aria-label="Photograph viewer"
+      class="fs-lightbox"
+      id="fs-lightbox"
+      onclick="if (event.target === this) closeLightbox();"
+    >
+      <button aria-label="Close viewer" class="fs-lightbox-close" onclick="closeLightbox()">✕</button>
       <button class="fs-lightbox-nav prev" onclick="lightboxStep(-1)">←</button>
-      <img id="fs-lightbox-img" src="" alt="" />
+      <img id="fs-lightbox-img" alt="" />
       <button class="fs-lightbox-nav next" onclick="lightboxStep(1)">→</button>
-    </div>
+      <output id="image-count"></output>
+    </dialog>
     <script>
       "use strict";
 
@@ -4568,6 +4895,8 @@
         if (location.pathname !== path) history.pushState(null, "", path);
       }
       function go(k) {
+        closeLightbox();
+        closeModal();
         if (!document.getElementById("p-" + k)) k = "home";
         if (k !== "featured-detail") setPath(pathFor(k));
         S.forEach((s) => (s.hidden = s.id !== "p-" + k));
@@ -4646,13 +4975,26 @@
 
       const $ = (q) => document.querySelector(q);
       const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-      document.querySelectorAll(".leaf").forEach(
-        (l, i) =>
-          (l.onclick = () => {
-            const f = l.classList.toggle("turned");
-            l.style.zIndex = f ? i + 1 : 3 - i;
-          }),
-      );
+      const leaves = [...document.querySelectorAll(".leaf")];
+      let page = 0;
+      function turnPage(next) {
+        page = Math.min(leaves.length, Math.max(0, next));
+        $(".book").classList.toggle("open", page > 0);
+        leaves.forEach((leaf, i) => {
+          const turned = i < page;
+          leaf.classList.toggle("turned", turned);
+          leaf.style.zIndex = turned ? i + 1 : leaves.length - i;
+          leaf.tabIndex = i === page || i === page - 1 ? 0 : -1;
+          leaf.setAttribute("aria-label", turned ? "Previous page" : "Next page");
+          leaf.onclick = () => turnPage(turned ? i : i + 1);
+        });
+        $("#book-position").value = page ? page + " / " + leaves.length : "Cover";
+        $("#book-prev").disabled = page === 0;
+        $("#book-next").disabled = page === leaves.length;
+      }
+      $("#book-prev").onclick = () => turnPage(page - 1);
+      $("#book-next").onclick = () => turnPage(page + 1);
+      turnPage(0);
       $("#sf").addEventListener("input", () => {
         const f = [...document.querySelectorAll("#sf input:not([type=file]):not([type=checkbox]),#sf textarea")],
           p = Math.round((f.filter((x) => x.value).length / f.length) * 100);
@@ -4724,7 +5066,7 @@
         tr.append(c);
       });
       document.addEventListener("pointermove", (e) => {
-        const g = e.target.closest(".go,button,details,dl div,.acc>div,.empty");
+        const g = e.target.closest(".go,button,details,dl div,.acc>div,.empty,.featured-detail-credits-box,.admin-row");
         if (!g) return;
         const r = g.getBoundingClientRect();
         g.style.setProperty("--mx", e.clientX - r.left + "px");
@@ -4819,7 +5161,7 @@
       document.body.append(lp);
       lp.onclick = () => lp.close();
       document.addEventListener("click", (e) => {
-        const i = e.target.closest("figure img");
+        const i = e.target.closest(".strip figure img,.wall figure img,.portrait figure img");
         if (!i) return;
         const c = new Image();
         c.src = i.src;
@@ -5004,8 +5346,8 @@
             body: JSON.stringify({ email }),
           });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || "Failed");
-          msgEl.textContent = "You are on the list. We will be in touch.";
+          if (!res.ok || !data.success) throw new Error(data.error || "Failed");
+          msgEl.textContent = "Your newsletter signup is saved.";
           msgEl.className = "nl-msg ok";
           msgEl.style.display = "block";
           emailEl.value = "";
@@ -5236,13 +5578,14 @@
             return;
           }
           adminToken = data.token;
+          $("#admin-pw").value = "";
           const prev = localStorage.getItem("revele_admin_login_time");
           adminPrevLoginTime = prev ? new Date(prev) : null;
           if (data.loginTime) localStorage.setItem("revele_admin_login_time", data.loginTime);
           document.getElementById("admin-gate-wrap").style.display = "none";
           document.getElementById("admin-panel").style.display = "block";
           const dlInput = document.getElementById("deadline-input");
-          if (dlInput)
+          if (dlInput && SUBMISSION_DEADLINE)
             dlInput.value = new Date(SUBMISSION_DEADLINE - SUBMISSION_DEADLINE.getTimezoneOffset() * 60000)
               .toISOString()
               .slice(0, 16);
@@ -5259,6 +5602,14 @@
 
       function adminLogout() {
         adminToken = null;
+        listVersion++;
+        closeModal();
+        selectAll(false);
+        $("#retry-signup").reset();
+        $("#delivery output").textContent = "";
+        $("#admin-list").replaceChildren();
+        $("#modal-content").replaceChildren();
+        $("#admin-featured-list").replaceChildren();
         document.getElementById("admin-gate-wrap").style.display = "flex";
         document.getElementById("admin-panel").style.display = "none";
         document.getElementById("admin-pw").value = "";
@@ -5293,10 +5644,31 @@
         }
       }
 
-      function setFilter(btn, value) {
+      $("#retry-signup").onsubmit = async (e) => {
+        e.preventDefault();
+        const button = $("#retry-signup button"),
+          out = $("#delivery output");
+        button.disabled = true;
+        out.textContent = "Waiting for Discord…";
+        try {
+          const res = await fetch(API + "/api/admin/newsletter/resend", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + adminToken, "Content-Type": "application/json" },
+            body: JSON.stringify({ email: $("#retry-signup input").value }),
+          });
+          const data = await res.json();
+          out.textContent = res.ok && data.success ? "Discord confirmed delivery." : data.error || "Delivery failed.";
+        } catch {
+          out.textContent = "Could not confirm delivery.";
+        } finally {
+          button.disabled = false;
+        }
+      };
+      function setFilter(value) {
+        document
+          .querySelectorAll(".admin-stat")
+          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.status === value)));
         adminFilter = value;
-        document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
         loadAdmin();
       }
 
@@ -5305,7 +5677,10 @@
         adminDebounceTimer = setTimeout(loadAdmin, 300);
       }
 
+      let listVersion = 0;
       async function loadAdmin() {
+        const version = ++listVersion;
+        selectAll(false);
         if (!adminToken) return;
         const list = document.getElementById("admin-list");
         const search = document.getElementById("admin-search").value.trim();
@@ -5320,6 +5695,7 @@
             headers: { Authorization: `Bearer ${adminToken}` },
           });
           const data = await res.json();
+          if (version !== listVersion || !adminToken) return;
           if (!res.ok) {
             list.innerHTML = `<div class="admin-empty">${escHtml(data.error || "Error loading submissions.")}</div>`;
             if (res.status === 401) adminLogout();
@@ -5393,14 +5769,19 @@
       async function updateSubStatus(id, status) {
         if (!adminToken) return;
         try {
-          await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}`, {
+          const response = await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ status }),
           });
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          say(result.notified === false ? "Status saved. Discord delivery failed." : "Status saved.");
+          loadAdmin();
           loadAdminStats();
         } catch (err) {
-          console.error("[Admin] Status update failed:", err);
+          say("Could not save status.");
+          loadAdmin();
         }
       }
 
@@ -5578,6 +5959,7 @@
             return;
           }
           loadAdmin();
+          say(data.notified === false ? "Edits saved. Discord delivery failed." : "Edits saved.");
           viewSubDetail(sub.id);
         } catch (err) {
           document.getElementById("ed-status").textContent = "Network error — not saved.";
@@ -5715,6 +6097,7 @@
         if (selCb) selCb.checked = allCbs.length > 0 && _selectedIds.size === allCbs.length;
       }
       function selectAll(checked) {
+        $("#select-all-cb").checked = checked;
         _selectedIds.clear();
         if (checked)
           document.querySelectorAll(".admin-row[data-id]").forEach((row) => _selectedIds.add(row.dataset.id));
@@ -5768,6 +6151,11 @@
         const el = document.getElementById("admin-analytics");
         _analyticsVisible = !_analyticsVisible;
         el.style.display = _analyticsVisible ? "block" : "none";
+        $("#analytics-toggle").setAttribute("aria-expanded", String(_analyticsVisible));
+        if (_analyticsVisible) {
+          $("#admin-panel").firstElementChild.after(el);
+          el.scrollIntoView({ block: "nearest" });
+        }
         if (_analyticsVisible) loadAnalytics();
       }
       async function loadAnalytics() {
@@ -5832,6 +6220,11 @@
         const el = document.getElementById("admin-featured-section");
         _featuredEditorVisible = !_featuredEditorVisible;
         el.style.display = _featuredEditorVisible ? "block" : "none";
+        $("#editor-toggle").setAttribute("aria-expanded", String(_featuredEditorVisible));
+        if (_featuredEditorVisible) {
+          $("#admin-panel").firstElementChild.after(el);
+          el.scrollIntoView({ block: "nearest" });
+        }
         if (_featuredEditorVisible) loadAdminFeatured();
       }
       function openNewFeaturedForm() {
@@ -5987,6 +6380,9 @@
             }),
           });
           if (res.ok) {
+            const result = await res.json();
+            say(result.notified === false ? "Saved. Discord delivery failed." : "Images saved.");
+            delete _featuredCache[efEditingId];
             document.getElementById("modal-overlay").classList.remove("open");
             _featuredLoaded = false;
             loadAdminFeatured();
@@ -6119,29 +6515,37 @@
 
       async function toggleFeaturedStatus(id, currentStatus) {
         try {
-          await fetch(`${API}/api/admin/featured/${encodeURIComponent(id)}`, {
+          const response = await fetch(`${API}/api/admin/featured/${encodeURIComponent(id)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({ status: currentStatus === "published" ? "draft" : "published" }),
           });
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          if (result.notified === false) say("Saved. Discord delivery failed.");
+          delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();
         } catch (err) {
-          console.error("[toggleFeaturedStatus]", err);
+          say("Could not update the featured story.");
         }
       }
 
       async function deleteFeaturedEntry(id, name) {
         if (!confirm('Delete featured entry "' + name + '"?')) return;
         try {
-          await fetch(`${API}/api/admin/featured/${encodeURIComponent(id)}`, {
+          const response = await fetch(`${API}/api/admin/featured/${encodeURIComponent(id)}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${adminToken}` },
           });
+          if (!response.ok) throw Error();
+          const result = await response.json();
+          if (result.notified === false) say("Saved. Discord delivery failed.");
+          delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();
         } catch (err) {
-          console.error("[deleteFeaturedEntry]", err);
+          say("Could not update the featured story.");
         }
       }
 
@@ -6380,26 +6784,49 @@
         html += "</div>";
 
         el.innerHTML = html;
+        el.querySelectorAll(".featured-spread-gallery img").forEach((img, i) => {
+          img.tabIndex = 0;
+          img.setAttribute("role", "button");
+          img.alt = f.series + " — " + (i + 2);
+          img.onkeydown = (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              img.click();
+            }
+          };
+        });
       }
 
+      $("#fs-lightbox").oncancel = closeLightbox;
       let _currentGallery = [];
       let _lightboxIndex = 0;
       function openLightbox(index) {
         if (!_currentGallery.length) return;
         _lightboxIndex = index;
-        document.getElementById("fs-lightbox-img").src = _currentGallery[_lightboxIndex];
-        document.getElementById("fs-lightbox").classList.add("open");
+        $("#fs-lightbox-img").src = _currentGallery[_lightboxIndex];
+        $("#image-count").value = _lightboxIndex + 1 + " / " + _currentGallery.length;
+        $("#fs-lightbox").classList.add("open");
+        $("#fs-lightbox").showModal();
       }
       function closeLightbox() {
-        document.getElementById("fs-lightbox").classList.remove("open");
+        $("#fs-lightbox").close();
+        $("#fs-lightbox").classList.remove("open");
       }
       function lightboxStep(dir) {
         if (!_currentGallery.length) return;
         _lightboxIndex = (_lightboxIndex + dir + _currentGallery.length) % _currentGallery.length;
-        document.getElementById("fs-lightbox-img").src = _currentGallery[_lightboxIndex];
+        $("#fs-lightbox-img").src = _currentGallery[_lightboxIndex];
+        $("#image-count").value = _lightboxIndex + 1 + " / " + _currentGallery.length;
       }
       document.addEventListener("keydown", function (e) {
-        if (!document.getElementById("fs-lightbox").classList.contains("open")) return;
+        if (!$("#fs-lightbox").open) {
+          if (e.key === "Escape") closeModal();
+          if (!$("#p-issue").hidden && !lp.open) {
+            if (e.key === "ArrowLeft") turnPage(page - 1);
+            if (e.key === "ArrowRight") turnPage(page + 1);
+          }
+          return;
+        }
         if (e.key === "Escape") closeLightbox();
         if (e.key === "ArrowLeft") lightboxStep(-1);
         if (e.key === "ArrowRight") lightboxStep(1);
