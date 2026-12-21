@@ -71,7 +71,11 @@ export async function postDiscord(url: string | undefined, embed: DiscordEmbed) 
     if (response.ok) return { ok: true, retryAfter: 0 };
     console.error("Discord webhook HTTP", response.status);
     if (response.status === 429) {
-      const body = (await response.json().catch(() => ({}))) as {retry_after?: number; global?: boolean; message?: string};
+      const body = (await response.json().catch(() => ({}))) as {
+        retry_after?: number;
+        global?: boolean;
+        message?: string;
+      };
       const seconds = Math.max(Number(response.headers.get("retry-after")) || 0, Number(body?.retry_after) || 0);
       const retryAfter = Math.ceil(seconds || 60);
       if (body?.global || response.headers.get("x-ratelimit-global") || /global rate limit/i.test(body?.message ?? ""))
@@ -85,13 +89,36 @@ export async function postDiscord(url: string | undefined, embed: DiscordEmbed) 
   }
 }
 
-// Preserve the submission notifier's independent short retry policy.
-export async function sendDiscordWebhook(url: string | undefined, embed: DiscordEmbed): Promise<boolean> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const result = await postDiscord(url, embed);
-    if (result.ok) return true;
-    if (result.retryAfter > 5 || attempt === 2) return false;
-    await new Promise((resolve) => setTimeout(resolve, result.retryAfter * 1000));
-  }
-  return false;
+export type SubmissionAlert = {
+  id: string;
+  name: string;
+  email: string;
+  series: string;
+  instagram: string | null;
+  issue: string;
+  credits: string;
+  story: string | null;
+  files: string[] | null;
+  consent_version: string | null;
+  consent_at: Date;
+};
+
+export function submissionEmbed(row: SubmissionAlert): DiscordEmbed {
+  return {
+    title: `📸 New Submission — ${row.series}`,
+    color: 0xd4af37,
+    fields: [
+      { name: "👤 Photographer", value: row.name, inline: true },
+      { name: "📧 Email", value: row.email, inline: true },
+      { name: "📸 Instagram", value: row.instagram ?? "Not provided", inline: true },
+      { name: "📖 Issue", value: row.issue, inline: true },
+      { name: "🆔 Submission ID", value: row.id },
+      { name: "🖼️ Images", value: `${row.files?.length ?? 0} file(s)`, inline: true },
+      { name: "🎬 Team Credits", value: row.credits },
+      { name: "✍️ Story (optional)", value: row.story ?? "Not provided" },
+      { name: "✅ Consent", value: `Agreed to Terms of Service and Privacy Policy (version ${row.consent_version})` },
+    ],
+    footer: { text: "Submitted via revelemagazine.com — Revele Submissions System" },
+    timestamp: row.consent_at.toISOString(),
+  };
 }
