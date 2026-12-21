@@ -1,0 +1,124 @@
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
+import { postDiscord } from "./discordWebhook";
+
+// Persist record IDs only. Resolve subscriber addresses at delivery so a removed
+// subscription can't be replayed from a stored Discord payload.
+type Job = {
+  id: string;
+  record_id: string;
+  action: string | null;
+  created_at: Date;
+  attempts: number;
+};
+
+async function dispatch(id: string | null = null) {
+  // Lease a job in one statement. Another process may reclaim it after a crash.
+  const {
+    rows: [job],
+  } = await pool.query<Job>(
+    `
+    UPDATE discord_jobs SET due_at=now()+interval '1 minute', attempts=attempts+1
+    WHERE id=(SELECT id FROM discord_jobs
+      WHERE due_at <= now() AND ($1::text IS NULL OR id=$1)
+      ORDER BY due_at FOR UPDATE SKIP LOCKED LIMIT 1)
+    RETURNING *`,
+    [id],
+  );
+  if (!job) return "queued";
+
+  const edit = job.action !== null;
+  const subscriber = edit
+    ? null
+    : (await pool.query<{ email: string }>("SELECT email FROM newsletter WHERE id=$1", [job.record_id])).rows[0];
+  if (!edit && !subscriber) {
+    await pool.query("DELETE FROM discord_jobs WHERE id=$1", [job.id]);
+    return "removed";
+  }
+
+  const result = await postDiscord(edit ? process.env.EDITS_WEBHOOK : process.env.NEWSLETTER_WEBHOOK, {
+    title: job.action ?? "New newsletter subscriber",
+    fields: [{ name: edit ? "Record" : "Email", value: subscriber?.email ?? job.record_id }],
+    color: 0xc8a06a,
+    timestamp: job.created_at.toISOString(),
+  });
+  if (result.ok) {
+    if (edit) {
+      await pool.query("DELETE FROM discord_jobs WHERE id=$1", [job.id]);
+    } else {
+      await pool.query(
+        `WITH done AS (DELETE FROM discord_jobs WHERE id=$1 RETURNING record_id)
+        UPDATE newsletter SET discord_sent=now(), discord_attempt=NULL
+        WHERE id::text IN (SELECT record_id FROM done)`,
+        [job.id],
+      );
+    }
+    return "sent";
+  }
+  const delay = Math.max(result.retryAfter, Math.min(3600, 60 * 2 ** Math.min(6, job.attempts - 1)));
+  await pool.query("UPDATE discord_jobs SET due_at=now()+$2::double precision*interval '1 second' WHERE id=$1", [
+    job.id,
+    delay,
+  ]);
+  console.warn("Discord notification deferred", { channel: edit ? "edits" : "newsletter", seconds: delay });
+  return "queued";
+}
+
+export async function notifyEdit(action: string, recordId: string) {
+  try {
+    const id = randomUUID();
+    await pool.query("INSERT INTO discord_jobs(id, record_id, action) VALUES ($1,$2,$3)", [id, recordId, action]);
+    return (await dispatch(id)) === "sent";
+  } catch {
+    console.error("Could not confirm editorial notification");
+    return false;
+  }
+}
+
+// One statement commits the subscription and its notification together.
+// A repeat request cannot create two jobs or resend a confirmed signup.
+export async function registerSubscriber(email: string) {
+  const {
+    rows: [job],
+  } = await pool.query<{ id: string }>(
+    `
+    WITH signup AS (
+      INSERT INTO newsletter(id,email) VALUES ($1,$2)
+      ON CONFLICT(email) DO UPDATE SET email=excluded.email
+      WHERE newsletter.discord_sent IS NULL
+      RETURNING id
+    )
+    INSERT INTO discord_jobs(id,record_id)
+    SELECT 'newsletter:'||id::text,id::text FROM signup
+    ON CONFLICT DO NOTHING RETURNING id`,
+    [randomUUID(), email],
+  );
+  if (job) void dispatch(job.id).catch(() => console.error("Newsletter delivery deferred"));
+}
+
+export async function resendSubscriber(email: string) {
+  const {
+    rows: [job],
+  } = await pool.query<{ id: string }>(
+    `
+    INSERT INTO discord_jobs (id,record_id)
+    SELECT 'newsletter:'||id::text,id::text FROM newsletter WHERE email=$1
+    ON CONFLICT DO NOTHING RETURNING id`,
+    [email],
+  );
+  return job ? dispatch(job.id) : null;
+}
+
+export function startDiscordQueue() {
+  // One job per tick avoids a burst after an outage or service restart.
+  const tick = async () => {
+    try {
+      await dispatch();
+    } catch {
+      console.error("Discord queue processing failed");
+    } finally {
+      setTimeout(tick, 15000).unref();
+    }
+  };
+  void tick();
+}

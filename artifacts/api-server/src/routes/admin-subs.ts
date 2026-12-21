@@ -1,4 +1,4 @@
-import { notifyEdit } from "../lib/discordWebhook";
+import { notifyEdit } from "../lib/discordQueue";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-subs.ts
 //
 // Admin CRUD for submissions, stats, analytics, and CSV export.
@@ -246,6 +246,7 @@ router.post("/admin/subs/bulk", requireAdmin, async (req, res) => {
     } else {
       return res.status(400).json({ error: "Unknown action" });
     }
+    await notifyEdit(action === "delete" ? "Bulk deletion" : "Bulk status changed to " + status, ids.length + " submissions");
     res.json({ success: true });
   } catch (err) {
     console.error("Error in bulk action:", err);

@@ -1,3 +1,4 @@
+import { startDiscordQueue } from "./lib/discordQueue";
 import app from "./app";
 import { ensureSchema } from "@workspace/db";
 import { logger } from "./lib/logger";
@@ -30,5 +31,6 @@ app.listen(port, (err) => {
     process.exit(1);
   }
 
+  startDiscordQueue();
   logger.info({ port }, "Server listening");
 });

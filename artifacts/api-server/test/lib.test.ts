@@ -41,3 +41,15 @@ test("Discord waits for confirmation and reports missing or rejected hooks", asy
   assert.equal(await sendDiscordWebhook(hook, {}), false);
   assert.equal(request.mock.callCount(), 2);
 });
+
+import { postDiscord } from "../src/lib/discordWebhook.ts";
+
+test("Discord global limits respect the longer retry delay across both channels", async t => {
+  const request = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({global:true, retry_after:120}, {status:429, headers:{"retry-after":"30"}}));
+  const first = await postDiscord("https://example.invalid/newsletter", {});
+  assert.equal(first.retryAfter,120);
+  const second = await postDiscord("https://example.invalid/edits", {});
+  assert.ok(!second.ok && second.retryAfter > 115);
+  assert.equal(request.mock.callCount(),1);
+});
