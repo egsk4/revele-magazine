@@ -12,4 +12,10 @@
 ## R2
 Add a lifecycle rule that deletes objects under `submissions/` that are older than 7 days and not attached to a submission, or periodically review the bucket: uploads are only checked when a submission is sent.
 
-Newsletter registration is saved independently of Discord delivery. The API tracks confirmed deliveries and allows another signup to retry an unconfirmed notification after one minute. Existing subscribers have no historical receipt, so their first repeat signup may notify again. For a missed alert, use **Admin → Newsletter → Resend notification** with the subscribed address. This sends an explicitly marked resend to Discord, even if a previous attempt succeeded.
+## Discord delivery
+
+The signup and its notification job commit together. The API stores record IDs, not webhook URLs or email addresses, in `discord_jobs`. The worker retries failed requests while the service is running, respecting Discord’s retry delay and backing off to an hour. A crash after Discord accepts a message but before the receipt is recorded can cause a duplicate.
+
+Use **Admin → Newsletter delivery** to resend a specific subscriber’s alert. An alert already in the queue cannot be added again. Signups from before receipt tracking have no delivery history and may notify again on a repeat signup. Startup recovers only previously attempted signups without a receipt.
+
+Render deployment is manual. Deploy the merged main branch to apply API updates.

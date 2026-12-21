@@ -51,39 +51,47 @@ export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
   return { ...embed, title, footer, fields };
 }
 
-export async function sendDiscordWebhook(url: string | undefined, embed: DiscordEmbed): Promise<boolean> {
+let blockedUntil = 0;
+export async function postDiscord(url: string | undefined, embed: DiscordEmbed) {
   if (!url?.trim()) {
     console.warn("Discord webhook is not configured");
-    return false;
+    return { ok: false, retryAfter: 3600 };
   }
+  const remaining = Math.ceil((blockedUntil - Date.now()) / 1000);
+  if (remaining > 0) return { ok: false, retryAfter: remaining };
   try {
     const target = new URL(url.trim());
     target.searchParams.set("wait", "true");
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const response = await fetch(target, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ embeds: [fitEmbed(embed)], allowed_mentions: { parse: [] } }),
-        signal: AbortSignal.timeout(5000),
-      });
-      if (response.ok) return true;
-      console.error("Discord webhook HTTP", response.status);
-      if (response.status !== 429 && response.status < 500) break;
-      const delay = Number(response.headers.get("retry-after")) || 1;
-      if (attempt === 2 || delay > 5) break;
-      await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+    const response = await fetch(target, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ embeds: [fitEmbed(embed)], allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) return { ok: true, retryAfter: 0 };
+    console.error("Discord webhook HTTP", response.status);
+    if (response.status === 429) {
+      const body = (await response.json().catch(() => ({}))) as {retry_after?: number; global?: boolean; message?: string};
+      const seconds = Math.max(Number(response.headers.get("retry-after")) || 0, Number(body?.retry_after) || 0);
+      const retryAfter = Math.ceil(seconds || 60);
+      if (body?.global || response.headers.get("x-ratelimit-global") || /global rate limit/i.test(body?.message ?? ""))
+        blockedUntil = Date.now() + retryAfter * 1000;
+      return { ok: false, retryAfter };
     }
+    return { ok: false, retryAfter: response.status < 500 ? 3600 : 1 };
   } catch {
     console.error("Discord webhook request failed");
+    return { ok: false, retryAfter: 1 };
   }
-  return false;
 }
 
-export function notifyEdit(action: string, id: string) {
-  return sendDiscordWebhook(process.env.EDITS_WEBHOOK, {
-    title: action,
-    fields: [{ name: "Record", value: id }],
-    color: 0xc8a06a,
-    timestamp: new Date().toISOString(),
-  });
+// Preserve the submission notifier's independent short retry policy.
+export async function sendDiscordWebhook(url: string | undefined, embed: DiscordEmbed): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = await postDiscord(url, embed);
+    if (result.ok) return true;
+    if (result.retryAfter > 5 || attempt === 2) return false;
+    await new Promise((resolve) => setTimeout(resolve, result.retryAfter * 1000));
+  }
+  return false;
 }

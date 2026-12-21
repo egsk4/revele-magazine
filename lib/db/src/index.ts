@@ -28,4 +28,17 @@ export async function ensureSchema(): Promise<void> {
        ADD COLUMN IF NOT EXISTS discord_sent timestamptz,
        ADD COLUMN IF NOT EXISTS discord_attempt timestamptz`,
   );
+  await pool.query(`CREATE TABLE IF NOT EXISTS discord_jobs (
+    id text PRIMARY KEY,
+    record_id text NOT NULL,
+    action text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    due_at timestamptz NOT NULL DEFAULT now(),
+    attempts integer NOT NULL DEFAULT 0
+  )`);
+  // Recover only previously attempted, unconfirmed signups, never the full mailing list.
+  await pool.query(`INSERT INTO discord_jobs (id, record_id)
+    SELECT 'newsletter:'||id::text,id::text FROM newsletter
+    WHERE discord_attempt IS NOT NULL AND discord_sent IS NULL
+    ON CONFLICT DO NOTHING`);
 }

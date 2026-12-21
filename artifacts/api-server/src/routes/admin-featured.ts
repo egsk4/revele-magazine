@@ -1,4 +1,4 @@
-import { notifyEdit } from "../lib/discordWebhook";
+import { notifyEdit } from "../lib/discordQueue";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-featured.ts
 //
 // Admin CRUD for the Featured Editor. All routes require "Authorization: Bearer <token>".
@@ -44,8 +44,9 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       return res.status(400).json({ error: "Please fill in all required fields." });
     }
 
+    const id=randomUUID();
     await db.insert(featured).values({
-      id: randomUUID(),
+      id,
       series: String(series).trim(),
       photographer: String(photographer).trim(),
       instagram: typeof instagram === "string" ? instagram.trim() : null,
@@ -57,6 +58,7 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       sortOrder: 0,
     });
 
+    await notifyEdit("Featured story created",id);
     res.json({ success: true });
   } catch (err) {
     console.error("Error creating featured entry:", err);

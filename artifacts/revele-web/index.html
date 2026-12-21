@@ -8,14 +8,14 @@
 <meta property="og:title" content="Révèle — Visual Arts Magazine">
 <meta property="og:description" content="Some photographs whisper. We listen. Open submissions for Issue 01.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/assets/issue-01-cover.jpg">
+<meta property="og:image" content="https://www.revelemagazine.com/assets/issue-01-cover.jpg">
 <meta property="og:url" content="https://www.revelemagazine.com/">
 <meta property="og:site_name" content="Révèle">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Révèle — Visual Arts Magazine">
 <meta name="twitter:description" content="Some photographs whisper. We listen. Open submissions for Issue 01.">
-<meta name="twitter:image" content="/assets/issue-01-cover.jpg">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 100 50' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100' height='50' fill='%23000000'/%3E%3Cpath d='M14 25Q50 5 86 25Q50 45 14 25Z' stroke='%23c8a06a' stroke-width='2' fill='none'/%3E%3Ccircle cx='50' cy='25' r='10' stroke='%23c8a06a' stroke-width='1.5' fill='none'/%3E%3Ccircle cx='50' cy='25' r='4.5' fill='%23c8a06a'/%3E%3C/svg%3E">
+<meta name="twitter:image" content="https://www.revelemagazine.com/assets/issue-01-cover.jpg">
+<link rel="icon" type="image/svg+xml" href="/assets/masthead.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
@@ -3745,8 +3745,12 @@
         min-width: 0;
         overflow-wrap: anywhere;
       }
-      #admin-panel .admin-row .star:not(.on) { color: var(--mute) }
-      #admin-panel .admin-row .star.on { color: var(--gold) }
+      #admin-panel .admin-row .star:not(.on) {
+        color: var(--mute);
+      }
+      #admin-panel .admin-row .star.on {
+        color: var(--gold);
+      }
       #delivery summary {
         cursor: pointer;
         color: var(--gold);
@@ -3770,8 +3774,12 @@
         #p-admin .admin-gate {
           padding: 24px;
         }
-        #p-admin .bulk-bar { bottom: 84px }
-        #p-admin .admin-stat:first-child { grid-column: 1 / -1 }
+        #p-admin .bulk-bar {
+          bottom: 84px;
+        }
+        #p-admin .admin-stat:first-child {
+          grid-column: 1 / -1;
+        }
         #p-admin .admin-row-actions {
           justify-content: flex-start;
         }
@@ -3789,16 +3797,366 @@
           padding: 58px 8px;
         }
       }
+      /* The cover spans the viewport. Its caption and article keep independent measures. */
+      body:has(#p-featured-detail:not([hidden]) .featured-detail-hero) header {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: env(safe-area-inset-top, 0px);
+      }
+      main:has(#p-featured-detail:not([hidden])) {
+        max-width: none;
+        padding: 0;
+      }
+      #p-featured-detail {
+        position: relative;
+      }
+      #p-featured-detail .featured-detail-hero {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100svh;
+        max-height: none;
+        display: grid;
+        align-items: end;
+      }
+      #p-featured-detail .featured-detail-hero img {
+        border-radius: 0;
+      }
+      .featured-detail-hero::after {
+        background: linear-gradient(#0007, transparent 30%, #0001 42%, #000e);
+      }
+      .featured-detail-hero-copy {
+        position: relative;
+        margin: 0;
+        max-width: none;
+        padding: 190px 6vw max(6vh, 38px);
+      }
+      .featured-detail-hero-copy .featured-detail-title {
+        font-size: clamp(3.4rem, 8vw, 9rem);
+        line-height: 0.98;
+        max-width: 20ch;
+        overflow-wrap: anywhere;
+      }
+      .featured-detail-hero-copy .featured-detail-byline {
+        font-size: clamp(0.88rem, 1.2vw, 1.1rem);
+        overflow-wrap: anywhere;
+      }
+      .featured-detail-back-float {
+        left: 6vw;
+        top: calc(108px + env(safe-area-inset-top));
+        min-height: 44px;
+        color: white;
+      }
+      #p-featured-detail .featured-detail-wrap {
+        width: 100%;
+        padding-inline: max(5vw, 18px);
+        max-width: 1000px;
+      }
+      .call-panel,
+      .issue-pass {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border: 1px solid var(--gb);
+        border-radius: 28px;
+        background:
+          radial-gradient(ellipse at 15% 10%, #bc853c35, transparent 60%), linear-gradient(115deg, #ffffff10, #ffffff03);
+        box-shadow:
+          inset 0 1px #ffffff26,
+          0 16px 45px #0002;
+      }
+      .call-panel {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        align-items: center;
+        text-align: center;
+        padding: 36px 0;
+      }
+      .submission-total,
+      .clock-panel {
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .submission-total {
+        position: relative;
+      }
+      .submission-total::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 225px;
+        height: 225px;
+        border-radius: 50%;
+        z-index: -1;
+        background: repeating-conic-gradient(from 1deg, #caa67466 0 0.45deg, transparent 0.45deg 6deg);
+        mask: radial-gradient(closest-side, transparent 89%, black 90% 98%, transparent 99%);
+      }
+      #sub-counter {
+        font:
+          italic 300 clamp(6rem, 10vw, 9rem)/0.84 "Cormorant Garamond",
+          serif;
+        letter-spacing: -0.055em;
+        color: var(--fg);
+      }
+      .call-label,
+      .issue-pass small {
+        font:
+          500 0.69rem/1.5 Inter,
+          sans-serif;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      .submission-total .call-label {
+        padding: 3px 8px;
+        background: var(--bg);
+        border-radius: 20px;
+      }
+      .clock-panel {
+        border-left: 1px solid var(--gb);
+        padding: 12px 0;
+      }
+      .clock-panel .count {
+        font-size: clamp(2.3rem, 5vw, 4.6rem);
+        line-height: 1.05;
+        gap: clamp(12px, 2.4vw, 36px);
+      }
+      .count small {
+        margin-top: 10px;
+        letter-spacing: 0.08em;
+      }
+      .clock-panel .count:only-child,
+      .clock-panel .count:not(:has(small)) {
+        font-size: 2rem;
+      }
+      .issue-pass {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 16px 22px 16px 16px;
+        text-align: left;
+        color: var(--fg);
+        text-decoration: none;
+      }
+      .issue-pass img {
+        width: 76px;
+        aspect-ratio: 3/4;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+      .issue-pass span {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .issue-pass em {
+        font:
+          italic 300 clamp(1.8rem, 3vw, 2.6rem)/1.05 "Cormorant Garamond",
+          serif;
+      }
+      .issue-pass strong {
+        font:
+          400 0.85rem/1.5 Inter,
+          sans-serif;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .issue-pass::after {
+        content: "↗";
+        font-size: 22px;
+        margin-left: auto;
+        color: var(--gold);
+      }
+      .issue-pass:hover {
+        border-color: var(--gold);
+      }
+      #p-issue .issue-pass {
+        max-width: 620px;
+        margin: 32px auto;
+      }
+      #p-guidelines dl {
+        margin-top: 24px;
+      }
+      #p-guidelines dt {
+        color: var(--gold);
+      }
+      #p-guidelines dd {
+        color: var(--fg);
+        line-height: 1.65;
+      }
+      #p-guidelines .go,
+      .hero2 .go {
+        min-height: 44px;
+      }
+      #menu-toggle {
+        display: none;
+      }
+      header nav a {
+        padding: 10px 12px;
+      }
+      @media (max-width: 1150px) {
+        header {
+          flex-wrap: nowrap;
+          padding: 8px 14px;
+          gap: 8px;
+        }
+        header .logo {
+          font-size: clamp(1.1rem, 4.7vw, 1.65rem);
+          letter-spacing: 0.16em;
+        }
+        header button {
+          min-height: 44px;
+          font-size: 13px;
+          padding: 8px 14px;
+        }
+        #menu-toggle {
+          display: block;
+        }
+        #navigation {
+          display: none;
+          position: absolute;
+          inset: calc(100% + 8px) 0 auto;
+          padding: 12px;
+          border-radius: 25px;
+          background: color-mix(in srgb, var(--bg) 94%, transparent);
+          backdrop-filter: blur(24px);
+          border: 1px solid var(--gb);
+          box-shadow: 0 16px 40px #0006;
+          max-height: 70svh;
+          overflow: auto;
+        }
+        #navigation.expanded {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 4px;
+        }
+        #navigation a {
+          display: grid;
+          place-items: center;
+          min-height: 48px;
+          font-size: 15px;
+        }
+        .featured-detail-back-float {
+          top: calc(88px + env(safe-area-inset-top));
+        }
+        body {
+          padding-bottom: env(safe-area-inset-bottom);
+        }
+      }
+      @media (max-width: 740px) {
+        .call-panel {
+          grid-template-columns: 1fr;
+          padding: 26px 20px;
+          gap: 20px;
+        }
+        .submission-total {
+          height: 164px;
+          align-content: center;
+        }
+        .submission-total::before {
+          width: 176px;
+          height: 176px;
+        }
+        .clock-panel {
+          border: 0;
+          border-top: 1px solid var(--gb);
+          padding: 22px 0 0;
+          width: 100%;
+        }
+        .clock-panel .count {
+          gap: 4vw;
+          font-size: clamp(2rem, 10vw, 3.5rem);
+        }
+        .submission-total .call-label {
+          font-size: 10px;
+        }
+        .issue-pass {
+          gap: 12px;
+          padding: 12px;
+          border-radius: 20px;
+        }
+        .issue-pass img {
+          width: 22%;
+          max-width: 76px;
+        }
+        .issue-pass::after {
+          display: none;
+        }
+        .issue-pass small {
+          font-size: 10px;
+        }
+        #p-submit .dev {
+          display: block;
+        }
+        #p-submit .side {
+          display: none;
+        }
+        #p-submit .form {
+          gap: 22px;
+        }
+        #p-submit h2,
+        #p-guidelines h2,
+        #p-issue h2 {
+          font-size: clamp(3rem, 13vw, 5rem);
+        }
+        #p-guidelines dl > div {
+          display: block;
+          padding: 22px;
+        }
+        #p-guidelines dd {
+          margin: 8px 0 0;
+        }
+        .featured-detail-hero-copy {
+          padding-bottom: max(46px, env(safe-area-inset-bottom));
+        }
+        input,
+        textarea,
+        select {
+          font-size: 16px;
+        }
+        .hero2 .more {
+          gap: 8px;
+        }
+        .hero2 .go {
+          padding: 12px 16px;
+        }
+        #p-admin .bulk-bar {
+          bottom: calc(12px + env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-width: 390px) {
+        header button {
+          padding: 7px 10px;
+        }
+        #theme-toggle {
+          width: 44px;
+          font-size: 0;
+        }
+        #theme-toggle::before {
+          content: "◐";
+          font-size: 20px;
+        }
+        .book .leaf > span,
+        .book .last {
+          font-size: 1.2rem;
+          padding: 12px;
+        }
+      }
     </style>
   </head>
   <body>
     <header>
       <a class="logo" href="/">RÉVÈLE</a>
-      <nav aria-label="Main">
+      <button id="menu-toggle" aria-controls="navigation" aria-expanded="false">Menu</button>
+      <nav id="navigation" aria-label="Main">
         <a href="/">Home</a><a href="/issues">Issue</a><a href="/mood">Mood</a><a href="/featured">Featured</a
-        ><a href="/submit">Submit</a><a href="/status">Status</a><a href="/about">About</a>
+        ><a href="/submit">Submit</a><a href="/guidelines">Guidelines</a><a href="/status">Status</a
+        ><a href="/about">About</a>
       </nav>
-      <button aria-label="Switch light or dark">Light / dark</button>
+      <button id="theme-toggle" aria-label="Switch light or dark">Light / dark</button>
     </header>
     <main>
       <section id="p-home" hidden>
@@ -3815,10 +4173,20 @@
             We were built to listen. Issue 01, <i>The First Gaze</i>, is an open call for photographs and the stories
             behind them.
           </p>
-          <p class="more"><a class="go" href="/submit">Submit work</a><a class="go" href="/issues">See the issue</a></p>
+          <p class="more">
+            <a class="go" href="/submit">Submit work</a><a class="go" href="/issues">See the issue</a
+            ><a class="go" href="/guidelines">Guidelines</a>
+          </p>
         </div>
-        <p class="mid"><span id="sub-counter">—</span> submissions</p>
-        <div class="count" role="timer"></div>
+        <div class="call-panel" role="group" aria-label="Issue 01 open call">
+          <div class="submission-total">
+            <span id="sub-counter">—</span><span class="call-label">Submissions received</span>
+          </div>
+          <div class="clock-panel">
+            <span class="call-label" id="clock-label">Issue 01 · Time remaining</span>
+            <div class="count" role="timer"></div>
+          </div>
+        </div>
         <dl class="specs" aria-label="Issue 01 at a glance">
           <div>
             <dt>Theme</dt>
@@ -3830,7 +4198,7 @@
           </div>
           <div>
             <dt>Series</dt>
-            <dd>6 to 20 images, JPG or TIFF, sRGB</dd>
+            <dd>6 to 20 images, JPG, PNG or TIFF, sRGB</dd>
           </div>
           <div>
             <dt>Size</dt>
@@ -3909,7 +4277,13 @@
           <output id="book-position">Cover</output>
           <button id="book-next" aria-label="Next page">→</button>
         </div>
-        <p class="mid"><a class="go" href="/submit">Submit to Issue 01</a></p>
+        <a class="issue-pass" href="/guidelines">
+          <img src="/assets/issue-01-cover.jpg" alt="" />
+          <span
+            ><small>Issue 01 · Photography</small><em>The First Gaze</em>
+            <strong>Read submission guidelines</strong></span
+          >
+        </a>
         <p class="big">
           No genre restrictions, no experience requirements. The first gaze between subject and lens, photographer and
           light, viewer and image.
@@ -3943,7 +4317,13 @@
             <div class="iris" id="iris"><b id="pct">0%</b><span>developed</span></div>
           </div>
           <div class="form" id="sf">
-            <p id="f-issue">Issue 01 — The First Gaze</p>
+            <a class="issue-pass" href="/guidelines">
+              <img src="/assets/issue-01-cover.jpg" alt="" />
+              <span
+                ><small>Issue 01 · Photography</small><em id="f-issue">The First Gaze</em>
+                <strong>Read submission guidelines</strong></span
+              >
+            </a>
             <label>Photographer name<input id="f-name" maxlength="200" required type="text" /></label
             ><label>Email address<input id="f-email" maxlength="200" required type="email" /></label
             ><label>Instagram handle (optional)<input id="f-insta" maxlength="100" type="text" /></label
@@ -3975,8 +4355,8 @@
           <div>
             <dt>Images</dt>
             <dd>
-              6 to 20, JPG or TIFF, sRGB, at least 2550 × 3300 px, 300 DPI, 300MB each, 1GB total. No watermarks,
-              uncropped.
+              6 to 20 images, JPG, PNG or TIFF, sRGB, at least 2550 × 3300 px, 300 DPI, 300MB each, 1GB total. No
+              watermarks, uncropped.
             </dd>
           </div>
           <div>
@@ -3988,7 +4368,7 @@
             <dd>Unpublished and not on social media until we publish.</dd>
           </div>
         </dl>
-        <a class="go" href="/submit">Back to submit</a>
+        <a class="go" href="/submit">Start your submission</a>
         <h3>Credit everyone</h3>
         <ol class="ledger">
           <li><b>Photographer</b>Name and @handle</li>
@@ -4884,7 +5264,7 @@
       let adminPrevLoginTime = null;
 
       const S = [...document.querySelectorAll("section")];
-      const up = { opencall: "issue", guidelines: "submit", faq: "submit", contact: "", press: "" },
+      const up = { opencall: "issue", "featured-detail": "featured", faq: "submit", contact: "", press: "" },
         alias = { legal: "terms" };
 
       let initialRouteDone = false;
@@ -4894,7 +5274,25 @@
       function setPath(path) {
         if (location.pathname !== path) history.pushState(null, "", path);
       }
+      function setMenu(open) {
+        document.getElementById("navigation").classList.toggle("expanded", open);
+        const toggle = document.getElementById("menu-toggle");
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "Close" : "Menu";
+      }
+      document.getElementById("menu-toggle").onclick = (e) =>
+        setMenu(e.currentTarget.getAttribute("aria-expanded") !== "true");
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("header")) setMenu(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.getElementById("navigation").classList.contains("expanded")) {
+          setMenu(false);
+          document.getElementById("menu-toggle").focus();
+        }
+      });
       function go(k) {
+        setMenu(false);
         closeLightbox();
         closeModal();
         if (!document.getElementById("p-" + k)) k = "home";
@@ -4968,7 +5366,7 @@
         }
         if (!raf) follow();
       };
-      document.querySelector("button").onclick = () => {
+      document.getElementById("theme-toggle").onclick = () => {
         const d = document.documentElement;
         d.dataset.theme = d.dataset.theme == "light" ? "dark" : "light";
       };
@@ -5240,7 +5638,18 @@
       async function checkBackend() {
         try {
           const res = await fetch(API + "/api/count");
-          if (res.ok) $("#sub-counter").textContent = (await res.json()).count;
+          if (!res.ok) throw Error();
+          const { count } = await res.json();
+          const counter = $("#sub-counter");
+          counter.textContent = count.toLocaleString("en");
+          if (!calm)
+            counter.animate(
+              [
+                { opacity: 0, translate: "0 8px" },
+                { opacity: 1, translate: "0 0" },
+              ],
+              { duration: 600 },
+            );
         } catch {
           $("#sub-counter").textContent = "—";
         }
@@ -5291,6 +5700,7 @@
       function updateCountdown() {
         if (SUBMISSION_DEADLINE === undefined) return;
         checkDeadline();
+        $("#clock-label").hidden = !SUBMISSION_DEADLINE || SUBMISSION_DEADLINE <= Date.now();
         if (!SUBMISSION_DEADLINE) {
           $(".count").textContent = "Submissions open";
           return;
@@ -5397,7 +5807,7 @@
         const title = document.getElementById("f-title").value.trim();
         const credits = document.getElementById("f-credits").value.trim();
         const story = document.getElementById("f-story").value.trim();
-        const issue = $("#f-issue").textContent;
+        const issue = "Issue 01 — " + $("#f-issue").textContent;
         const files = picked.slice();
         const statusEl = document.getElementById("f-status");
         const btn = document.getElementById("f-btn");
@@ -5776,7 +6186,7 @@
           });
           if (!response.ok) throw Error();
           const result = await response.json();
-          say(result.notified === false ? "Status saved. Discord delivery failed." : "Status saved.");
+          say(result.notified === false ? "Status saved. Discord delivery unconfirmed." : "Status saved.");
           loadAdmin();
           loadAdminStats();
         } catch (err) {
@@ -5959,7 +6369,7 @@
             return;
           }
           loadAdmin();
-          say(data.notified === false ? "Edits saved. Discord delivery failed." : "Edits saved.");
+          say(data.notified === false ? "Edits saved. Discord delivery unconfirmed." : "Edits saved.");
           viewSubDetail(sub.id);
         } catch (err) {
           document.getElementById("ed-status").textContent = "Network error — not saved.";
@@ -6381,7 +6791,7 @@
           });
           if (res.ok) {
             const result = await res.json();
-            say(result.notified === false ? "Saved. Discord delivery failed." : "Images saved.");
+            say(result.notified === false ? "Saved. Discord delivery unconfirmed." : "Images saved.");
             delete _featuredCache[efEditingId];
             document.getElementById("modal-overlay").classList.remove("open");
             _featuredLoaded = false;
@@ -6522,7 +6932,7 @@
           });
           if (!response.ok) throw Error();
           const result = await response.json();
-          if (result.notified === false) say("Saved. Discord delivery failed.");
+          if (result.notified === false) say("Saved. Discord delivery unconfirmed.");
           delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();
@@ -6540,7 +6950,7 @@
           });
           if (!response.ok) throw Error();
           const result = await response.json();
-          if (result.notified === false) say("Saved. Discord delivery failed.");
+          if (result.notified === false) say("Saved. Discord delivery unconfirmed.");
           delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();

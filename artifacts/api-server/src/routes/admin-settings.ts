@@ -1,3 +1,4 @@
+import { notifyEdit } from "../lib/discordQueue";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-settings.ts
 //
 // PATCH /api/admin/settings  body: { deadline: ISOString }
@@ -26,6 +27,7 @@ router.patch("/admin/settings", requireAdmin, async (req, res) => {
       await db.update(settings).set({ deadline: parsed }).where(eq(settings.id, SETTINGS_ID));
     }
 
+    await notifyEdit("Submission deadline updated",parsed.toISOString());
     res.json({ success: true, deadline: parsed.toISOString() });
   } catch (err) {
     console.error("Error saving settings:", err);
