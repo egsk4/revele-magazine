@@ -20,7 +20,7 @@ export const config = {
   matcher: ["/((?!api/|assets/|.*\\.[^/]+$).*)"],
 };
 
-import { SITE_URL, API_BASE, ORG, PAGES, PRIVATE_PATHS } from "./seo-config.js";
+import { SITE_URL, API_BASE, ORG, PAGES, PRIVATE_PATHS, OPTIONAL_PAGES, hiddenPages } from "./seo-config.js";
 
 const DEFAULT_IMAGE_PATH = "/assets/issue-01-cover.jpg";
 
@@ -123,6 +123,9 @@ export default async function middleware(request) {
     return Response.redirect(target + clean + url.search, 301);
   }
   const path = url.pathname;
+  if (OPTIONAL_PAGES.includes(path.slice(1)) && (await hiddenPages()).includes(path.slice(1))) {
+    return Response.redirect(new URL("/", url.origin), 307);
+  }
   const defaultImage = `${SITE_URL}${DEFAULT_IMAGE_PATH}`;
   const featuredMatch = path.match(/^\/featured\/([^/]+)$/);
 

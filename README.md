@@ -14,8 +14,14 @@ Add a lifecycle rule that deletes objects under `submissions/` that are older th
 
 ## Discord delivery
 
-The signup and its notification job commit together. The API stores record IDs, not webhook URLs or email addresses, in `discord_jobs`. The worker retries failed requests while the service is running, respecting Discord’s retry delay and backing off to an hour. A crash after Discord accepts a message but before the receipt is recorded can cause a duplicate.
+Each submission and its notification job commit together. The API stores record IDs, not webhook URLs or email addresses, in `discord_jobs`. The worker retries failed requests while the service is running, respecting Discord’s retry delay and backing off to an hour. A crash after Discord accepts a message but before the receipt is recorded can cause a duplicate.
 
-Use **Admin → Newsletter delivery** to resend a specific subscriber’s alert. An alert already in the queue cannot be added again. Signups from before receipt tracking have no delivery history and may notify again on a repeat signup. Startup recovers only previously attempted signups without a receipt.
+Open **Admin → Discord** to see submission receipts, queued alerts and the next retry time. A missing receipt on an older submission does not prove that the alert failed. Queueing it manually can duplicate a message. The server prevents retries during cooldowns or after confirmation.
+
+## Editorial tools
+
+**Inbox** supports search with /, review filters, star ratings, notes, bulk status changes, and CSV export. Open a submission and use the arrow keys to step through entries. Open a photo and pin it to compare with other frames. Use **Settings** for the deadline and the visibility of Mood, About and Press. Visibility controls navigation, routing and the sitemap. The static HTML still contains the hidden material, so do not use these settings for confidential content.
+
+The newsletter form is paused. The backend and existing subscriber records are retained. Run `node --test scripts/visibility.test.mjs` from `artifacts/revele-web` to check routing and sitemap behavior.
 
 Render deployment is manual. Deploy the merged main branch to apply API updates.

@@ -62,6 +62,7 @@ export const featured = pgTable("featured", {
 });
 
 export const settings = pgTable("settings", {
+  hiddenPages: text("hidden_pages").array().notNull().default(["mood"]),
   id: text("id").primaryKey(),
   deadline: timestamp("deadline", { withTimezone: true }),
 });
