@@ -25,3 +25,9 @@ Open **Admin → Discord** to see submission receipts, queued alerts and the nex
 The newsletter form is paused. The backend and existing subscriber records are retained. Run `node --test scripts/visibility.test.mjs` from `artifacts/revele-web` to check routing and sitemap behavior.
 
 Render deployment is manual. Deploy the merged main branch to apply API updates.
+
+### Homepage selection
+
+Under **Admin → Featured → Homepage photos**, choose up to five individual photographs from published, credited series. Select a series to browse its images, then use **Earlier**, **Later** and **Remove** to edit the order. **Save selection** updates the homepage. Saving an empty list hides the gallery. Use JPG, PNG or WebP for the web.
+
+The API stores the story ID and image key for each selection in `settings.home_picks`. The public gallery checks publication and current credits before signing image URLs. It skips deleted photographs and unpublished stories. The selection is independent of submission ratings. Deploy the API with the frontend update. The API adds the column on startup.

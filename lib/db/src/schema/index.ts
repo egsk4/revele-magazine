@@ -14,6 +14,7 @@ import {
   timestamp,
   boolean,
   integer,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 export const submissions = pgTable("submissions", {
@@ -62,6 +63,7 @@ export const featured = pgTable("featured", {
 });
 
 export const settings = pgTable("settings", {
+  homePicks: jsonb("home_picks").$type<{ storyId: string; key: string }[]>().notNull().default([]),
   hiddenPages: text("hidden_pages").array().notNull().default(["mood"]),
   id: text("id").primaryKey(),
   deadline: timestamp("deadline", { withTimezone: true }),

@@ -4441,7 +4441,7 @@
         <div class="cover" role="region" aria-label="Issue 01 cover" aria-roledescription="carousel">
           <div class="cover-art">
             <img src="/assets/mood-02.jpg" alt="A man in a white shirt in a double exposure, one hand at his temple" class="selected" fetchpriority="high">
-            <img src="/assets/mood-03.jpg" alt="A figure on a steep stairway in a shaft of light" aria-hidden="true">
+            <img src="/assets/quiet-gravity.webp" alt="A reclining figure in motion raising a hand against deep red" aria-hidden="true">
             <img src="/assets/mood-01.jpg" alt="An orange-lit figure dissolving into motion against black" aria-hidden="true">
             <img src="/assets/mood-05.jpg" alt="A silhouette beneath an arch of curving metal" aria-hidden="true">
             <img src="/assets/mood-04.jpg" alt="The back of a man in sunglasses on a city street" aria-hidden="true">
@@ -4462,8 +4462,8 @@
               <button aria-label="Show light and shadow" aria-pressed="true">
                 <img src="/assets/mood-02.jpg" alt="">
               </button>
-              <button aria-label="Show the space between" aria-pressed="false">
-                <img src="/assets/mood-03.jpg" alt="">
+              <button aria-label="Show the reclining figure" aria-pressed="false">
+                <img src="/assets/quiet-gravity.webp" alt="">
               </button>
               <button aria-label="Show the gaze that holds" aria-pressed="false">
                 <img src="/assets/mood-01.jpg" alt="">
@@ -4478,6 +4478,10 @@
           </div>
         </div>
         <div class="edition">
+          <div id="home-selection" hidden>
+            <div class="running-head">Editor’s picks<a href="/featured">All features</a></div>
+            <div id="home-photos"></div>
+          </div>
           <div class="running-head" id="brief" tabindex="-1"><span>01</span> The brief<a href="/guidelines">Guidelines</a></div>
           <div class="call-layout">
             <div>
@@ -4535,9 +4539,9 @@
               <img src="/assets/mood-02.jpg" alt="A man in a white shirt in a double exposure, one hand at his temple">
               <span>01</span> Light and shadow
             </button>
-            <button aria-label="Enlarge the space between">
-              <img src="/assets/mood-03.jpg" alt="A figure on a steep stairway in a shaft of light">
-              <span>02</span> The space between
+            <button aria-label="Enlarge the reclining figure">
+              <img src="/assets/quiet-gravity.webp" alt="A reclining figure in motion raising a hand against deep red">
+              <span>02</span> In motion
             </button>
             <button aria-label="Enlarge the gaze that holds">
               <img src="/assets/mood-01.jpg" alt="An orange-lit figure dissolving into motion against black">
@@ -4571,7 +4575,7 @@
                   ></span
                 ><span><em>Some photographs whisper.</em></span></button
               ><button type="button" class="leaf" style="--i: 1" aria-label="Turn page 2">
-                <span><img src="/assets/mood-01.jpg" alt="" onerror="this.remove()" /><b>The gaze</b></span
+                <span><img src="/assets/quiet-gravity.webp" alt="A reclining figure against deep red" /></span
                 ><span><em>The moment before the shutter.</em></span></button
               ><button type="button" class="leaf" style="--i: 2" aria-label="Turn page 3">
                 <span><img src="/assets/mood-02.jpg" alt="" onerror="this.remove()" /><b>The light</b></span
@@ -5398,6 +5402,21 @@
             </div>
 
             <div id="admin-featured-section" data-pane="featured" hidden>
+              <details id="home-editor" class="desk-card">
+                <summary>Homepage photos <span id="pick-total"></span></summary>
+                <p>Select up to five photographs from published series. Each includes the photographer’s name and links to the feature.</p>
+                <div id="pick-controls" hidden>
+                  <ol id="pick-order" aria-label="Selected photographs in display order"></ol>
+                  <label for="pick-story">Published series</label>
+                  <select id="pick-story"></select>
+                  <div id="pick-options" aria-label="Available photographs"></div>
+                  <div class="desk-line">
+                    <button type="button" class="btn-gold" id="save-picks">Save selection</button>
+                    <button type="button" id="restore-picks">Undo changes</button>
+                  </div>
+                </div>
+                <p id="pick-status" role="status"></p>
+              </details>
               <div
                 style="
                   background: var(--bg-1);
@@ -5567,6 +5586,7 @@
       <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
+    <script src="/assets/home-picks.js"></script>
     <script>
       "use strict";
 
@@ -5625,6 +5645,7 @@
               ? a.setAttribute("aria-current", "page")
               : a.removeAttribute("aria-current"),
           );
+        if (k === "home") window.homePicks?.load();
         if (k === "featured") loadFeatured();
         const title =
           { home: "Visual Arts Magazine", opencall: "Open Call", "featured-detail": "Featured", faq: "FAQ" }[k] ||
@@ -6283,6 +6304,8 @@
         $("#admin-list").replaceChildren();
         $("#modal-content").replaceChildren();
         $("#admin-featured-list").replaceChildren();
+        _adminFeaturedCache = {};
+        window.homePicks?.reset();
         document.getElementById("admin-gate-wrap").style.display = "flex";
         document.getElementById("admin-panel").style.display = "none";
         document.getElementById("admin-pw").value = "";
@@ -7451,19 +7474,26 @@
         }
       }
 
+      let featuredRequest = 0;
       async function loadAdminFeatured() {
         if (!adminToken) return;
         const container = document.getElementById("admin-featured-list");
         if (!container) return;
+        const request = ++featuredRequest;
+        const session = adminToken;
+        window.homePicks?.reset();
         try {
           const res = await fetch(`${API}/api/admin/featured`, { headers: { Authorization: `Bearer ${adminToken}` } });
           const data = await res.json();
+          if (session !== adminToken || request !== featuredRequest) return;
+          if (!res.ok) throw Error();
+          window.homePicks?.edit(data.featured, data.homePicks);
           _adminFeaturedCache = {};
           if (data.featured)
             data.featured.forEach(function (f) {
               _adminFeaturedCache[f.id] = f;
             });
-          if (!res.ok || !data.featured || data.featured.length === 0) {
+          if (!data.featured || data.featured.length === 0) {
             container.innerHTML = '<div class="admin-empty" style="margin-top:0">No featured entries yet.</div>';
             return;
           }
@@ -7506,6 +7536,8 @@
               .join("") +
             "</div>";
         } catch (err) {
+          if (session !== adminToken || request !== featuredRequest) return;
+          $("#pick-status").textContent = "Could not load photographs. Reopen Featured to try again.";
           console.error("[loadAdminFeatured]", err);
         }
       }
