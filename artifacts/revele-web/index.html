@@ -16,10 +16,8 @@
 <meta name="twitter:description" content="Some photographs whisper. We listen. Open submissions for Issue 01.">
 <meta name="twitter:image" content="https://www.revelemagazine.com/assets/issue-01-cover.jpg">
 <link rel="icon" type="image/svg+xml" href="/assets/masthead.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap"></noscript>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/inter-latin-wght-normal.woff2">
 <style>
       :root {
         /* Dark (default) */
@@ -248,40 +246,6 @@
           filter: none;
         }
       }
-      .veil {
-        position: relative;
-        min-height: 70vh;
-        margin: 0 -5vw;
-        --x: 72%;
-        --y: 45%;
-        cursor: crosshair;
-      }
-      .over,
-      .under {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        padding: 0 5vw;
-      }
-      .over h1 {
-        font-size: clamp(3.5rem, 11vw, 6rem);
-        max-width: 9ch;
-      }
-      .under {
-        background: var(--gold);
-        color: #0b0906;
-        clip-path: circle(min(170px, 28vw) at var(--x) var(--y));
-        pointer-events: none;
-      }
-      .under p {
-        color: #0b0906;
-        font:
-          italic 300 clamp(2rem, 6vw, 5rem)/1.3 "Cormorant Garamond",
-          serif;
-        max-width: 16ch;
-        margin-left: auto;
-      }
       .split {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
@@ -312,16 +276,6 @@
           italic 1.1rem "Cormorant Garamond",
           serif;
         color: var(--mute);
-      }
-      .strip {
-        display: flex;
-        gap: 6px;
-        overflow-x: auto;
-        padding: 22px 0 44px;
-        border-block: 1px dashed var(--line);
-      }
-      .strip figure {
-        flex: 0 0 220px;
       }
       .wall {
         display: grid;
@@ -419,9 +373,6 @@
         .wall figure {
           grid-column: span 6 !important;
           margin: 0 !important;
-        }
-        .under p {
-          font-size: 1.8rem;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -538,30 +489,6 @@
       .side {
         position: relative;
       }
-      .iris {
-        position: sticky;
-        top: 120px;
-        width: min(340px, 100%);
-        aspect-ratio: 1;
-        margin: auto;
-        border-radius: 50%;
-        display: grid;
-        place-content: center;
-        text-align: center;
-        --p: 0;
-        background:
-          radial-gradient(circle, var(--bg) 56%, transparent 57%),
-          conic-gradient(var(--gold) calc(var(--p) * 1%), var(--dim) 0);
-        transition:
-          box-shadow 0.5s,
-          transform 0.5s;
-        transform: rotate(calc(var(--p) * 0deg));
-      }
-      .iris b {
-        font:
-          300 5rem "Cormorant Garamond",
-          serif;
-      }
       .lit {
         font:
           300 clamp(2.6rem, 7vw, 5.6rem)/1.3 "Cormorant Garamond",
@@ -569,13 +496,6 @@
         color: var(--fg);
         max-width: 16ch;
         padding: 64px 0;
-      }
-      .lit span {
-        opacity: 0.18;
-        transition: opacity 0.4s;
-      }
-      .lit span.on {
-        opacity: 1;
       }
       .acc {
         display: flex;
@@ -644,12 +564,6 @@
         .dev,
         .acc {
           display: block;
-        }
-        .iris {
-          position: relative;
-          top: 0;
-          width: 220px;
-          margin-bottom: 24px;
         }
         .acc > div {
           margin: 8px 0;
@@ -782,9 +696,6 @@
           filter: blur(14px);
         }
       }
-      .veil {
-        touch-action: pan-y;
-      }
       .more {
         display: flex;
         flex-wrap: wrap;
@@ -821,28 +732,6 @@
       }
       details[open]::details-content {
         height: auto;
-      }
-      .orb {
-        width: 180px;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        margin: 56px auto 0;
-        background: conic-gradient(var(--gold), var(--dim), var(--gold), var(--dim), var(--gold));
-        mask: radial-gradient(circle, #0000 34%, #000 35%);
-        animation: turn 2.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-      }
-      @keyframes turn {
-        from {
-          rotate: -270deg;
-          scale: 0.6;
-          opacity: 0;
-        }
-      }
-      .iris {
-        transition: filter 0.6s;
-      }
-      .iris.done {
-        filter: brightness(1.2);
       }
       .copy {
         margin-left: 12px;
@@ -998,23 +887,6 @@
           inset 0 1px 2px #fff9,
           0 4px 12px #0006;
       }
-      .strip {
-        display: block;
-        overflow: hidden;
-        border: 0;
-      }
-      .track {
-        display: flex;
-        width: max-content;
-        animation: roll 40s linear infinite;
-      }
-      .track figure {
-        width: 220px;
-        margin-right: 10px;
-      }
-      .strip:hover .track {
-        animation-play-state: paused;
-      }
       @keyframes roll {
         to {
           translate: -50% 0;
@@ -1059,11 +931,6 @@
           backdrop-filter: blur(18px);
         }
       }
-      @media (prefers-reduced-motion: reduce) {
-        .strip {
-          overflow-x: auto;
-        }
-      }
       @media (prefers-reduced-transparency: reduce) {
         header::before,
         .go,
@@ -1090,9 +957,6 @@
         position: relative;
         z-index: 1;
         text-shadow: 0 1px 8px #000;
-      }
-      .veil {
-        min-height: 56vh;
       }
       .split {
         padding: 24px 0;
@@ -1291,27 +1155,6 @@
           background 0.3s,
           flex 0.6s var(--out);
         transition-delay: calc(var(--n) * 60ms), calc(var(--n) * 60ms), calc(var(--n) * 60ms), 0s, 0s, 0s;
-      }
-      .w {
-        display: inline-block;
-        animation: up 0.9s var(--out) both;
-        animation-delay: calc(var(--n) * 120ms);
-      }
-      @keyframes up {
-        from {
-          opacity: 0;
-          translate: 0 0.6em;
-          rotate: 4deg;
-          filter: blur(8px);
-        }
-      }
-      #wipe {
-        position: fixed;
-        inset: 0;
-        background: var(--gold);
-        z-index: 40;
-        pointer-events: none;
-        transform: scaleY(0);
       }
       .count {
         display: flex;
@@ -1579,17 +1422,6 @@
           font-size: 11px;
         }
       }
-      .split.hero2 {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        text-align: center;
-        gap: 0;
-        padding: 48px 0;
-      }
-      .hero2 .more {
-        justify-content: center;
-        margin-block: 20px 0;
-      }
       main .ledger {
         gap: 12px;
         background: none;
@@ -1620,51 +1452,6 @@
         color: var(--mute);
       }
 
-      /* v4 */
-      main dl.specs {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 1px;
-        margin: 32px 0 0;
-        border: 1px solid var(--line);
-        border-radius: 28px;
-        overflow: hidden;
-        background: var(--line);
-      }
-      main dl.specs > div {
-        display: block;
-        margin: 0;
-        padding: 22px 24px;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-        background: var(--bg);
-      }
-      main dl.specs dt {
-        font-size: 1.35rem;
-        line-height: 1.2;
-        margin-bottom: 6px;
-      }
-      main dl.specs dd {
-        margin: 0;
-        font-size: 15px;
-        line-height: 1.45;
-      }
-      @media (max-width: 900px) {
-        main dl.specs {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-      @media (max-width: 480px) {
-        main dl.specs {
-          grid-template-columns: 1fr;
-        }
-        main dl.specs > div {
-          padding: 18px 20px;
-        }
-      }
       footer {
         display: grid;
         grid-template-columns: 1.5fr repeat(3, minmax(0, 0.8fr)) 1.7fr;
@@ -3541,13 +3328,6 @@
       .featured-detail-credits-box {
         margin-block: 28px;
       }
-      main dl.specs {
-        gap: 14px;
-        border: 0;
-        background: radial-gradient(ellipse at 26% 48%, #b3773636, transparent 68%);
-        overflow: visible;
-      }
-      main dl.specs > div,
       .featured-detail-credits-box,
       #p-admin
         :is(
@@ -3575,17 +3355,11 @@
           translate 0.25s ease,
           box-shadow 0.25s ease;
       }
-      main dl.specs dt {
-        font-size: 1.65rem;
-        color: var(--gold);
-      }
-      main dl.specs dd,
       .featured-detail-credits-txt {
         color: var(--fg);
         opacity: 0.85;
       }
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        main dl.specs > div:hover,
         .admin-stat:hover,
         .featured-detail-credits-box:hover {
           translate: 0 -4px;
@@ -3825,19 +3599,6 @@
         padding-inline: max(5vw, 18px);
         max-width: 1000px;
       }
-      .call-panel,
-      .issue-pass {
-        position: relative;
-        isolation: isolate;
-        overflow: hidden;
-        border: 1px solid var(--gb);
-        border-radius: 28px;
-        background:
-          radial-gradient(ellipse at 15% 10%, #bc853c35, transparent 60%), linear-gradient(115deg, #ffffff10, #ffffff03);
-        box-shadow:
-          inset 0 1px #ffffff26,
-          0 16px 45px #0002;
-      }
       .call-panel {
         display: grid;
         grid-template-columns: 2fr 3fr;
@@ -3851,21 +3612,6 @@
         justify-items: center;
         gap: 14px;
         min-width: 0;
-      }
-      .submission-total {
-        position: relative;
-      }
-      .submission-total::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        margin: auto;
-        width: 225px;
-        height: 225px;
-        border-radius: 50%;
-        z-index: -1;
-        background: repeating-conic-gradient(from 1deg, #caa67466 0 0.45deg, transparent 0.45deg 6deg);
-        mask: radial-gradient(closest-side, transparent 89%, black 90% 98%, transparent 99%);
       }
       #sub-counter {
         font:
@@ -3937,12 +3683,6 @@
         text-decoration: underline;
         text-underline-offset: 4px;
       }
-      .issue-pass::after {
-        content: "↗";
-        font-size: 22px;
-        margin-left: auto;
-        color: var(--gold);
-      }
       .issue-pass:hover {
         border-color: var(--gold);
       }
@@ -3959,10 +3699,6 @@
       #p-guidelines dd {
         color: var(--fg);
         line-height: 1.65;
-      }
-      #p-guidelines .go,
-      .hero2 .go {
-        min-height: 44px;
       }
       #menu-toggle {
         display: none;
@@ -4090,28 +3826,11 @@
         select {
           font-size: 16px;
         }
-        .hero2 .more {
-          gap: 8px;
-        }
-        .hero2 .go {
-          padding: 12px 16px;
-        }
         #p-admin .bulk-bar {
           bottom: calc(12px + env(safe-area-inset-bottom));
         }
       }
       @media (max-width: 390px) {
-        header button {
-          padding: 7px 10px;
-        }
-        #theme-toggle {
-          width: 44px;
-          font-size: 0;
-        }
-        #theme-toggle::before {
-          content: "◐";
-          font-size: 20px;
-        }
         .book .leaf > span,
         .book .last {
           font-size: 1.2rem;
@@ -4699,139 +4418,175 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="/assets/editorial.css">
   </head>
   <body>
     <header>
-      <a class="logo" href="/">RÉVÈLE</a>
+      <a class="logo" href="/" aria-label="Révèle home">RÉVÈLE</a>
       <button id="menu-toggle" aria-controls="navigation" aria-expanded="false">Menu</button>
       <nav id="navigation" aria-label="Main">
-        <a href="/">Home</a><a href="/issues">Issue</a><a hidden href="/mood">Mood</a><a href="/featured">Featured</a
-        ><a href="/submit">Submit</a><a href="/guidelines">Guidelines</a><a href="/status">Status</a
-        ><a href="/about">About</a>
+        <a href="/">Home</a>
+        <a href="/issues">Issue 01</a>
+        <a hidden href="/mood">Mood</a>
+        <a href="/featured">Featured</a>
+        <a href="/guidelines">Guidelines</a>
+        <a href="/submit">Submit</a>
+        <a href="/status">Status</a>
+        <a href="/about">About</a>
       </nav>
-      <button id="theme-toggle" aria-label="Switch light or dark">Light / dark</button>
+      <button id="theme-toggle">Light mode</button>
     </header>
     <main>
       <section id="p-home" hidden>
-        <div class="veil">
-          <div class="over">
-            <h1>Some photographs <i>whisper.</i></h1>
+        <div class="cover" role="region" aria-label="Issue 01 cover" aria-roledescription="carousel">
+          <div class="cover-art">
+            <img src="/assets/mood-02.jpg" alt="A man in a white shirt in a double exposure, one hand at his temple" class="selected" fetchpriority="high">
+            <img src="/assets/mood-03.jpg" alt="A figure on a steep stairway in a shaft of light" aria-hidden="true">
+            <img src="/assets/mood-01.jpg" alt="An orange-lit figure dissolving into motion against black" aria-hidden="true">
+            <img src="/assets/mood-05.jpg" alt="A silhouette beneath an arch of curving metal" aria-hidden="true">
+            <img src="/assets/mood-04.jpg" alt="The back of a man in sunglasses on a city street" aria-hidden="true">
           </div>
-          <div class="under" aria-hidden="true">
-            <p>The moment before the shutter. The world you carried. The silence after.</p>
+          <div class="cover-copy">
+            <div class="kicker">Issue 01 <span id="call-state">Photography</span></div>
+            <h1>The First<br><i>Gaze</i></h1>
+            <p>A worldwide call for photographs and the stories behind them.</p>
+            <div class="cover-actions">
+              <a class="go" id="cover-action" href="/submit">Submit work</a>
+              <a href="/issues">Explore the issue</a>
+            </div>
+          </div>
+          <div class="cover-base">
+            <button id="explore">Scroll to explore <span aria-hidden="true">↓</span></button>
+            <output id="plate" aria-live="polite">01 / 05</output>
+            <div class="frames" role="group" aria-label="Choose a cover photograph">
+              <button aria-label="Show light and shadow" aria-pressed="true">
+                <img src="/assets/mood-02.jpg" alt="">
+              </button>
+              <button aria-label="Show the space between" aria-pressed="false">
+                <img src="/assets/mood-03.jpg" alt="">
+              </button>
+              <button aria-label="Show the gaze that holds" aria-pressed="false">
+                <img src="/assets/mood-01.jpg" alt="">
+              </button>
+              <button aria-label="Show detail and texture" aria-pressed="false">
+                <img src="/assets/mood-05.jpg" alt="">
+              </button>
+              <button aria-label="Show people and place" aria-pressed="false">
+                <img src="/assets/mood-04.jpg" alt="">
+              </button>
+            </div>
           </div>
         </div>
-        <div class="split hero2">
-          <p class="big">
-            We were built to listen. Issue 01, <i>The First Gaze</i>, is an open call for photographs and the stories
-            behind them.
-          </p>
-          <p class="more">
-            <a class="go" href="/submit">Submit work</a><a class="go" href="/issues">See the issue</a
-            ><a class="go" href="/guidelines">Guidelines</a>
-          </p>
-        </div>
-        <div class="call-panel" role="group" aria-label="Issue 01 open call">
-          <div class="submission-total">
-            <span id="sub-counter">—</span><span class="call-label">Submissions received</span>
+        <div class="edition">
+          <div class="running-head" id="brief" tabindex="-1"><span>01</span> The brief<a href="/guidelines">Guidelines</a></div>
+          <div class="call-layout">
+            <div>
+              <h2>Some photographs <i>whisper.</i></h2>
+              <p>We listen. For our first issue, show us the moment a gaze meets the lens. Send a series of 6 to 20 photographs, with a story if you’d like.</p>
+              <a href="/opencall">Read the full brief</a>
+            </div>
+            <div class="call-panel" role="group" aria-label="Issue 01 open call">
+              <div class="submission-total">
+                <span id="sub-counter">—</span><span class="call-label">Submissions received</span>
+              </div>
+              <div class="clock-panel">
+                <span class="call-label" id="clock-label">Issue 01 · Time remaining</span>
+                <div class="count" role="timer"></div>
+              </div>
+            </div>
           </div>
-          <div class="clock-panel">
-            <span class="call-label" id="clock-label">Issue 01 · Time remaining</span>
-            <div class="count" role="timer"></div>
+          <dl class="specs" aria-label="Issue 01 at a glance">
+            <div>
+              <dt>Theme</dt>
+              <dd>The First Gaze</dd>
+            </div>
+            <div>
+              <dt>Entry</dt>
+              <dd>Free, worldwide, any career stage</dd>
+            </div>
+            <div>
+              <dt>Series</dt>
+              <dd>6 to 20 images, JPG, PNG or TIFF, sRGB</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>2550 × 3300 px or more, 300 DPI</dd>
+            </div>
+            <div>
+              <dt>Story</dt>
+              <dd>Optional, 200 to 800 words</dd>
+            </div>
+            <div>
+              <dt>Reply</dt>
+              <dd>7 to 10 days, to everyone</dd>
+            </div>
+            <div>
+              <dt>Rights</dt>
+              <dd>You keep ownership</dd>
+            </div>
+            <div>
+              <dt>Print</dt>
+              <dd>Digital and print editions</dd>
+            </div>
+          </dl>
+          <div class="running-head"><span>02</span> Photographic index<a href="/issues">Issue preview</a></div>
+          <div class="contact-print">
+            <button aria-label="Enlarge light and shadow">
+              <img src="/assets/mood-02.jpg" alt="A man in a white shirt in a double exposure, one hand at his temple">
+              <span>01</span> Light and shadow
+            </button>
+            <button aria-label="Enlarge the space between">
+              <img src="/assets/mood-03.jpg" alt="A figure on a steep stairway in a shaft of light">
+              <span>02</span> The space between
+            </button>
+            <button aria-label="Enlarge the gaze that holds">
+              <img src="/assets/mood-01.jpg" alt="An orange-lit figure dissolving into motion against black">
+              <span>03</span> The gaze that holds
+            </button>
+            <button aria-label="Enlarge detail and texture">
+              <img src="/assets/mood-05.jpg" alt="A silhouette beneath an arch of curving metal">
+              <span>04</span> Detail and texture
+            </button>
+            <button aria-label="Enlarge people and place">
+              <img src="/assets/mood-04.jpg" alt="The back of a man in sunglasses on a city street">
+              <span>05</span> People and place
+            </button>
           </div>
-        </div>
-        <dl class="specs" aria-label="Issue 01 at a glance">
-          <div>
-            <dt>Theme</dt>
-            <dd>The First Gaze</dd>
-          </div>
-          <div>
-            <dt>Entry</dt>
-            <dd>Free, worldwide, any career stage</dd>
-          </div>
-          <div>
-            <dt>Series</dt>
-            <dd>6 to 20 images, JPG, PNG or TIFF, sRGB</dd>
-          </div>
-          <div>
-            <dt>Size</dt>
-            <dd>2550 × 3300 px or more, 300 DPI</dd>
-          </div>
-          <div>
-            <dt>Story</dt>
-            <dd>Optional, 200 to 800 words</dd>
-          </div>
-          <div>
-            <dt>Reply</dt>
-            <dd>7 to 10 days, to everyone</dd>
-          </div>
-          <div>
-            <dt>Rights</dt>
-            <dd>You keep ownership</dd>
-          </div>
-          <div>
-            <dt>Print</dt>
-            <dd>Digital and print editions</dd>
-          </div>
-        </dl>
-        <div class="strip">
-          <figure>
-            <img src="/assets/mood-01.jpg" alt="The gaze that holds" onerror="this.remove()" />
-            <figcaption>The gaze that holds</figcaption>
-          </figure>
-          <figure>
-            <img src="/assets/mood-02.jpg" alt="Light and shadow" onerror="this.remove()" />
-            <figcaption>Light and shadow</figcaption>
-          </figure>
-          <figure>
-            <img src="/assets/mood-03.jpg" alt="The space between" onerror="this.remove()" />
-            <figcaption>The space between</figcaption>
-          </figure>
-          <figure>
-            <img src="/assets/mood-04.jpg" alt="People and place" onerror="this.remove()" />
-            <figcaption>People and place</figcaption>
-          </figure>
-          <figure>
-            <img src="/assets/mood-05.jpg" alt="Detail and texture" onerror="this.remove()" />
-            <figcaption>Detail and texture</figcaption>
-          </figure>
         </div>
       </section>
       <section id="p-issue" hidden>
-        <h2 class="mid">The <i>First Gaze</i></h2>
-        <p class="mid">Tap a page or use the arrows to turn it.</p>
-        <div class="book">
-          <button type="button" class="leaf" style="--i: 0" aria-label="Turn page 1">
-            <span
-              ><img src="/assets/issue-01-cover.jpg" alt="" onerror="this.remove()" /><b
-                >RÉVÈLE<small>Issue 01</small></b
-              ></span
-            ><span><em>Some photographs whisper.</em></span></button
-          ><button type="button" class="leaf" style="--i: 1" aria-label="Turn page 2">
-            <span><img src="/assets/mood-01.jpg" alt="" onerror="this.remove()" /><b>The gaze</b></span
-            ><span><em>The moment before the shutter.</em></span></button
-          ><button type="button" class="leaf" style="--i: 2" aria-label="Turn page 3">
-            <span><img src="/assets/mood-02.jpg" alt="" onerror="this.remove()" /><b>The light</b></span
-            ><span><em>The silence after.</em></span>
-          </button>
-          <div class="last"><em>Your series goes here.</em></div>
+        <div class="issue-layout">
+          <div class="issue-note">
+            <div class="kicker">Issue 01 <span>Preview</span></div>
+            <h2>The First <i>Gaze</i></h2>
+            <p>Between subject and lens, photographer and light, viewer and image. What drew you in before you pressed the shutter?</p>
+            <a href="/guidelines">Read submission guidelines</a>
+          </div>
+          <div class="reader">
+            <div class="book">
+              <button type="button" class="leaf" style="--i: 0" aria-label="Turn page 1">
+                <span
+                  ><img src="/assets/issue-01-cover.jpg" alt="" onerror="this.remove()" /><b
+                    >RÉVÈLE<small>Issue 01</small></b
+                  ></span
+                ><span><em>Some photographs whisper.</em></span></button
+              ><button type="button" class="leaf" style="--i: 1" aria-label="Turn page 2">
+                <span><img src="/assets/mood-01.jpg" alt="" onerror="this.remove()" /><b>The gaze</b></span
+                ><span><em>The moment before the shutter.</em></span></button
+              ><button type="button" class="leaf" style="--i: 2" aria-label="Turn page 3">
+                <span><img src="/assets/mood-02.jpg" alt="" onerror="this.remove()" /><b>The light</b></span
+                ><span><em>The silence after.</em></span>
+              </button>
+              <div class="last"><em>Your series goes here.</em></div>
+            </div>
+            <div class="folio-tools">
+              <button id="book-prev" aria-label="Previous page">Previous</button>
+              <output id="book-position">Cover</output>
+              <button id="book-next" aria-label="Next page">Next</button>
+            </div>
+          </div>
         </div>
-        <div class="folio-tools">
-          <button id="book-prev" aria-label="Previous page">←</button>
-          <output id="book-position">Cover</output>
-          <button id="book-next" aria-label="Next page">→</button>
-        </div>
-        <a class="issue-pass" href="/guidelines">
-          <img src="/assets/issue-01-cover.jpg" alt="" />
-          <span
-            ><small>Issue 01 · Photography</small><em>The First Gaze</em>
-            <strong>Read submission guidelines</strong></span
-          >
-        </a>
-        <p class="big">
-          No genre restrictions, no experience requirements. The first gaze between subject and lens, photographer and
-          light, viewer and image.
-        </p>
+        <div class="running-head"><span>01</span> Open call<a href="/opencall">The full brief</a></div>
         <dl>
           <div>
             <dt>Welcome</dt>
@@ -4854,11 +4609,15 @@
         </ol>
       </section>
       <section id="p-submit" hidden>
+        <div class="running-head"><span>01</span> Submissions<a href="/guidelines">Guidelines</a></div>
         <h2>Share your <i>world.</i></h2>
         <p id="sub-closed-banner" class="closed-banner show">Checking availability…</p>
         <div class="dev" id="sub-form-card" style="display: none">
           <div class="side">
-            <div class="iris" id="iris"><b id="pct">0%</b><span>developed</span></div>
+            <div class="form-plate">
+              <img src="/assets/mood-05.jpg" alt="A silhouette under a curved roof">
+              <div class="running-head" id="form-progress">Required details <b id="pct">0%</b></div>
+            </div>
           </div>
           <div class="form" id="sf">
             <a class="issue-pass" href="/guidelines">
@@ -4894,25 +4653,21 @@
         </div>
       </section>
       <section id="p-guidelines" hidden>
+        <div class="running-head"><span>01</span> Submission guidelines<a href="/faq">Questions</a></div>
         <h2>Before you <i>send.</i></h2>
-        <dl>
+        <div class="brief-columns">
+          <img src="/assets/mood-03.jpg" alt="A figure ascending a stairway">
           <div>
-            <dt>Images</dt>
-            <dd>
-              6 to 20 images, JPG, PNG or TIFF, sRGB, at least 2550 × 3300 px, 300 DPI, 300MB each, 1GB total. No
-              watermarks, uncropped.
-            </dd>
+            <dl>
+              <div><dt>Images</dt><dd>6 to 20 uncropped images, in JPG, PNG or TIFF. Use sRGB at 300 DPI and at least 2550 × 3300 px. No watermarks.</dd></div>
+              <div><dt>File size</dt><dd>Up to 300 MB per image and 1 GB for the full series.</dd></div>
+              <div><dt>Credits</dt><dd>Include everyone who made the work. Missing credits may delay or prevent publication.</dd></div>
+              <div><dt>Exclusivity</dt><dd>Send unpublished work and keep it off social media until we publish.</dd></div>
+              <div><dt>Story</dt><dd>Optional. If you include one, tell us what happened beyond the frame in 200 to 800 words.</dd></div>
+            </dl>
+            <a class="go" href="/submit">Start your submission</a>
           </div>
-          <div>
-            <dt>Credits</dt>
-            <dd>Everyone who made the work. Missing credits may delay or cancel publication.</dd>
-          </div>
-          <div>
-            <dt>Exclusivity</dt>
-            <dd>Unpublished and not on social media until we publish.</dd>
-          </div>
-        </dl>
-        <a class="go" href="/submit">Start your submission</a>
+        </div>
         <h3>Credit everyone</h3>
         <ol class="ledger">
           <li><b>Photographer</b>Name and @handle</li>
@@ -4920,16 +4675,7 @@
           <li><b>Style team</b>Stylist, hair, makeup, direction</li>
           <li><b>Wardrobe</b>Brands, labelled per image</li>
         </ol>
-        <dl>
-          <div>
-            <dt>Story</dt>
-            <dd>Optional, 200 to 800 words. Not a caption.</dd>
-          </div>
-          <div>
-            <dt>Not for us</dt>
-            <dd>Heavy presets, no context, ad-like work, perfection without intention.</dd>
-          </div>
-        </dl>
+        <p>We look for a clear point of view. Avoid heavy presets and advertising work.</p>
       </section>
       <section id="p-faq" hidden>
         <h2>Questions,<br /><i>answered.</i></h2>
@@ -4973,7 +4719,6 @@
       </section>
       <section id="p-status" hidden>
         <div class="mid">
-          <div class="orb" aria-hidden="true"></div>
           <h2>Already submitted?</h2>
           <form class="trk" id="tracker">
             <label>Your submission email<input required type="email" id="tracker-email" /></label
@@ -5418,7 +5163,7 @@
         <ol class="ledger">
           <li><b>Voice</b>Narrative work with a point of view.</li>
           <li><b>Series</b>6 to 20 images that hold together.</li>
-          <li><b>Files</b>JPG or TIFF, sRGB, 300 DPI.</li>
+          <li><b>Files</b>JPG, PNG or TIFF, sRGB, 300 DPI.</li>
           <li><b>Reward</b>Full credit, tearsheet, promotion.</li>
         </ol>
         <p class="big">There is no rigid brief. Capture not only what was seen, but the act of seeing.</p>
@@ -5800,7 +5545,8 @@
       <span class="fine">© 2026 Révèle Magazine, Doha, Qatar</span>
     </footer>
     <div id="toast" role="status"></div>
-    <div id="bar"></div>
+    <div id="bar" aria-hidden="true"></div>
+    <div id="thread" aria-hidden="true"></div>
     <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
       <div role="dialog" aria-modal="true" aria-label="Editorial review" class="modal-box" id="modal-box">
         <button class="modal-close" onclick="closeModal()" aria-label="Close">✕</button>
@@ -5813,10 +5559,10 @@
       id="fs-lightbox"
       onclick="if (event.target === this) closeLightbox();"
     >
-      <button aria-label="Close viewer" class="fs-lightbox-close" onclick="closeLightbox()">✕</button>
-      <button class="fs-lightbox-nav prev" onclick="lightboxStep(-1)">←</button>
+      <button aria-label="Close viewer" class="fs-lightbox-close" onclick="closeLightbox()">Close</button>
+      <button aria-label="Previous photograph" class="fs-lightbox-nav prev" onclick="lightboxStep(-1)">←</button>
       <img id="fs-lightbox-img" alt="" />
-      <button class="fs-lightbox-nav next" onclick="lightboxStep(1)">→</button>
+      <button aria-label="Next photograph" class="fs-lightbox-nav next" onclick="lightboxStep(1)">→</button>
       <output id="image-count"></output>
       <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
       <img id="compare-image" alt="Pinned photograph" hidden />
@@ -5913,40 +5659,62 @@
       addEventListener("hashchange", route);
       addEventListener("scroll", prog);
       function prog() {
-        const h = document.documentElement.scrollHeight - innerHeight,
-          r = /terms|privacy/.test(location.pathname);
-        document.getElementById("bar").style.transform = "scaleX(" + (r && h > 0 ? scrollY / h : 0) + ")";
+        const h = document.documentElement.scrollHeight - innerHeight;
+        document.getElementById("bar").style.transform = "scaleX(" + (h > 0 ? Math.max(0, scrollY / h) : 0) + ")";
+        document.querySelector("header").classList.toggle("scrolled", scrollY > 24);
       }
-      const v = document.querySelector(".veil"),
-        calm0 = matchMedia("(prefers-reduced-motion:reduce)").matches;
-      let tx, ty, cx, cy, raf;
-      function follow() {
-        const k = calm0 ? 1 : 0.16;
-        cx += (tx - cx) * k;
-        cy += (ty - cy) * k;
-        v.style.setProperty("--x", cx + "px");
-        v.style.setProperty("--y", cy + "px");
-        raf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.5 ? requestAnimationFrame(follow) : 0;
-      }
-      v.onpointermove = v.onpointerdown = (e) => {
-        const r = v.getBoundingClientRect();
-        const R = Math.min(170, innerWidth * 0.28),
-          cl = (n, m) => Math.max(R, Math.min(m - R, n));
-        tx = cl(e.clientX - r.left, r.width);
-        ty = cl(e.clientY - r.top, r.height);
-        if (cx === undefined) {
-          cx = r.width * 0.72;
-          cy = r.height * 0.45;
-        }
-        if (!raf) follow();
-      };
-      document.getElementById("theme-toggle").onclick = () => {
+      const theme = document.getElementById("theme-toggle");
+      theme.onclick = () => {
         const d = document.documentElement;
-        d.dataset.theme = d.dataset.theme == "light" ? "dark" : "light";
+        d.dataset.theme = d.dataset.theme === "light" ? "dark" : "light";
+        theme.textContent = d.dataset.theme === "light" ? "Dark mode" : "Light mode";
       };
 
       const $ = (q) => document.querySelector(q);
       const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+      const coverButtons = [...document.querySelectorAll(".frames button")];
+      const covers = [...document.querySelectorAll(".cover-art img")];
+      const pad = (n) => String(n).padStart(2, "0");
+      let plate = 0;
+      function showPlate(index) {
+        plate = (index + coverButtons.length) % coverButtons.length;
+        coverButtons.forEach((button, i) => {
+          button.setAttribute("aria-pressed", String(i === plate));
+          covers[i].classList.toggle("selected", i === plate);
+          covers[i].setAttribute("aria-hidden", String(i !== plate));
+        });
+        $("#plate").textContent = pad(plate + 1) + " / " + pad(coverButtons.length);
+      }
+      coverButtons.forEach((button, i) => {
+        button.onclick = () => showPlate(i);
+        button.onkeydown = (e) => {
+          if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+          e.preventDefault();
+          showPlate(i + (e.key === "ArrowLeft" ? -1 : 1));
+          coverButtons[plate].focus();
+        };
+      });
+      let touch;
+      $(".cover").addEventListener("touchstart", (e) => {
+        touch = e.touches.length === 1 ? e.touches[0] : null;
+      }, { passive: true });
+      $(".cover").addEventListener("touchend", (e) => {
+        if (!touch) return;
+        const dx = e.changedTouches[0].clientX - touch.clientX;
+        const dy = e.changedTouches[0].clientY - touch.clientY;
+        if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 2)) showPlate(plate + (dx < 0 ? 1 : -1));
+        touch = null;
+      });
+      $("#explore").onclick = () => {
+        $("#brief").focus({ preventScroll: true });
+        $("#brief").scrollIntoView({ behavior: calm ? "instant" : "smooth" });
+      };
+      document.querySelectorAll(".contact-print button").forEach((button, i) => {
+        button.onclick = () => {
+          _currentGallery = covers.map((photo) => photo.src);
+          openLightbox(i);
+        };
+      });
       const leaves = [...document.querySelectorAll(".leaf")];
       let page = 0;
       function turnPage(next) {
@@ -5968,25 +5736,11 @@
       $("#book-next").onclick = () => turnPage(page + 1);
       turnPage(0);
       $("#sf").addEventListener("input", () => {
-        const f = [...document.querySelectorAll("#sf input:not([type=file]):not([type=checkbox]),#sf textarea")],
+        const f = [...document.querySelectorAll("#sf :is(input,textarea)[required]")],
           p = Math.round((f.filter((x) => x.value).length / f.length) * 100);
-        $("#iris").style.setProperty("--p", p);
+        $("#form-progress").style.setProperty("--p", p);
         $("#pct").textContent = p + "%";
-        $("#iris").classList.toggle("done", p == 100);
       });
-      const lit = $(".lit");
-      lit.innerHTML = lit.textContent
-        .split(" ")
-        .map((w) => "<span>" + w + "</span>")
-        .join(" ");
-      function light() {
-        const w = [...lit.children],
-          n = calm ? 99 : Math.floor(scrollY / 18) + 4;
-        w.forEach((s, i) => s.classList.toggle("on", i < n));
-      }
-      addEventListener("scroll", light);
-      addEventListener("hashchange", light);
-      light();
       let tm;
       function say(m) {
         const t = $("#toast");
@@ -6016,26 +5770,6 @@
         c.onkeydown = (e) => {
           if (e.key == "Enter") c.click();
         };
-      });
-      $("#p-guidelines").onpointermove = (e) => {
-        const d = e.target.closest("dl div");
-        if (d) {
-          const r = d.getBoundingClientRect();
-          d.style.setProperty("--mx", e.clientX - r.left + "px");
-          d.style.setProperty("--my", e.clientY - r.top + "px");
-        }
-      };
-      const un = document.querySelector(".under");
-      addEventListener("scroll", () => (un.style.opacity = Math.max(0, 1 - scrollY / 140)), { passive: true });
-      const sp = document.querySelector(".strip"),
-        tr = document.createElement("div");
-      tr.className = "track";
-      tr.append(...sp.children);
-      sp.append(tr);
-      [...tr.children, ...tr.children, ...tr.children].forEach((f, i) => {
-        const c = tr.children[i % 5].cloneNode(true);
-        c.setAttribute("aria-hidden", "true");
-        tr.append(c);
       });
       document.addEventListener("pointermove", (e) => {
         const g = e.target.closest(".go,button,details,dl div,.acc>div,.empty,.featured-detail-credits-box,.admin-row");
@@ -6133,7 +5867,7 @@
       document.body.append(lp);
       lp.onclick = () => lp.close();
       document.addEventListener("click", (e) => {
-        const i = e.target.closest(".strip figure img,.wall figure img,.portrait figure img");
+        const i = e.target.closest(".wall figure img,.portrait figure img");
         if (!i) return;
         const c = new Image();
         c.src = i.src;
@@ -6147,12 +5881,6 @@
         e.append(...k);
         return e;
       };
-      {
-        const h1 = $(".over h1");
-        h1.innerHTML =
-          '<span class="w" style="--n:0">Some</span> <span class="w" style="--n:1">photographs</span> <i class="w" style="--n:3">whisper.</i>';
-      }
-      const calmer = matchMedia("(prefers-reduced-motion:reduce)").matches;
       const io = new IntersectionObserver((es) =>
         es.forEach((e) => {
           if (e.isIntersecting) {
@@ -6168,44 +5896,14 @@
           e.classList.add("rv");
           io.observe(e);
         });
-      document.addEventListener("pointermove", (e) => {
-        if (calmer || e.pointerType != "mouse") return;
-        const c = e.target.closest(".ledger>*");
-        document.querySelectorAll("[data-tilt]").forEach((o) => {
-          if (o !== c) {
-            o.style.transform = "";
-            delete o.dataset.tilt;
-          }
-        });
-        if (!c) return;
-        const r = c.getBoundingClientRect();
-        c.dataset.tilt = 1;
-        c.style.transform =
-          "perspective(600px) rotateY(" +
-          ((e.clientX - r.left) / r.width - 0.5) * 8 +
-          "deg) rotateX(" +
-          (0.5 - (e.clientY - r.top) / r.height) * 8 +
-          "deg)";
-      });
-      const FX = {
-        home: { opacity: 0 },
-        issue: { opacity: 0, transform: "perspective(1400px) rotateY(-9deg)" },
-        mood: { opacity: 0, scale: ".97" },
-        submit: { opacity: 0, translate: "0 36px" },
-        about: { opacity: 0, translate: "40px 0" },
-        featured: { clipPath: "inset(0 50%)" },
-      };
       function enter() {
-        const x = document.querySelector("section:not([hidden])");
-        if (calm || !x) return;
-        const k = x.id.slice(2);
-        x.animate(
-          [
-            FX[k] || { opacity: 0, translate: "-28px 0" },
-            { opacity: 1, translate: "0 0", scale: "1", transform: "none", clipPath: "inset(0 0%)" },
-          ],
-          { duration: 750, easing: "cubic-bezier(.22,1,.36,1)" },
-        );
+        if (calm) return;
+        const section = document.querySelector("section:not([hidden])");
+        if (!section || section.id === "p-admin") return;
+        section.animate([{ opacity: 0.3, translate: "0 10px" }, { opacity: 1, translate: "0 0" }],
+          { duration: 450, easing: "cubic-bezier(.22,1,.36,1)" });
+        $("#thread").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)", offset: .65 },
+          { transform: "scaleX(1)", opacity: 0 }], { duration: 720, easing: "ease-in-out" });
       }
 
       let SUBMISSION_DEADLINE;
@@ -6242,6 +5940,7 @@
           updateCountdown();
         } catch {
           if (location.pathname === "/mood") go("home");
+          $("#call-state").textContent = "Photography";
           $("#sub-closed-banner").innerHTML =
             'Cannot check the deadline. <button onclick="loadDeadline()">Try again</button>';
         }
@@ -6253,6 +5952,9 @@
           $("#sub-closed-banner").textContent === "Submissions closed."
         )
           return;
+        $("#call-state").textContent = closed ? "Closed" : "Open call";
+        $("#cover-action").textContent = closed ? "Check status" : "Submit work";
+        $("#cover-action").href = closed ? "/status" : "/submit";
         $("#sub-closed-banner").textContent = "Submissions closed.";
         $("#sub-closed-banner").classList.toggle("show", !!closed);
         $("#sub-form-card").style.display = closed ? "none" : "";
