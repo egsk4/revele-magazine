@@ -6,7 +6,7 @@ import { notifyEdit } from "../lib/discordQueue";
 import { Router } from "express";
 import { randomUUID } from "crypto";
 import { db } from "@workspace/db";
-import { featured } from "@workspace/db/schema";
+import { featured, settings } from "@workspace/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { requireAdmin } from "../middleware/requireAdmin";
 import { PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
@@ -30,7 +30,8 @@ router.get("/admin/featured", requireAdmin, async (_req, res) => {
         return { key, url };
       })),
     })));
-    res.json({ featured: withUrls });
+    const [selection] = await db.select({ picks: settings.homePicks }).from(settings).where(eq(settings.id, "main"));
+    res.json({ featured: withUrls, homePicks: selection?.picks ?? [] });
   } catch (err) {
     console.error("Error loading admin featured:", err);
     res.status(500).json({ error: "Failed to load featured entries" });

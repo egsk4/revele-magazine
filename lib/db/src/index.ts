@@ -38,6 +38,7 @@ export async function ensureSchema(): Promise<void> {
     attempts integer NOT NULL DEFAULT 0
   )`);
   await pool.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS hidden_pages text[] NOT NULL DEFAULT ARRAY['mood']`);
+  await pool.query(`ALTER TABLE settings ADD COLUMN IF NOT EXISTS home_picks jsonb NOT NULL DEFAULT '[]'::jsonb`);
   // Recover only previously attempted, unconfirmed signups, never the full mailing list.
   await pool.query(`INSERT INTO discord_jobs (id, record_id)
     SELECT 'newsletter:'||id::text,id::text FROM newsletter
