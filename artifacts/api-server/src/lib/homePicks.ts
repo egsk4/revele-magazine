@@ -36,6 +36,7 @@ export function publishedPicks(refs: PickRef[], stories: Story[]) {
     const story = stories.find((s) => s.id === storyId);
     if (
       story?.status !== "published" ||
+      !/\.(?:jpe?g|png|webp)$/i.test(key) ||
       !story.images?.includes(key) ||
       !story.photographer?.trim() ||
       !story.series?.trim()
@@ -45,4 +46,17 @@ export function publishedPicks(refs: PickRef[], stories: Story[]) {
       { storyId, key, photographer: story.photographer, series: story.series },
     ];
   });
+}
+
+// Remove only the affected story's invalid picks without reordering the others.
+export function pruneStoryPicks(
+  refs: PickRef[],
+  storyId: string,
+  story: Story | null,
+) {
+  const kept = publishedPicks(refs, story ? [story] : []);
+  return refs.filter(
+    (ref) =>
+      ref.storyId !== storyId || kept.some((pick) => pick.key === ref.key),
+  );
 }

@@ -4478,7 +4478,7 @@
           </div>
         </div>
         <div class="edition">
-          <div id="home-selection" hidden>
+          <div id="home-selection" tabindex="-1" hidden>
             <div class="running-head">Editor’s picks<a href="/featured">All features</a></div>
             <div id="home-photos"></div>
           </div>
@@ -5586,13 +5586,13 @@
       <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
-    <script src="/assets/home-picks.js"></script>
+    <script src="/assets/home-picks.js?v=2"></script>
     <script>
       "use strict";
 
       const API = "https://revele-magazine.onrender.com";
       let _featuredLoaded = false;
-      const _featuredCache = Object.create(null);
+      let featureView = 0;
       let adminToken = null;
       let adminFilter = "";
       let adminDebounceTimer = null;
@@ -5627,6 +5627,7 @@
         }
       });
       function go(k) {
+        featureView++;
         setMenu(false);
         if (hiddenPages.has(k)) {
           if (!visibilityReady && location.pathname === "/mood") return;
@@ -5727,8 +5728,9 @@
         touch = null;
       });
       $("#explore").onclick = () => {
-        $("#brief").focus({ preventScroll: true });
-        $("#brief").scrollIntoView({ behavior: calm ? "instant" : "smooth" });
+        const target = $("#home-selection").hidden ? $("#brief") : $("#home-selection");
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ behavior: calm ? "instant" : "smooth" });
       };
       document.querySelectorAll(".contact-print button").forEach((button, i) => {
         button.onclick = () => {
@@ -7402,7 +7404,6 @@
           if (res.ok) {
             const result = await res.json();
             say(result.notified === false ? "Saved. Discord delivery unconfirmed." : "Images saved.");
-            delete _featuredCache[efEditingId];
             document.getElementById("modal-overlay").classList.remove("open");
             _featuredLoaded = false;
             loadAdminFeatured();
@@ -7455,9 +7456,8 @@
             }),
           });
           if (res.ok) {
-            statusEl.textContent = "Entry saved.";
-            statusEl.style.color = "var(--gold)";
-            statusEl.style.display = "block";
+            const result = await res.json();
+            say(result.notified === false ? "Saved. Discord delivery unconfirmed." : "Entry saved.");
             g("new-featured-form").style.display = "none";
             nfImages = [];
             renderImageThumbs("nf-image-thumbs", nfImages, "removeNfImage", "moveNfImage");
@@ -7481,9 +7481,14 @@
         if (!container) return;
         const request = ++featuredRequest;
         const session = adminToken;
-        window.homePicks?.reset();
         try {
-          const res = await fetch(`${API}/api/admin/featured`, { headers: { Authorization: `Bearer ${adminToken}` } });
+          await window.homePicks?.beginRefresh();
+          if (session !== adminToken || request !== featuredRequest) return;
+          const res = await fetch(`${API}/api/admin/featured`, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(30000),
+            headers: { Authorization: `Bearer ${session}` },
+          });
           const data = await res.json();
           if (session !== adminToken || request !== featuredRequest) return;
           if (!res.ok) throw Error();
@@ -7537,7 +7542,7 @@
             "</div>";
         } catch (err) {
           if (session !== adminToken || request !== featuredRequest) return;
-          $("#pick-status").textContent = "Could not load photographs. Reopen Featured to try again.";
+          window.homePicks?.loadFailed();
           console.error("[loadAdminFeatured]", err);
         }
       }
@@ -7552,7 +7557,6 @@
           if (!response.ok) throw Error();
           const result = await response.json();
           if (result.notified === false) say("Saved. Discord delivery unconfirmed.");
-          delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();
         } catch (err) {
@@ -7570,7 +7574,6 @@
           if (!response.ok) throw Error();
           const result = await response.json();
           if (result.notified === false) say("Saved. Discord delivery unconfirmed.");
-          delete _featuredCache[id];
           _featuredLoaded = false;
           loadAdminFeatured();
         } catch (err) {
@@ -7719,20 +7722,21 @@
         contentEl.innerHTML =
           '<div style="padding:80px 40px;font-size:0.74rem;color:var(--text-3);text-align:center">Loading…</div>';
         go("featured-detail");
+        const view = featureView;
         setPath("/featured/" + encodeURIComponent(id));
         window.scrollTo(0, 0);
         try {
-          if (_featuredCache[id]) {
-            renderFeaturedDetail(_featuredCache[id]);
-            return;
-          }
-          const res = await fetch(`${API}/api/featured/${encodeURIComponent(id)}`);
+          const res = await fetch(`${API}/api/featured/${encodeURIComponent(id)}`, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(30000),
+          });
           if (!res.ok) throw Error();
           const data = await res.json();
+          if (view !== featureView) return;
           if (!data.item) throw Error();
-          _featuredCache[id] = data.item;
           renderFeaturedDetail(data.item);
         } catch (err) {
+          if (view !== featureView) return;
           console.error("viewFeatured failed:", err);
           contentEl.innerHTML =
             '<div style="color:var(--err);font-size:0.74rem;padding:20px">Could not load this feature.</div>';

@@ -2,7 +2,7 @@
 //
 // Rate limiters for public-facing endpoints.
 
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 // General public read/write endpoints: settings, count, featured-public, track, newsletter, submit
 // 200 requests per 15 minutes per IP — generous for real visitors and page polling,

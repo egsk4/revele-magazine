@@ -30,4 +30,8 @@ Render deployment is manual. Deploy the merged main branch to apply API updates.
 
 Under **Admin → Featured → Homepage photos**, choose up to five individual photographs from published, credited series. Select a series to browse its images, then use **Earlier**, **Later** and **Remove** to edit the order. **Save selection** updates the homepage. Saving an empty list hides the gallery. Use JPG, PNG or WebP for the web.
 
-The API stores the story ID and image key for each selection in `settings.home_picks`. The public gallery checks publication and current credits before signing image URLs. It skips deleted photographs and unpublished stories. The selection is independent of submission ratings. Deploy the API with the frontend update. The API adds the column on startup.
+Unsaved picks stay in memory while switching Admin tabs. Save before reloading the page or signing out. Removing an image, unpublishing or deleting its series, or removing its credit clears the affected picks. To feature the photos again, select them again after publishing.
+
+The API stores the story ID and image key for each selection in `settings.home_picks`. The public gallery checks publication and current credits before signing image URLs. The selection is independent of submission ratings.
+
+Deploy the API on Render when merging picker updates. The API adds the column on startup. Verify that `GET /api/home-picks` returns HTTP 200 with a `photos` array and that **Admin → Featured** shows the picker. An empty array is valid. A 404 on this route can mean Render is still running an older revision.
