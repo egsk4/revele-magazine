@@ -620,7 +620,7 @@ footer .brand i { color: var(--gold); font-weight: 400; }
 }
 #home-photos span { font-size: 13px; color: var(--mute); }
 #home-editor summary { font-size: 30px; }
-#pick-total { color: var(--gold); font: 15px Inter,sans-serif; margin-left: 12px; }
+#pick-total { color: var(--gold); font: 15px Inter,sans-serif; margin-left: 12px; white-space: nowrap; }
 #pick-order { padding: 0; margin: 16px 0; list-style: none; }
 #pick-order li { display: flex; gap: 10px; align-items: center; padding-block: 8px; border-bottom: 1px solid var(--line); }
 #pick-order img { width: 56px; height: 66px; object-fit: cover; border-radius: 3px; }
@@ -643,5 +643,6 @@ footer .brand i { color: var(--gold); font-weight: 400; }
   #pick-order li span { grid-column: span 2; }
   #p-admin #pick-order button { padding: 4px; font-size: 12px !important; }
   #p-admin #home-editor { padding: 12px; }
-  #home-editor summary { font-size: 22px; }
+  #home-editor summary { font-size: clamp(19px, 6vw, 22px); }
+  #pick-total { margin-left: 4px; font-size: 13px; }
 }

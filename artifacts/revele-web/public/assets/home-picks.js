@@ -6,7 +6,8 @@ window.homePicks = (() => {
     saved = [];
   let loading = 0,
     revision = 0,
-    saving = false;
+    saving = null,
+    unavailable = 0;
 
   async function load() {
     const version = ++loading;
@@ -47,7 +48,8 @@ window.homePicks = (() => {
     available = [];
     saved = [];
     chosen = [];
-    saving = false;
+    saving = null;
+    unavailable = 0;
     $("#pick-controls").hidden = true;
     $("#pick-controls").inert = false;
     for (const id of ["pick-options", "pick-order", "pick-total", "pick-story", "pick-status"]) {
@@ -55,16 +57,40 @@ window.homePicks = (() => {
     }
   }
 
+  async function beginRefresh() {
+    // A tab change during a save must not fetch an older selection.
+    if (saving) await saving;
+    if (!adminToken) return;
+    $("#pick-controls").inert = true;
+    $("#pick-status").textContent = "Loading photographs…";
+  }
+
+  function loadFailed() {
+    $("#pick-controls").hidden = true;
+    $("#pick-status").replaceChildren(
+      "Could not load the homepage selection. ",
+      el("button", { type: "button", textContent: "Try again", onclick: loadAdminFeatured }),
+    );
+  }
+
+  function hasChanges() {
+    return chosen.length !== saved.length || chosen.some((photo, i) => photo !== saved[i]);
+  }
+
   function edit(stories, refs) {
     if (!Array.isArray(refs)) {
-      $("#pick-status").textContent = "The photo picker needs the updated magazine API.";
+      loadFailed();
       return;
     }
     const select = $("#pick-story");
+    const previous = select.value;
+    const draft = hasChanges() ? chosen : null;
+    select.replaceChildren();
+    available = [];
     for (const story of stories) {
       if (story.status !== "published" || !story.photographer?.trim() || !story.series?.trim()) continue;
       // Browsers cannot reliably render TIFF originals.
-      const images = (story.imageUrls || []).filter((photo) => photo.url && !/\.tiff?$/i.test(photo.key));
+      const images = (story.imageUrls || []).filter((photo) => photo.url && /\.(?:jpe?g|png|webp)$/i.test(photo.key));
       if (!images.length) continue;
       select.append(new Option(story.series + " — " + story.photographer, story.id));
       images.forEach(({ key, url }, i) =>
@@ -76,29 +102,38 @@ window.homePicks = (() => {
         }),
       );
     }
-    saved = refs
-      .map((ref) => available.find((photo) => photo.storyId === ref.storyId && photo.key === ref.key))
-      .filter(Boolean);
-    chosen = [...saved];
-    if (!available.length) {
-      $("#pick-status").textContent = "Publish a credited series with JPG, PNG or WebP photographs to begin.";
-      return;
-    }
-    $("#pick-controls").hidden = false;
+    if (available.some((photo) => photo.storyId === previous)) select.value = previous;
+    // Refresh expiring URLs without discarding the order or unsaved removals.
+    const resolve = (ref) => available.find((photo) => photo.storyId === ref.storyId && photo.key === ref.key);
+    saved = refs.map(resolve).filter(Boolean);
+    unavailable = refs.length - saved.length;
+    chosen = draft ? draft.map(resolve).filter(Boolean) : [...saved];
+    $("#pick-controls").inert = false;
+    $("#pick-controls").hidden = !available.length && !unavailable;
+    select.disabled = !available.length;
     select.onchange = draw;
     $("#restore-picks").onclick = () => {
       chosen = [...saved];
       draw();
     };
-    $("#save-picks").onclick = save;
+    $("#save-picks").onclick = () => {
+      if (!saving && adminToken) saving = save();
+    };
     draw();
+    if (draft && draft.length > chosen.length && !unavailable)
+      $("#pick-status").textContent = "Some photographs are no longer available and have been removed from your draft.";
   }
 
   function draw() {
     $("#pick-status").textContent = "";
+    if (unavailable) {
+      $("#pick-status").textContent = "Some saved photos are no longer available. Save to remove them from the homepage selection.";
+    } else if (!available.length) {
+      $("#pick-status").textContent = "Publish a credited series with JPG, PNG or WebP photographs to begin.";
+    }
     $("#pick-total").textContent = chosen.length + " / " + limit;
-    const same = chosen.length === saved.length && chosen.every((p, i) => p === saved[i]);
-    $("#restore-picks").disabled = $("#save-picks").disabled = same;
+    $("#restore-picks").disabled = !hasChanges();
+    $("#save-picks").disabled = !hasChanges() && !unavailable;
     const rows = chosen.map((photo, index) => {
       function action(text, step) {
         const target = index + step;
@@ -157,11 +192,9 @@ window.homePicks = (() => {
   }
 
   async function save() {
-    if (!adminToken || saving) return;
     const version = revision;
     const status = $("#pick-status");
     const picks = chosen.map(({ storyId, key }) => ({ storyId, key }));
-    saving = true;
     $("#pick-controls").inert = true;
     status.textContent = "Saving selection…";
     try {
@@ -178,6 +211,8 @@ window.homePicks = (() => {
         return;
       }
       saved = [...chosen];
+      unavailable = 0;
+      $("#pick-controls").hidden = !available.length;
       draw();
       status.textContent =
         data.notified === false ? "Saved. Discord delivery unconfirmed." : "Homepage selection saved.";
@@ -187,10 +222,10 @@ window.homePicks = (() => {
         status.textContent = "Could not confirm the save. Check your connection and retry.";
     } finally {
       if (version === revision) {
-        saving = false;
+        saving = null;
         $("#pick-controls").inert = false;
       }
     }
   }
-  return { load, edit, reset };
+  return { load, edit, reset, beginRefresh, loadFailed };
 })();

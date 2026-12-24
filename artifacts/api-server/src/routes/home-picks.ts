@@ -13,9 +13,12 @@ import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 
 // Resolve on every read. A deleted image or unpublished story must leave the public selection.
-async function resolvePicks(refs: PickRef[]) {
+async function resolvePicks(
+  refs: PickRef[],
+  tx?: Parameters<Parameters<typeof db.transaction>[0]>[0],
+) {
   if (!refs.length) return [];
-  const rows = await db
+  const query = (tx ?? db)
     .select({
       id: featured.id,
       status: featured.status,
@@ -33,7 +36,8 @@ async function resolvePicks(refs: PickRef[]) {
         ),
       ),
     );
-  return publishedPicks(refs, rows);
+  // During a save, prevent unpublishing or image changes between validation and write.
+  return publishedPicks(refs, await (tx ? query.for("share") : query));
 }
 
 router.get("/home-picks", publicLimiter, async (_req, res) => {
@@ -66,19 +70,21 @@ router.put("/admin/home-picks", requireAdmin, async (req, res) => {
       .status(400)
       .json({ error: "Select up to five different photographs." });
   try {
-    const available = await resolvePicks(picks);
-    if (available.length !== picks.length) {
-      return res
-        .status(409)
-        .json({
-          error:
-            "A selection is no longer in a published, credited story. Refresh Featured and try again.",
-        });
+    const saved = await db.transaction(async (tx) => {
+      const available = await resolvePicks(picks, tx);
+      if (available.length !== picks.length) return false;
+      await tx
+        .insert(settings)
+        .values({ id: "main", homePicks: picks })
+        .onConflictDoUpdate({ target: settings.id, set: { homePicks: picks } });
+      return true;
+    });
+    if (!saved) {
+      return res.status(409).json({
+        error:
+          "A selection is no longer in a published, credited story. Refresh Featured and try again.",
+      });
     }
-    await db
-      .insert(settings)
-      .values({ id: "main", homePicks: picks })
-      .onConflictDoUpdate({ target: settings.id, set: { homePicks: picks } });
     const notified = await notifyEdit("Homepage selection updated", "main");
     res.json({ success: true, notified });
   } catch {

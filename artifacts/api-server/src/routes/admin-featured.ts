@@ -13,11 +13,27 @@ import { PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, R2_BUCKET } from "../lib/r2";
 import { EXT_FOR_TYPE, FEATURED_KEY } from "../lib/uploadKeys";
+import { pruneStoryPicks } from "../lib/homePicks";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FEATURED_IMAGE_SIZE = 50 * 1024 * 1024; // 50MB
 
 const router = Router();
+
+// Lock the story first, then the selection, in the same order as the picker.
+async function pruneSelection(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  id: string,
+  story: typeof featured.$inferSelect | null,
+) {
+  const [row] = await tx.select({ picks: settings.homePicks })
+    .from(settings).where(eq(settings.id, "main")).for("update");
+  if (!row?.picks.length) return;
+  const homePicks = pruneStoryPicks(row.picks, id, story);
+  if (homePicks.length !== row.picks.length) {
+    await tx.update(settings).set({ homePicks }).where(eq(settings.id, "main"));
+  }
+}
 
 router.get("/admin/featured", requireAdmin, async (_req, res) => {
   try {
@@ -31,7 +47,7 @@ router.get("/admin/featured", requireAdmin, async (_req, res) => {
       })),
     })));
     const [selection] = await db.select({ picks: settings.homePicks }).from(settings).where(eq(settings.id, "main"));
-    res.json({ featured: withUrls, homePicks: selection?.picks ?? [] });
+    res.set("Cache-Control", "no-store").json({ featured: withUrls, homePicks: selection?.picks ?? [] });
   } catch (err) {
     console.error("Error loading admin featured:", err);
     res.status(500).json({ error: "Failed to load featured entries" });
@@ -59,8 +75,8 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       sortOrder: 0,
     });
 
-    await notifyEdit("Featured story created",id);
-    res.json({ success: true });
+    const notified = await notifyEdit("Featured story created", id);
+    res.json({ success: true, notified });
   } catch (err) {
     console.error("Error creating featured entry:", err);
     res.status(500).json({ error: "Failed to save entry" });
@@ -92,9 +108,15 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
       updates.images = images;
     }
 
-    const [row] = await db.update(featured).set(updates).where(eq(featured.id, String(req.params.id))).returning({id:featured.id});
-    if (!row) return res.status(404).json({error:"Featured story not found"});
-    const notified = await notifyEdit("Featured story edited", String(req.params.id));
+    const id = String(req.params.id);
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx.update(featured).set(updates).where(eq(featured.id, id)).returning();
+      if (!row) return false;
+      await pruneSelection(tx, id, row);
+      return true;
+    });
+    if (!updated) return res.status(404).json({ error: "Featured story not found" });
+    const notified = await notifyEdit("Featured story edited", id);
     res.json({ success: true, notified });
   } catch (err) {
     console.error("Error updating featured entry:", err);
@@ -104,8 +126,16 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
 
 router.delete("/admin/featured/:id", requireAdmin, async (req, res) => {
   try {
-    await db.delete(featured).where(eq(featured.id, String(req.params.id)));
-    res.json({ success: true });
+    const id = String(req.params.id);
+    const deleted = await db.transaction(async (tx) => {
+      const [row] = await tx.delete(featured).where(eq(featured.id, id)).returning({ id: featured.id });
+      if (!row) return false;
+      await pruneSelection(tx, id, null);
+      return true;
+    });
+    if (!deleted) return res.status(404).json({ error: "Featured story not found" });
+    const notified = await notifyEdit("Featured story deleted", id);
+    res.json({ success: true, notified });
   } catch (err) {
     console.error("Error deleting featured entry:", err);
     res.status(500).json({ error: "Failed to delete entry" });
