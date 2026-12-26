@@ -63,6 +63,8 @@ export const featured = pgTable("featured", {
 });
 
 export const settings = pgTable("settings", {
+  site: jsonb("site").$type<Record<string, unknown>>().notNull().default({}),
+  revision: integer("revision").notNull().default(0),
   homePicks: jsonb("home_picks").$type<{ storyId: string; key: string }[]>().notNull().default([]),
   hiddenPages: text("hidden_pages").array().notNull().default(["mood"]),
   id: text("id").primaryKey(),

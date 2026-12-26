@@ -6,6 +6,7 @@
 // Generates a presigned R2 upload URL. The browser uploads the file
 // directly to R2 using this URL; the file never touches our server.
 
+import {callOpen,closedMessage} from "../lib/call";
 import { Router } from "express";
 import { uploadLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
@@ -21,6 +22,7 @@ const MAX_FILE_SIZE = 300 * 1024 * 1024; // 300MB per file
 
 router.post("/upload-url", uploadLimiter, async (req, res) => {
   try {
+    if (!(await callOpen())) return res.status(403).json(closedMessage);
     const { filename, contentType, fileSize } = req.body ?? {};
 
     if (!filename || typeof filename !== "string") {

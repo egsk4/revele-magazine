@@ -62,6 +62,8 @@ app.use((_req, res, next) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   next();
 });
+// A full publication may contain several pages of multilingual copy.
+app.use("/api/admin/settings",express.json({limit:"384kb"}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -69,6 +71,10 @@ app.use("/api", router);
 
 // A rejected CORS origin (or any thrown error) gets a plain JSON reply, not an HTML stack page.
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if ("type" in err && err.type === "entity.too.large") {
+    res.status(413).json({error:"Upload too large. Choose a smaller file or shorten the text."});
+    return;
+  }
   res.status(err.message.startsWith("CORS:") ? 403 : 500).json({ error: err.message.startsWith("CORS:") ? "Origin not allowed" : "Server error" });
 });
 

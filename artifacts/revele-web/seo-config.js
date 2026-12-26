@@ -17,7 +17,7 @@ export const ORG = {
 
 // Public, indexable pages. Private routes (e.g. /admin) are deliberately absent.
 export const PAGES = {
-  "/": { title: "Révèle — Visual Arts Magazine", description: "Révèle is a visual arts magazine dedicated to the story behind the image. Open submissions for Issue 01: The First Gaze." },
+  "/": { title: "Révèle — Visual Arts Magazine", description: "Révèle is a visual arts magazine dedicated to the story behind the image." },
   "/about": { title: "About Révèle — The Story Behind the Image", description: "Révèle is dedicated to the story that lives behind the photograph — the moment before the shutter, the world the photographer carried into the frame, the silence after." },
   "/issues": { title: "Issues — Révèle Visual Arts Magazine", description: "Browse the issues of Révèle, a visual arts magazine built around the stories behind the image." },
   "/mood": { title: "Mood — The Aesthetic of Révèle", description: "A visual mood board of the tone and texture Révèle is drawn to: the quiet, the overlooked, the tender." },
@@ -34,12 +34,24 @@ export const PAGES = {
 };
 export const PRIVATE_PATHS = ["/admin"];
 
-export const OPTIONAL_PAGES = ["mood", "about", "press"];
-export async function hiddenPages() {
+export const pageId = path => path === "/" ? "home" : path === "/issues" ? "issue" : path.startsWith("/featured/") ? "featured" : path.slice(1);
+export const OPTIONAL_PAGES = Object.keys(PAGES).map(pageId);
+
+export async function readPublication() {
   try {
-    const response = await fetch(API_BASE + "/api/settings", {signal:AbortSignal.timeout(3000)});
-    const pages = response.ok && (await response.json()).hiddenPages;
-    if (Array.isArray(pages)) return OPTIONAL_PAGES.filter(p => pages.includes(p));
-  } catch { /* Use the same defaults as the client on a cold start. */ }
-  return ["mood"];
+    const r = await fetch(API_BASE + "/api/settings", {cache:"no-store",signal:AbortSignal.timeout(2800)});
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data.hiddenPages)) {
+        return {...data,hiddenPages:OPTIONAL_PAGES.filter(id => data.hiddenPages.includes(id))};
+      }
+    }
+  } catch { /* The browser can retry after a cold start. */ }
+  return null;
+}
+export async function hiddenPages() {
+  return (await readPublication())?.hiddenPages ?? ["mood"];
+}
+export function callClosed(config){
+  return !config || config.hiddenPages.includes("submit") || !!(config.deadline && Date.parse(config.deadline)<=Date.now());
 }

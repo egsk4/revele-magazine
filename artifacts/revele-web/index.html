@@ -4,16 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Révèle — Visual Arts Magazine</title>
-<meta name="description" content="Révèle is a visual arts magazine dedicated to the story behind the image. Open submissions for Issue 01: The First Gaze.">
+<meta name="description" content="Révèle is a visual arts magazine dedicated to the story behind the image.">
 <meta property="og:title" content="Révèle — Visual Arts Magazine">
-<meta property="og:description" content="Some photographs whisper. We listen. Open submissions for Issue 01.">
+<meta property="og:description" content="Some photographs whisper. We listen.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://www.revelemagazine.com/assets/issue-01-cover.jpg">
 <meta property="og:url" content="https://www.revelemagazine.com/">
 <meta property="og:site_name" content="Révèle">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Révèle — Visual Arts Magazine">
-<meta name="twitter:description" content="Some photographs whisper. We listen. Open submissions for Issue 01.">
+<meta name="twitter:description" content="Some photographs whisper. We listen.">
 <meta name="twitter:image" content="https://www.revelemagazine.com/assets/issue-01-cover.jpg">
 <link rel="icon" type="image/svg+xml" href="/assets/masthead.svg">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin-wght-normal.woff2">
@@ -3336,8 +3336,7 @@
           .admin-row,
           .analytics-card,
           #admin-featured-section,
-          .admin-controls,
-          #admin-panel > div:first-child
+          .admin-controls
         ),
       #delivery {
         background:
@@ -4419,8 +4418,10 @@
       }
     </style>
     <link rel="stylesheet" href="/assets/editorial.css">
+    <link rel="stylesheet" href="/assets/desk.css">
   </head>
   <body>
+    <div id="site-notice" hidden></div>
     <header>
       <a class="logo" href="/" aria-label="Révèle home">RÉVÈLE</a>
       <button id="menu-toggle" aria-controls="navigation" aria-expanded="false">Menu</button>
@@ -4437,6 +4438,7 @@
       <button id="theme-toggle">Light mode</button>
     </header>
     <main>
+      <section id="p-offline" hidden><h2>Back <i>soon.</i></h2><p>We’re working on the next edition of Révèle.</p></section>
       <section id="p-home" hidden>
         <div class="cover" role="region" aria-label="Issue 01 cover" aria-roledescription="carousel">
           <div class="cover-art">
@@ -4447,11 +4449,12 @@
             <img src="/assets/mood-04.jpg" alt="The back of a man in sunglasses on a city street" aria-hidden="true">
           </div>
           <div class="cover-copy">
-            <div class="kicker">Issue 01 <span id="call-state">Photography</span></div>
+            <div class="kicker">Issue 01 <span id="call-state"><em class="during-call">Open call</em><em class="after-call">Closed</em></span></div>
             <h1>The First<br><i>Gaze</i></h1>
-            <p>A worldwide call for photographs and the stories behind them.</p>
+            <p class="during-call">A worldwide call for photographs and the stories behind them.</p>
+            <p class="after-call">Thank you to everyone who shared a series with us. Submissions are closed.</p>
             <div class="cover-actions">
-              <a class="go" id="cover-action" href="/submit">Submit work</a>
+              <a class="go" id="cover-action" href="/submit"><span class="during-call">Submit work</span><span class="after-call">Check status</span></a>
               <a href="/issues">Explore the issue</a>
             </div>
           </div>
@@ -4486,8 +4489,9 @@
           <div class="call-layout">
             <div>
               <h2>Some photographs <i>whisper.</i></h2>
-              <p>We listen. For our first issue, show us the moment a gaze meets the lens. Send a series of 6 to 20 photographs, with a story if you’d like.</p>
-              <a href="/opencall">Read the full brief</a>
+              <p class="after-call">Our first issue explores what passes between the photographer, the subject and the viewer.</p>
+              <p class="during-call">We listen. For our first issue, show us the moment a gaze meets the lens. Send a series of 6 to 20 photographs, with a story if you’d like.</p>
+              <a class="during-call" href="/opencall">Read the full brief</a>
             </div>
             <div class="call-panel" role="group" aria-label="Issue 01 open call">
               <div class="submission-total">
@@ -4564,7 +4568,8 @@
             <div class="kicker">Issue 01 <span>Preview</span></div>
             <h2>The First <i>Gaze</i></h2>
             <p>Between subject and lens, photographer and light, viewer and image. What drew you in before you pressed the shutter?</p>
-            <a href="/guidelines">Read submission guidelines</a>
+            <a href="/guidelines" class="during-call">Read submission guidelines</a>
+            <a href="/featured" class="after-call">Explore the features</a>
           </div>
           <div class="reader">
             <div class="book">
@@ -4581,7 +4586,7 @@
                 <span><img src="/assets/mood-02.jpg" alt="" onerror="this.remove()" /><b>The light</b></span
                 ><span><em>The silence after.</em></span>
               </button>
-              <div class="last"><em>Your series goes here.</em></div>
+              <div class="last"><em>The First Gaze.</em></div>
             </div>
             <div class="folio-tools">
               <button id="book-prev" aria-label="Previous page">Previous</button>
@@ -4590,7 +4595,7 @@
             </div>
           </div>
         </div>
-        <div class="running-head"><span>01</span> Open call<a href="/opencall">The full brief</a></div>
+        <div class="running-head"><span>01</span> About this issue<a class="during-call" href="/opencall">The full brief</a></div>
         <dl>
           <div>
             <dt>Welcome</dt>
@@ -4606,7 +4611,7 @@
           </div>
         </dl>
         <ol class="ledger">
-          <li><b>You send</b>Final files, credits and your story if you have one.</li>
+          <li class="during-call"><b>You send</b>Final files, credits and your story if you have one.</li>
           <li><b>We read</b>Every submission is read by the editor.</li>
           <li><b>We reply</b>Within 7 to 10 days, yes or no.</li>
           <li><b>We publish</b>Full credit and a digital tearsheet.</li>
@@ -4614,7 +4619,10 @@
       </section>
       <section id="p-submit" hidden>
         <div class="running-head"><span>01</span> Submissions<a href="/guidelines">Guidelines</a></div>
-        <h2>Share your <i>world.</i></h2>
+        <h2 class="during-call">Share your <i>world.</i></h2>
+        <h2 class="after-call">Submissions <i>closed.</i></h2>
+        <p class="after-call">Thank you for sharing your work with Révèle.</p>
+        <a href="/status" class="go after-call">Check status</a>
         <p id="sub-closed-banner" class="closed-banner show">Checking availability…</p>
         <div class="dev" id="sub-form-card" style="display: none">
           <div class="side">
@@ -4646,8 +4654,8 @@
               <ul id="sheet"></ul>
             </div>
             <label class="ck"
-              ><input type="checkbox" id="agree" /> I agree to the <a href="/terms">Terms</a> and
-              <a href="/privacy">Privacy Policy</a></label
+              ><input type="checkbox" id="agree" /> I agree to the <button type="button" data-legal="terms">Terms</button> and
+              <button type="button" data-legal="privacy">Privacy Policy</button></label
             ><button type="button" class="go" id="f-btn" onclick="submitForm()">
               <span id="f-spin" class="f-spin"></span><span id="f-btn-txt">Send submission</span>
             </button>
@@ -4658,7 +4666,9 @@
       </section>
       <section id="p-guidelines" hidden>
         <div class="running-head"><span>01</span> Submission guidelines<a href="/faq">Questions</a></div>
-        <h2>Before you <i>send.</i></h2>
+        <h2 class="during-call">Before you <i>send.</i></h2>
+        <h2 class="after-call">Submission <i>guidelines.</i></h2>
+        <p class="after-call">Submissions are closed. These guidelines are here for reference.</p>
         <div class="brief-columns">
           <img src="/assets/mood-03.jpg" alt="A figure ascending a stairway">
           <div>
@@ -4843,7 +4853,7 @@
       </section>
       <section id="p-terms" hidden>
         <h2>Terms of <i>Service</i></h2>
-        <p class="upd">Last updated 21 December 2026.</p>
+        <p class="upd">Last updated 26 December 2026.</p>
         <dl>
           <div>
             <dt>Who</dt>
@@ -4979,7 +4989,7 @@
       </section>
       <section id="p-privacy" hidden>
         <h2>Privacy <i>Policy</i></h2>
-        <p class="upd">Last updated 21 December 2026.</p>
+        <p class="upd">Last updated 26 December 2026.</p>
         <dl>
           <div>
             <dt>We collect</dt>
@@ -4991,7 +5001,7 @@
           </div>
           <div>
             <dt>Trackers</dt>
-            <dd>No advertising cookies or trackers.</dd>
+            <dd>Optional first-party analytics. No advertising trackers.</dd>
           </div>
           <div>
             <dt>Your rights</dt>
@@ -5040,8 +5050,8 @@
           <h3>5. Who we share it with</h3>
           <p>
             We do not sell your data and we do not share it for advertising. We use service providers to host, deliver
-            and secure the site, store our data, support our team’s work and serve fonts. They are Cloudflare, Neon,
-            Render, Vercel, Discord and Google Fonts. They may process data only to provide their service to us. If your
+            and secure the site, store our data, support our team’s work and deliver photographs. They are Cloudflare, Neon,
+            Render, Vercel and Discord. They may process data only to provide their service to us. If your
             work is selected, your name, credits, handle and work are published in the issue and in our promotion of it.
             We may also disclose data where the law requires it or to protect our rights.
           </p>
@@ -5052,9 +5062,12 @@
           </p>
           <h3>7. Cookies and similar tools</h3>
           <p>
-            We use no advertising cookies or trackers. The site may keep small settings in your browser, which you can
-            clear at any time in your browser settings. Our fonts load from Google Fonts, which means your browser
-            contacts Google’s servers and your IP address is visible to Google when a page loads.
+            We store your cookie choice in your browser for six months. If you allow analytics, a temporary flag in
+            this tab helps us count visits. We count views, photo opens, contact clicks, status checks, form starts and
+            completed submissions by day, page and device category. We report totals for up to 90 days and do not
+            include your email, photographs, IP address or a personal identifier in those totals. We do not use
+            advertising cookies. Choose Cookie settings to change your mind. Withdrawing permission
+            stops future counts. Fonts are served by the magazine.
           </p>
           <h3>8. How long we keep it</h3>
           <p>
@@ -5138,7 +5151,8 @@
         </div>
       </section>
       <section id="p-opencall" hidden>
-        <h2>A call for <i>photographers.</i></h2>
+        <h2 class="during-call">A call for <i>photographers.</i></h2>
+        <h2 class="after-call">This call has <i>closed.</i></h2>
         <p class="big">The story behind the image is the image.</p>
         <dl>
           <div>
@@ -5174,13 +5188,15 @@
       </section>
       <section id="p-admin" hidden>
         <div class="admin-wrap">
-          <h1 class="desk-title">Editorial <i>desk.</i></h1>
+          <div class="desk-top"><a class="desk-logo" href="/">RÉVÈLE</a><span>Editorial desk</span>
+            <button id="desk-exit" hidden type="button" onclick="adminLogout()">Sign out</button></div>
           <div class="admin-gate-wrap" id="admin-gate-wrap">
             <div class="admin-gate">
-              <h2>Enter password</h2>
+              <div class="gate-photo"></div>
+              <h2>Editor sign in</h2><label for="admin-pw">Password</label>
               <input
                 type="password"
-                id="admin-pw"
+                id="admin-pw" autocomplete="current-password" autocapitalize="none"
                 placeholder="Password"
                 onkeydown="if (event.key === 'Enter') adminLogin();"
               />
@@ -5193,57 +5209,20 @@
           </div>
 
           <div id="admin-panel" style="display: none">
-            <div class="desk-tabs" aria-label="Editorial tools">
-              <button data-desk="inbox" aria-pressed="true">Inbox</button>
-              <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
+            <div class="desk-tabs" role="navigation" aria-label="Editorial tools">
+              <button data-desk="overview" aria-pressed="true">Today</button>
+              <button data-desk="inbox">Inbox</button>
+              <button data-desk="site">Website</button>
               <button data-desk="featured" id="editor-toggle">Featured</button>
               <button data-desk="analytics" id="analytics-toggle">Analytics</button>
               <button data-desk="settings">Settings</button>
-              <button onclick="adminLogout()">Log out</button>
+              <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
+              <button data-desk="more">More</button>
             </div>
-            <div data-pane="settings" hidden>
-              <h2 class="desk-heading">Open call</h2>
-              <div class="admin-controls" style="justify-content: space-between">
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-                  <label
-                    style="font-size: 0.62rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em"
-                    >Submission deadline</label
-                  >
-                  <input
-                    type="datetime-local"
-                    id="deadline-input"
-                    style="
-                      background: var(--bg-3);
-                      border: 1px solid var(--border);
-                      border-radius: var(--radius-sm);
-                      color: var(--text);
-                      font-size: 0.74rem;
-                      padding: 7px 10px;
-                      font-family: inherit;
-                    "
-                  />
-                  <button class="btn btn-gold" style="font-size: 0.6rem" onclick="saveDeadline()">Save deadline</button>
-                  <span id="deadline-save-status" style="font-size: 0.6rem; color: var(--gold); display: none"
-                    >Saved!</span
-                  >
-                </div>
-              </div>
-
-              <h2 class="desk-heading">Public pages</h2>
-              <div class="desk-card">
-                <p>
-                  Choose which pages readers can visit. Hiding a page keeps its content and removes it from navigation
-                  and the sitemap.
-                </p>
-                <div id="visibility-options">
-                  <label><input type="checkbox" id="visible-mood" />Mood</label>
-                  <label><input type="checkbox" id="visible-about" checked />About</label>
-                  <label><input type="checkbox" id="visible-press" checked />Press</label>
-                </div>
-                <button class="btn btn-gold" id="save-pages" onclick="savePages()" disabled>Save visibility</button>
-                <output id="pages-result"></output>
-              </div>
-            </div>
+            <div data-pane="overview" id="overview" hidden></div>
+            <div data-pane="site" id="website" hidden></div>
+            <div data-pane="more" id="desk-more" hidden></div>
+            <div data-pane="settings" id="site-settings" hidden></div>
             <div data-pane="inbox">
               <div class="desk-line">
                 <h2 class="desk-heading">Submissions <i id="admin-count">0</i></h2>
@@ -5391,6 +5370,8 @@
               </div>
             </div>
             <div class="analytics-card" id="admin-analytics" data-pane="analytics" hidden>
+              <div id="audience"></div>
+              <h2 class="desk-heading">Submissions</h2>
               <div class="volume-metrics">
                 <span>Last 7 days<strong id="week-total">—</strong></span>
                 <span>Previous 7 days<strong id="previous-total">—</strong></span>
@@ -5550,11 +5531,11 @@
     </main>
     <footer>
       <div class="brand"><i>Some photographs whisper. We listen.</i></div>
-      <div><b>Submit</b><a href="/guidelines">Guidelines</a><a href="/faq">Questions</a></div>
+      <div><b>Information</b><a href="/guidelines">Guidelines</a><a href="/faq">Questions</a></div>
       <div>
-        <b>Magazine</b><a href="/opencall">Open call</a><a href="/contact">Contact</a><a href="/press">Press</a>
+        <b>Magazine</b><a class="during-call" href="/opencall">Open call</a><a href="/contact">Contact</a><a href="/press">Press</a>
       </div>
-      <div><b>Legal</b><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
+      <div><b>Legal</b><a href="/terms">Terms</a><a href="/privacy">Privacy</a><button id="preferences" type="button">Cookie settings</button></div>
       <div class="wr">
         <b>Write to us</b><a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a
         ><a href="mailto:management@revelemagazine.com">management@revelemagazine.com</a
@@ -5563,6 +5544,13 @@
       </div>
       <span class="fine">© 2026 Révèle Magazine, Doha, Qatar</span>
     </footer>
+    <aside id="consent" hidden aria-labelledby="cookie-heading" aria-label="Cookie settings">
+      <h3 id="cookie-heading">Cookie preferences</h3>
+      <p>May we count visits, page views and interactions? We use anonymous totals to improve Révèle. No ads. Change your choice anytime in Cookie settings. <button data-legal="privacy">Privacy policy</button></p>
+      <div><button id="decline">Decline</button><button id="accept">Allow analytics</button></div>
+    </aside>
+    <dialog id="legal-dialog"><button type="button" onclick="this.closest('dialog').close()">Close</button><div></div></dialog>
+    <button id="return-draft" hidden>Back to editor</button>
     <div id="toast" role="status"></div>
     <div id="bar" aria-hidden="true"></div>
     <div id="thread" aria-hidden="true"></div>
@@ -5586,7 +5574,10 @@
       <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
-    <script src="/assets/home-picks.js?v=2"></script>
+    <script src="/assets/home-picks.js?v=3"></script>
+    <script src="/assets/publication.js"></script>
+    <script src="/assets/desk.js"></script>
+    <script src="/assets/site-editor.js"></script>
     <script>
       "use strict";
 
@@ -5604,7 +5595,7 @@
 
       let initialRouteDone = false;
       function pathFor(k) {
-        return k === "home" ? "/" : k === "issue" ? "/issues" : "/" + k;
+        return ["home","offline"].includes(k) ? "/" : k === "issue" ? "/issues" : "/" + k;
       }
       function setPath(path) {
         if (location.pathname !== path) history.pushState(null, "", path);
@@ -5629,11 +5620,12 @@
       function go(k) {
         featureView++;
         setMenu(false);
-        if (hiddenPages.has(k)) {
-          if (!visibilityReady && location.pathname === "/mood") return;
-          k = "home";
-          history.replaceState(null, "", "/");
+        if (!document.getElementById("p-" + k)) k = "home";
+        if (k !== "admin" && (hiddenPages.has(k === "featured-detail" ? "featured" : k) || k==="offline")) {
+          k = publication.fallback();
+          history.replaceState(null, "", pathFor(k));
         }
+        if (k === "admin" && publication.previewing) publication.endPreview();
         closeLightbox();
         closeModal();
         if (!document.getElementById("p-" + k)) k = "home";
@@ -5646,12 +5638,13 @@
               ? a.setAttribute("aria-current", "page")
               : a.removeAttribute("aria-current"),
           );
-        if (k === "home") window.homePicks?.load();
+        if (k === "home" && !hiddenPages.has("featured")) window.homePicks?.load();
         if (k === "featured") loadFeatured();
         const title =
           { home: "Visual Arts Magazine", opencall: "Open Call", "featured-detail": "Featured", faq: "FAQ" }[k] ||
           k[0].toUpperCase() + k.slice(1);
         if (initialRouteDone) document.title = title + " — Révèle";
+        publication.visit(k);
         initialRouteDone = true;
         scrollTo(0, 0);
         prog();
@@ -5728,13 +5721,14 @@
         touch = null;
       });
       $("#explore").onclick = () => {
-        const target = $("#home-selection").hidden ? $("#brief") : $("#home-selection");
+        const target = [$("#home-selection"),$("#brief"),$(".specs"),$(".contact-print"),$("footer")].find(n=>n?.getClientRects().length);
+        if (!target) return;
         target.focus({ preventScroll: true });
         target.scrollIntoView({ behavior: calm ? "instant" : "smooth" });
       };
       document.querySelectorAll(".contact-print button").forEach((button, i) => {
         button.onclick = () => {
-          _currentGallery = covers.map((photo) => photo.src);
+          _currentGallery = [...document.querySelectorAll(".contact-print img")].map((photo) => photo.src);
           openLightbox(i);
         };
       });
@@ -5949,39 +5943,9 @@
           $("#sub-counter").textContent = "—";
         }
       }
-      async function loadDeadline() {
-        try {
-          const res = await fetch(API + "/api/settings", { signal: AbortSignal.timeout(30000) });
-          if (!res.ok) throw Error();
-          const { deadline, hiddenPages: pages } = await res.json();
-          const requestedMood = !visibilityReady && location.pathname === "/mood";
-          applyVisibility(Array.isArray(pages) ? pages : ["mood"]);
-          if (requestedMood && !hiddenPages.has("mood")) go("mood");
-          if (deadline && !Number.isFinite(Date.parse(deadline))) throw Error();
-          SUBMISSION_DEADLINE = deadline ? new Date(deadline) : null;
-          renderDeadline();
-          updateCountdown();
-        } catch {
-          if (location.pathname === "/mood") go("home");
-          $("#call-state").textContent = "Photography";
-          $("#sub-closed-banner").innerHTML =
-            'Cannot check the deadline. <button onclick="loadDeadline()">Try again</button>';
-        }
-      }
-      function checkDeadline() {
-        const closed = Boolean(SUBMISSION_DEADLINE && Date.now() >= SUBMISSION_DEADLINE);
-        if (
-          $("#sub-form-card").style.display === (closed ? "none" : "") &&
-          $("#sub-closed-banner").textContent === "Submissions closed."
-        )
-          return;
-        $("#call-state").textContent = closed ? "Closed" : "Open call";
-        $("#cover-action").textContent = closed ? "Check status" : "Submit work";
-        $("#cover-action").href = closed ? "/status" : "/submit";
-        $("#sub-closed-banner").textContent = "Submissions closed.";
-        $("#sub-closed-banner").classList.toggle("show", !!closed);
-        $("#sub-form-card").style.display = closed ? "none" : "";
-      }
+      let hiddenPages = new Set(["mood"]), visibilityReady = false;
+      function loadDeadline() {return publication.load();}
+      function checkDeadline() {publication.updateCall();}
       function renderDeadline() {
         if (!SUBMISSION_DEADLINE) {
           $("#oc-deadline-long").textContent = "To be announced";
@@ -6003,12 +5967,16 @@
       function updateCountdown() {
         if (SUBMISSION_DEADLINE === undefined) return;
         checkDeadline();
-        $("#clock-label").hidden = !SUBMISSION_DEADLINE || SUBMISSION_DEADLINE <= Date.now();
+        $("#clock-label").hidden = !SUBMISSION_DEADLINE || !publication.isOpen();
+        if (!publication.isOpen()) {
+          if ($(".count").textContent !== publication.closedLabel()) $(".count").textContent = publication.closedLabel();
+          return;
+        }
         if (!SUBMISSION_DEADLINE) {
           $(".count").textContent = "Submissions open";
           return;
         }
-        let s = Math.max(0, ((SUBMISSION_DEADLINE - Date.now() + 999) / 1000) | 0);
+        let s = Math.max(0, Math.ceil((SUBMISSION_DEADLINE - publication.now()) / 1000));
         const v = [(s / 86400) | 0, ((s / 3600) | 0) % 24, ((s / 60) | 0) % 60, s % 60];
         $(".count").replaceChildren(
           ...(s
@@ -6045,6 +6013,7 @@
           body: JSON.stringify({ filename: file.name, contentType: file.type, fileSize: file.size }),
         });
         const data = await res.json();
+        if(res.status===403 || res.status===409) loadDeadline();
         if (!res.ok) throw new Error(data.error || "Failed to prepare upload");
 
         await new Promise((resolve, reject) => {
@@ -6063,7 +6032,7 @@
       }
 
       async function submitForm() {
-        if (SUBMISSION_DEADLINE === undefined || (SUBMISSION_DEADLINE && Date.now() >= SUBMISSION_DEADLINE)) return;
+        if (!publication.isOpen() || publication.previewing) return;
 
         const name = document.getElementById("f-name").value.trim();
         const email = document.getElementById("f-email").value.trim();
@@ -6071,7 +6040,8 @@
         const title = document.getElementById("f-title").value.trim();
         const credits = document.getElementById("f-credits").value.trim();
         const story = document.getElementById("f-story").value.trim();
-        const issue = "Issue 01 — " + $("#f-issue").textContent;
+        const issue = publication.issueLabel();
+        const revision = publication.live?.revision;
         const files = picked.slice();
         const statusEl = document.getElementById("f-status");
         const btn = document.getElementById("f-btn");
@@ -6146,17 +6116,20 @@
               story,
               issue,
               files: fileKeys,
+              revision,
               consent: document.getElementById("agree").checked,
             }),
           });
           const data = await res.json();
           if (!res.ok) {
             statusEl.className = "f-status err";
+            if(res.status===403 || res.status===409) loadDeadline();
             statusEl.textContent = data.error || "Submission failed. Please try again.";
             return;
           }
           statusEl.className = "f-status ok";
-          statusEl.textContent = `✓ ${data.message} Use the Status page to check your status from any device.`;
+          publication.count("submitted");
+          statusEl.textContent = data.message + (hiddenPages.has("status") ? "" : " Use the Status page to check your status.");
           ["f-name", "f-email", "f-insta", "f-title", "f-credits", "f-story"].forEach((id) => {
             document.getElementById(id).value = "";
           });
@@ -6177,7 +6150,7 @@
         } finally {
           $("#sf").inert = false;
           btn.disabled = false;
-          btnTxt.textContent = "Send submission";
+          publication.restoreLabel(btnTxt);
           spin.style.display = "none";
           progressEl.style.display = "none";
         }
@@ -6253,17 +6226,14 @@
           }
           adminToken = data.token;
           $("#admin-pw").value = "";
-          const prev = localStorage.getItem("revele_admin_login_time");
-          adminPrevLoginTime = prev ? new Date(prev) : null;
-          if (data.loginTime) localStorage.setItem("revele_admin_login_time", data.loginTime);
+          try {
+            const prev = localStorage.getItem("revele_admin_login_time");
+            adminPrevLoginTime = prev ? new Date(prev) : null;
+            if (data.loginTime) localStorage.setItem("revele_admin_login_time", data.loginTime);
+          } catch { adminPrevLoginTime = null; }
           document.getElementById("admin-gate-wrap").style.display = "none";
           document.getElementById("admin-panel").style.display = "block";
-          const dlInput = document.getElementById("deadline-input");
-          if (dlInput && SUBMISSION_DEADLINE)
-            dlInput.value = new Date(SUBMISSION_DEADLINE - SUBMISSION_DEADLINE.getTimezoneOffset() * 60000)
-              .toISOString()
-              .slice(0, 16);
-          showDesk("inbox");
+          showDesk("overview");
         } catch {
           errEl.textContent = "Could not reach server.";
           errEl.style.display = "block";
@@ -6274,6 +6244,7 @@
       }
 
       function adminLogout() {
+        desk.logout();
         adminToken = null;
         window._editSub = null;
         _currentGallery = [];
@@ -6308,75 +6279,9 @@
         $("#admin-featured-list").replaceChildren();
         _adminFeaturedCache = {};
         window.homePicks?.reset();
-        document.getElementById("admin-gate-wrap").style.display = "flex";
+        document.getElementById("admin-gate-wrap").style.display = "";
         document.getElementById("admin-panel").style.display = "none";
         document.getElementById("admin-pw").value = "";
-      }
-
-      async function saveDeadline() {
-        const input = document.getElementById("deadline-input");
-        const statusEl = document.getElementById("deadline-save-status");
-        if (!input || !input.value || !adminToken) return;
-        try {
-          const iso = new Date(input.value).toISOString();
-          const res = await fetch(`${API}/api/admin/settings`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
-            body: JSON.stringify({ deadline: iso }),
-          });
-          if (res.ok) {
-            SUBMISSION_DEADLINE = new Date(iso);
-            checkDeadline();
-            updateCountdown();
-            renderDeadline();
-            if (statusEl) {
-              statusEl.style.display = "inline";
-              setTimeout(() => (statusEl.style.display = "none"), 2000);
-            }
-          } else {
-            alert("Failed to save deadline.");
-          }
-        } catch (err) {
-          console.error("[saveDeadline]", err);
-          alert("Could not reach server.");
-        }
-      }
-
-      const optionalPages = ["mood", "about", "press"];
-      let hiddenPages = new Set(["mood"]);
-      let visibilityReady = false;
-      function applyVisibility(pages) {
-        hiddenPages = new Set(optionalPages.filter((k) => pages.includes(k)));
-        for (const key of optionalPages) {
-          document.querySelectorAll('a[href="/' + key + '"]').forEach((a) => (a.hidden = hiddenPages.has(key)));
-          $("#visible-" + key).checked = !hiddenPages.has(key);
-        }
-        visibilityReady = true;
-        $("#save-pages").disabled = false;
-        if (hiddenPages.has(location.pathname.slice(1))) {
-          history.replaceState(null, "", "/");
-          go("home");
-        }
-      }
-      async function savePages() {
-        const button = $("#save-pages");
-        const pages = optionalPages.filter((k) => !$("#visible-" + k).checked);
-        button.disabled = true;
-        try {
-          const response = await fetch(API + "/api/admin/settings", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + adminToken },
-            body: JSON.stringify({ hiddenPages: pages }),
-          });
-          if (!response.ok) throw Error();
-          const result = await response.json();
-          applyVisibility(result.hiddenPages);
-          $("#pages-result").textContent = "Navigation updated.";
-        } catch {
-          $("#pages-result").textContent = "Could not update navigation. Try again.";
-        } finally {
-          button.disabled = false;
-        }
       }
 
       let activeDesk = "inbox",
@@ -6395,7 +6300,7 @@
         }
         if (name === "featured") loadAdminFeatured();
         if (name === "analytics") loadAnalytics();
-        if (name === "settings" && !visibilityReady) loadDeadline();
+        desk.open(name);
         if (name === "alerts" || name === "inbox") loadAlerts();
       }
       document.querySelectorAll("[data-desk]").forEach((b) => (b.onclick = () => showDesk(b.dataset.desk)));
@@ -7376,14 +7281,23 @@
           return { key: x.key, url: x.url };
         });
         document.getElementById("modal-content").innerHTML =
-          '<div class="eyebrow" style="margin-bottom:14px">Edit images — ' +
+          '<div class="eyebrow" style="margin-bottom:14px">Edit story — ' +
           escHtml(entry.series) +
           "</div>" +
           '<div class="featured-image-drop" id="ef-image-drop" onclick="document.getElementById(\'ef-image-input\').click()"><span id="ef-image-drop-label">Click to upload images (JPG, PNG, or WEBP)</span></div>' +
           '<input type="file" id="ef-image-input" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="handleEfImageUpload(this.files)">' +
           '<div class="featured-image-thumbs" id="ef-image-thumbs"></div>' +
-          '<div style="margin-top:18px;display:flex;gap:10px"><button class="btn btn-gold" style="font-size:0.6rem" onclick="saveFeaturedImages()">Save images</button><button class="btn btn-ghost" style="font-size:0.6rem" onclick="document.getElementById(\'modal-overlay\').classList.remove(\'open\')">Cancel</button></div>' +
+          '<div style="margin-top:18px;display:flex;gap:10px"><button class="btn btn-gold" style="font-size:0.6rem" onclick="saveFeaturedImages()">Save story</button><button class="btn btn-ghost" style="font-size:0.6rem" onclick="document.getElementById(\'modal-overlay\').classList.remove(\'open\')">Cancel</button></div>' +
           '<div id="ef-status" style="font-size:0.66rem;margin-top:10px;display:none"></div>';
+        const fields=el("div",{id:"story-fields"});
+        for(const [name,label] of Object.entries({series:"Series",photographer:"Photographer",issue:"Issue",instagram:"Instagram",credits:"Team credits",story:"Story"})){
+          const long=["story","credits"].includes(name);
+          const input=el(long?"textarea":"input",{name,value:entry[name]||"",maxLength:long?10000:300});
+          if(long)input.rows=name==="story"?9:4;
+          fields.append(el("label",{className:"entry"},label,input));
+        }
+        $("#ef-image-drop").before(fields);
+        $("#modal-box").scrollTop=0;
         renderImageThumbs("ef-image-thumbs", efImages, "removeEfImage", "moveEfImage");
         document.getElementById("modal-overlay").classList.add("open");
       }
@@ -7391,11 +7305,18 @@
       async function saveFeaturedImages() {
         if (!efEditingId) return;
         const statusEl = document.getElementById("ef-status");
+        const fields=Object.fromEntries(Array.from($("#story-fields").querySelectorAll("[name]"),n=>[n.name,n.value.trim()]));
+        if (!fields.series || !fields.photographer || !fields.story || !fields.credits){
+          statusEl.textContent="Fill in the series, photographer, story and credits.";
+          statusEl.style.display="block";
+          return;
+        }
         try {
           const res = await fetch(`${API}/api/admin/featured/${encodeURIComponent(efEditingId)}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` },
             body: JSON.stringify({
+              ...fields,
               images: efImages.map(function (i) {
                 return i.key;
               }),
@@ -7403,7 +7324,7 @@
           });
           if (res.ok) {
             const result = await res.json();
-            say(result.notified === false ? "Saved. Discord delivery unconfirmed." : "Images saved.");
+            say(result.notified === false ? "Saved. Discord delivery unconfirmed." : "Story saved.");
             document.getElementById("modal-overlay").classList.remove("open");
             _featuredLoaded = false;
             loadAdminFeatured();
@@ -7416,7 +7337,8 @@
             }
           }
         } catch (err) {
-          console.error("[saveFeaturedImages]", err);
+          statusEl.textContent="Could not confirm the change. Check your connection and retry.";
+          statusEl.style.display="block";
         }
       }
 
@@ -7525,7 +7447,7 @@
                   f.status +
                   '</span><button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px" data-fid="' +
                   escHtml(f.id) +
-                  '" onclick="openFeaturedImageEditor(this.dataset.fid)">Edit images</button><button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px" data-fid="' +
+                  '" onclick="openFeaturedImageEditor(this.dataset.fid)">Edit story</button><button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px" data-fid="' +
                   escHtml(f.id) +
                   '" data-fstatus="' +
                   f.status +
@@ -7717,6 +7639,7 @@
       }
 
       async function viewFeatured(id) {
+        if (hiddenPages.has("featured")) return go("home");
         const contentEl = document.getElementById("featured-detail-content");
         if (!contentEl) return;
         contentEl.innerHTML =
@@ -7857,6 +7780,7 @@
       };
       function openLightbox(index) {
         if (!_currentGallery.length) return;
+        publication.count("photo");
         unpin();
         $("#compare-toggle").hidden = !adminToken || $("#p-admin").hidden || _currentGallery.length < 2;
         _lightboxIndex = index;
@@ -7904,7 +7828,10 @@
           .replace(/'/g, "&#39;");
       }
 
-      route();
+      publication.start();
+      desk.start();
+      if (location.pathname==="/admin") route();
+      else document.documentElement.classList.add("booting");
       checkBackend();
       loadDeadline();
       setInterval(updateCountdown, 1000);
