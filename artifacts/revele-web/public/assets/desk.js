@@ -68,12 +68,15 @@ const desk = (() => {
     const r = await fetch(API + "/api/admin/" + path, options);
     if (session !== adminToken) throw Error("Session changed.");
     if (r.status === 401) {
-      adminLogout();
+      adminLogout(true);
       throw Error("Session expired. Sign in again.");
     }
     const data = await r.json().catch(() => null);
     if (!r.ok || !data)
-      throw Error(data?.error || "Unable to complete the request. Try again.");
+      throw Object.assign(
+        Error(data?.error || "Unable to complete the request. Try again."),
+        { status: r.status },
+      );
     return data;
   }
   function start() {
@@ -129,9 +132,9 @@ const desk = (() => {
     if (activeDesk === "overview") overview();
     if (["site", "settings"].includes(activeDesk)) siteEditor.open(activeDesk);
   }
-  function logout() {
+  function logout(expired) {
     epoch++;
-    siteEditor.logout();
+    siteEditor.logout(expired);
     document.body.classList.remove("signed-in");
     $("#desk-exit").hidden = true;
     for (const id of ["overview", "website", "site-settings", "audience"])
@@ -142,6 +145,16 @@ const desk = (() => {
     $("#inbox-view").value = "";
     setFilter(status, false);
     showDesk("inbox");
+  }
+  function refreshCall(state) {
+    const label = $("#overview .gate-state");
+    if (label)
+      label.replaceChildren(
+        el("i", { className: state === "open" ? "is-open" : "" }),
+        "Submissions · " +
+          { open: "Open", closed: "Closed", unknown: "Checking" }[state],
+      );
+    siteEditor.refreshCall();
   }
   function overview() {
     const seq = ++epoch;
@@ -237,6 +250,16 @@ const desk = (() => {
         box("", el("h3", {}, "Activity"), activity),
       ),
     );
+    if (siteEditor.hasDraft())
+      area.insertBefore(
+        row(
+          "site",
+          "Resume website draft",
+          "Continue editing in this tab",
+          () => showDesk("site"),
+        ),
+        hero,
+      );
     const statuses = [
       ["received", "Received"],
       ["reviewing", "In review"],
@@ -469,6 +492,7 @@ const desk = (() => {
     open,
     logout,
     settingsReady,
+    refreshCall,
     icon,
     box,
     note,

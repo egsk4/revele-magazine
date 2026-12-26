@@ -40,7 +40,7 @@ const publication = (() => {
         : path.startsWith("/featured/")
           ? "featured"
           : path.slice(1);
-  const fallback = () =>
+  const fallback = (hidden = hiddenPages) =>
     [
       "home",
       "about",
@@ -56,7 +56,7 @@ const publication = (() => {
       "press",
       "opencall",
       "featured",
-    ].find((p) => !hiddenPages.has(p)) || "offline";
+    ].find((p) => !hidden.has(p)) || "offline";
   let live = null,
     current = {},
     previewing = false,
@@ -68,7 +68,8 @@ const publication = (() => {
     preference = "",
     visitSent = false,
     started = false,
-    manualTheme = false;
+    manualTheme = false,
+    previousTheme;
   const now = () => Date.now() + offset;
   const isOpen = () =>
     visibilityReady &&
@@ -273,6 +274,10 @@ const publication = (() => {
     }
     $("#f-issue").textContent = name;
     $(".cover").setAttribute("aria-label", issueLabel());
+    $(".edition .specs").setAttribute(
+      "aria-label",
+      issueLabel() + " at a glance",
+    );
     $(".call-panel").setAttribute("aria-label", issueLabel());
     for (const slot of media) applyPhoto(slot, site.media?.[slot.key]);
     for (const [k, [, selector]] of Object.entries(blocks))
@@ -288,7 +293,6 @@ const publication = (() => {
       site.blocks?.numbers === false,
     );
     const notice = $("#site-notice");
-    notice.hidden = !site.notice;
     notice.replaceChildren(
       site.noticePage && !hiddenPages.has(site.noticePage)
         ? el("a", { href: pathFor(site.noticePage) }, site.notice || "")
@@ -302,6 +306,11 @@ const publication = (() => {
   }
   function nav() {
     const closed = !isOpen();
+    const link = current.noticePage;
+    $("#site-notice").hidden =
+      !current.notice ||
+      hiddenPages.has(link) ||
+      (closed && ["submit", "opencall"].includes(link));
     for (const a of all(
       'body>header a[href^="/"],body>footer a[href^="/"],main>section:not(#p-admin) a[href^="/"],#site-notice a[href^="/"]',
     )) {
@@ -346,6 +355,7 @@ const publication = (() => {
     $("#sub-closed-banner").classList.toggle("show", state === "unknown");
     $("#f-btn").disabled = previewing;
     nav();
+    if (adminToken && !previewing) desk.refreshCall(state);
   }
   const choiceName = "revele_analytics";
   function allowed() {
@@ -452,9 +462,9 @@ const publication = (() => {
   }
   function use(config) {
     const first = !live;
+    if (!first && live.revision > config.revision) return;
     if (!first && live.revision !== config.revision)
       $("#agree").checked = false;
-    if (!first && live.revision > config.revision) return;
     if (config.serverTime) offset = config.serverTime - Date.now();
     if (
       !first &&
@@ -500,11 +510,13 @@ const publication = (() => {
         (data.deadline && !Number.isFinite(Date.parse(data.deadline)))
       )
         throw Error();
-      if (version === request) use(data);
+      if (version !== request) return false;
+      use(data);
+      return true;
     } catch {
       if (version !== request || previewing) return;
       if (!live) loading(true);
-      else if (active !== "admin") {
+      else if (active !== "admin" && lastCall !== "closed") {
         visibilityReady = false;
         updateCall();
         cookieUI();
@@ -535,13 +547,20 @@ const publication = (() => {
     document.body.append(panel);
   }
   function preview(config, k) {
+    previousTheme = {
+      theme: document.documentElement.dataset.theme,
+      manualTheme,
+    };
     previewing = true;
     apply(config);
     $("#return-draft").hidden = false;
     go(k);
   }
   function endPreview() {
+    if (!previewing) return;
     previewing = false;
+    manualTheme = previousTheme.manualTheme;
+    document.documentElement.dataset.theme = previousTheme.theme;
     $("#return-draft").hidden = true;
     if (live) apply(live);
   }

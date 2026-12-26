@@ -143,6 +143,13 @@ export default async function middleware(request) {
     return undefined;
   }
 
+  // Preload the actual cover on Home. All other photographs wait until their
+  // section is visible, including the original cover when it has been replaced.
+  if (path === "/" && publication && fallback) {
+    const heroFile = site.media?.hero1?.file;
+    const cover = heroFile ? API_BASE + "/api/site-images/" + heroFile : "/assets/mood-02.jpg";
+    html = rep(html, "</head>", `<link rel="preload" as="image" href="${escapeHtml(cover)}" fetchpriority="high"></head>`);
+  }
   const canonical = SITE_URL + path;
   if(publication) {
     const initial = JSON.stringify(publication).replace(/</g,"\\u003c");
