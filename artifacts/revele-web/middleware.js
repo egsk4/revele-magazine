@@ -5,10 +5,6 @@
 // previews in iMessage, WhatsApp, Slack, X, etc. show the right thing instead
 // of always showing the homepage.
 //
-// This only ever changes <head> meta tags in the HTML text. It does not
-// change how the site behaves for real visitors — the same client-side JS
-// app loads and takes over exactly as before.
-//
 // Plain JavaScript on purpose: Vercel's built-in TypeScript compiler for
 // Routing Middleware does not reliably resolve monorepo tsconfig setups
 // (extends/references pointing outside this folder), which was causing a
@@ -20,7 +16,7 @@ export const config = {
   matcher: ["/((?!api/|assets/|.*\\.[^/]+$).*)"],
 };
 
-import { SITE_URL, API_BASE, ORG, PAGES, PRIVATE_PATHS, OPTIONAL_PAGES, hiddenPages } from "./seo-config.js";
+import { SITE_URL, API_BASE, ORG, PAGES, PRIVATE_PATHS, readPublication, pageId, callClosed } from "./seo-config.js";
 
 const DEFAULT_IMAGE_PATH = "/assets/issue-01-cover.jpg";
 
@@ -54,7 +50,7 @@ function injectMeta(html, meta) {
   );
   html = rep(html, 
     /<meta property="og:image" content="[\s\S]*?">/,
-    `<meta property="og:image" content="${meta.image}">`,
+    `<meta property="og:image" content="${escapeHtml(meta.image)}">`,
   );
   html = rep(html, 
     /<meta property="og:url" content="[\s\S]*?">/,
@@ -70,7 +66,7 @@ function injectMeta(html, meta) {
   );
   html = rep(html, 
     /<meta name="twitter:image" content="[\s\S]*?">/,
-    `<meta name="twitter:image" content="${meta.image}">`,
+    `<meta name="twitter:image" content="${escapeHtml(meta.image)}">`,
   );
   const head = [
     `<link rel="canonical" href="${meta.url}">`,
@@ -83,14 +79,14 @@ function injectMeta(html, meta) {
   return rep(html, "</head>", `${head}\n</head>`);
 }
 
-function jsonLd(path, title, description, extra) {
+function jsonLd(path, title, description, extra, logo) {
   const url = SITE_URL + (path === "/" ? "/" : path);
   const org = {
     "@type": "Organization",
     "@id": `${SITE_URL}/#organization`,
     name: ORG.name,
     url: `${SITE_URL}/`,
-    logo: `${SITE_URL}/assets/revele-logo-email.png`,
+    logo: logo || `${SITE_URL}/assets/revele-logo-email.png`,
     founder: { "@type": "Person", name: ORG.founder },
     sameAs: [ORG.instagram],
     contactPoint: { "@type": "ContactPoint", contactType: "editorial", email: ORG.email },
@@ -111,7 +107,7 @@ const notFound = () =>
   new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 
 const htmlResponse = (html) =>
-  new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+  new Response(html, { headers: { "cache-control":"no-store", "content-type": "text/html; charset=utf-8" } });
 
 export default async function middleware(request) {
   const url = new URL(request.url);
@@ -123,14 +119,21 @@ export default async function middleware(request) {
     return Response.redirect(target + clean + url.search, 301);
   }
   const path = url.pathname;
-  if (OPTIONAL_PAGES.includes(path.slice(1)) && (await hiddenPages()).includes(path.slice(1))) {
-    return Response.redirect(new URL("/", url.origin), 307);
-  }
-  const defaultImage = `${SITE_URL}${DEFAULT_IMAGE_PATH}`;
   const featuredMatch = path.match(/^\/featured\/([^/]+)$/);
 
-  if (!PAGES[path] && !PRIVATE_PATHS.includes(path) && !featuredMatch) return notFound();
+  if (!Object.hasOwn(PAGES,path) && !PRIVATE_PATHS.includes(path) && !featuredMatch) return notFound();
 
+  const publication = PRIVATE_PATHS.includes(path) ? null : await readPublication();
+  const hidden = publication?.hiddenPages ?? [];
+  const id = pageId(path);
+  const fallback = Object.keys(PAGES).find(p => !hidden.includes(pageId(p)));
+  if (hidden.includes(id) && (path !== "/" || fallback)) {
+    return Response.redirect(new URL(fallback || "/", url.origin),307);
+  }
+  const site = publication?.site || {};
+  const logo = site.media?.logo?.file ? API_BASE + "/api/site-images/" + site.media.logo.file : undefined;
+  const defaultImage = site.media?.share?.file
+      ? API_BASE + "/api/site-images/" + site.media.share.file : SITE_URL + DEFAULT_IMAGE_PATH;
   let html;
   try {
     const staticRes = await fetch(new URL("/index.html", url.origin));
@@ -141,6 +144,10 @@ export default async function middleware(request) {
   }
 
   const canonical = SITE_URL + path;
+  if(publication) {
+    const initial = JSON.stringify(publication).replace(/</g,"\\u003c");
+    html = rep(html, "</head>", '<script type="application/json" id="initial-publication">'+initial+'</script></head>');
+  }
 
   if (PRIVATE_PATHS.includes(path)) {
     return htmlResponse(
@@ -171,7 +178,7 @@ export default async function middleware(request) {
         const ld = jsonLd(path, title, description.slice(0, 200), {
           nodes: [article],
           crumbs: [{ name: "Featured", url: `${SITE_URL}/featured` }, { name: item.series, url: canonical }],
-        });
+        },logo);
         return htmlResponse(injectMeta(html, { title, description, image, url: canonical, jsonLd: ld }));
       }
     } catch {
@@ -181,14 +188,22 @@ export default async function middleware(request) {
     return htmlResponse(injectMeta(html, { title: f.title, description: f.description, image: defaultImage, url: canonical }));
   }
 
-  const meta = PAGES[path];
+  const meta = {...PAGES[path]};
+  if(site.titles?.[id])meta.title=site.titles[id];
+  if(site.descriptions?.[id])meta.description=site.descriptions[id];
+  if (callClosed(publication) && ["opencall","submit"].includes(id)) {
+    meta.title = "Submissions closed — Révèle";
+    meta.description = "This call for photographs has closed.";
+  }
+  if(!fallback){meta.title="Révèle";meta.description="The magazine is offline.";}
   return htmlResponse(
     injectMeta(html, {
       title: meta.title,
+      noindex: !fallback || (id==="submit" && callClosed(publication)),
       description: meta.description,
       image: defaultImage,
       url: canonical,
-      jsonLd: jsonLd(path, meta.title, meta.description),
+      jsonLd: jsonLd(path, meta.title, meta.description,undefined,logo),
     }),
   );
 }

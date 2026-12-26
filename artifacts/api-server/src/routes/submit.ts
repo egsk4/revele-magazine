@@ -7,8 +7,10 @@ import { Router } from "express";
 import { writeLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
 import { db } from "@workspace/db";
-import { submissions } from "@workspace/db/schema";
-import { sql } from "drizzle-orm";
+import { accepting } from "../lib/publication";
+import {callOpen,closedMessage} from "../lib/call";
+import { submissions, settings } from "@workspace/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { dispatchSubmission } from "../lib/discordQueue";
 import { TERMS_VERSION } from "../lib/terms";
 import { HeadObjectCommand } from "@aws-sdk/client-s3";
@@ -23,6 +25,7 @@ const router = Router();
 
 router.post("/submit", writeLimiter, async (req, res) => {
   try {
+    if (!(await callOpen())) return res.status(403).json(closedMessage);
     const { name, email, instagram, series, credits, story, issue, files, consent } = req.body ?? {};
 
     if (consent !== true) {
@@ -80,7 +83,11 @@ router.post("/submit", writeLimiter, async (req, res) => {
 
     // A successful response means the submission and its alert are both durable.
     const jobId = "submission:" + submissionId;
-    await db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx) => {
+      // Recheck after verifying uploads and lock out concurrent closures until commit.
+      const [config] = await tx.select().from(settings).where(eq(settings.id, "main")).for("share");
+      if (!config || !accepting(config)) return "closed";
+      if (req.body.revision !== undefined && req.body.revision !== config.revision) return "changed";
       await tx.insert(submissions).values({
         id: submissionId,
         name: cleanName,
@@ -95,10 +102,13 @@ router.post("/submit", writeLimiter, async (req, res) => {
         rating: 0,
         files,
         consentAt: new Date(),
-        consentVersion: TERMS_VERSION,
+        consentVersion: config.revision ? TERMS_VERSION + "-r" + config.revision : TERMS_VERSION,
       });
       await tx.execute(sql`INSERT INTO discord_jobs(id, record_id) VALUES (${jobId}, ${submissionId})`);
+      return true;
     });
+    if (saved === "closed") return res.status(403).json(closedMessage);
+    if (saved === "changed") return res.status(409).json({ error: "The site changed while uploading. Review the current issue and terms before sending again." });
     dispatchSubmission(jobId);
 
     res.json({ message: "Your submission has been received." });

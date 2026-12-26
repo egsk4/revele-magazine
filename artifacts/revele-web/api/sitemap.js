@@ -1,12 +1,13 @@
-import { SITE_URL, API_BASE, PAGES, hiddenPages } from "../seo-config.js";
+import { SITE_URL, API_BASE, PAGES, readPublication, pageId, callClosed } from "../seo-config.js";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export default async function handler(_req, res) {
   // Static pages have no reliable modified date, so no <lastmod> rather than a made-up one.
-  const hidden = await hiddenPages();
-  const urls = Object.keys(PAGES).filter(p => !hidden.includes(p.slice(1))).map((p) => ({ loc: SITE_URL + p }));
-  try {
+  const config = await readPublication();
+  const hidden = config?.hiddenPages ?? ["mood"];
+  const urls = Object.keys(PAGES).filter(p => !hidden.includes(pageId(p)) && !(p === "/submit" && callClosed(config))).map((p) => ({ loc: SITE_URL + p }));
+  if (!hidden.includes("featured")) try {
     const r = await fetch(`${API_BASE}/api/featured`, { signal: AbortSignal.timeout(5000) });
     if (r.ok) {
       for (const f of (await r.json()).featured || []) {
@@ -19,7 +20,7 @@ export default async function handler(_req, res) {
   }
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   // Cache briefly so changes to page visibility are reflected promptly.
-  res.setHeader("Cache-Control", "public, s-maxage=60");
+  res.setHeader("Cache-Control", "no-store");
   res.end(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
       urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n") +
