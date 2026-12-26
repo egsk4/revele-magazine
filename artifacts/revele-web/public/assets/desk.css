@@ -2,6 +2,7 @@
 [hidden],
 .cms-off,
 .no-features,
+html[data-call="unknown"] #cover-action,
 html:not([data-call="open"]) :is(.during-call, a[href="/submit"]),
 html:not([data-call="closed"]) .after-call,
 html.booting body > :is(header, main, footer, #site-notice),
@@ -1221,4 +1222,8 @@ body:has(#legal-dialog[open], #photo-editor[open]) {
 }
 #call-state em {
   font: inherit;
+}
+
+#overview > .desk-item {
+  margin-bottom: 16px;
 }

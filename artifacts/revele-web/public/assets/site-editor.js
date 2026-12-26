@@ -28,7 +28,9 @@ const siteEditor = (() => {
     tools,
     notice,
     dirty = false,
-    stamp = 0;
+    stamp = 0,
+    recoverable,
+    updateCallSummary;
   const validLink = (v) =>
     /^(https:\/\/[^\s/]+\S*|mailto:[^\s@?]+@[^\s@?]+)$/i.test(v);
   const setting = () => activeDesk === "settings";
@@ -40,14 +42,36 @@ const siteEditor = (() => {
       }
     });
   }
-  function logout() {
+  function cachedDraft() {
+    if (recoverable) return recoverable;
+    try {
+      return JSON.parse(sessionStorage.getItem(key));
+    } catch {
+      return null;
+    }
+  }
+  const hasDraft = () => dirty || !!cachedDraft()?.site;
+  function canSignOut() {
+    if (busy || saving) {
+      say("Wait for the current save to finish.");
+      return false;
+    }
+    return (
+      !hasDraft() ||
+      confirm("Discard the unpublished website draft and sign out?")
+    );
+  }
+  function logout(expired) {
     $("#photo-editor")?.remove();
-    draft = base = null;
+    if (!expired) {
+      recoverable = null;
+      try {
+        sessionStorage.removeItem(key);
+      } catch {}
+    } else if (dirty && draft) recoverable = clone({ ...draft, base });
+    draft = base = tools = report = notice = root = updateCallSummary = null;
     busy = dirty = saving = false;
     stamp++;
-    try {
-      sessionStorage.removeItem(key);
-    } catch {}
     $(".desk-tabs").classList.remove("dirty");
   }
   function reset() {
@@ -56,16 +80,70 @@ const siteEditor = (() => {
   }
   function restore() {
     reset();
+    const cached = cachedDraft();
+    if (!cached?.site || !Array.isArray(cached.hiddenPages)) return;
+    if (cached.base?.revision === cached.revision) base = clean(cached.base);
+    else if (cached.revision !== base.revision) return;
+    draft = clean(cached);
+    dirty = !!changes().length;
+  }
+  const stale = () => publication.live?.revision !== base?.revision;
+  async function rebase() {
+    const session = stamp;
     try {
-      const cached = JSON.parse(sessionStorage.getItem(key));
-      if (cached?.revision === draft.revision && cached.site) draft = cached;
-    } catch {}
+      const { reconcileDraft } = await import("/assets/publication-drafts.js");
+      if (session !== stamp || !draft || !stale()) return;
+      const current = clean(publication.live);
+      const { merged, conflicts } = reconcileDraft(base, draft, current);
+      if (
+        conflicts.length &&
+        !confirm(
+          "Both versions changed " +
+            conflicts.join(", ") +
+            ". Keep your edits to those fields in the draft? Other published changes will be preserved.",
+        )
+      )
+        return;
+      base = current;
+      draft = merged;
+      render();
+      info(
+        dirty
+          ? "Latest changes combined with your draft. Check the preview before publishing."
+          : "These changes are already live.",
+      );
+    } catch {
+      if (session === stamp)
+        invalid(
+          "Could not combine the changes. Your draft is still available.",
+        );
+    }
+  }
+  function conflictNotice() {
+    info(
+      "A newer version is live. Combine its changes with this draft or discard your edits.",
+    );
+    notice.append(
+      box(
+        "tool-line",
+        button("Combine changes", rebase),
+        button("Reload live version", () => {
+          if (confirm("Discard this draft and load the published version?")) {
+            reset();
+            render();
+          }
+        }),
+      ),
+    );
   }
   function changes() {
     const a = draft.site,
       b = base.site;
     const list = [];
-    if (JSON.stringify(draft.hiddenPages) !== JSON.stringify(base.hiddenPages))
+    if (
+      draft.hiddenPages.length !== base.hiddenPages.length ||
+      draft.hiddenPages.some((page) => !base.hiddenPages.includes(page))
+    )
       list.push("page visibility");
     if (draft.deadline !== base.deadline) list.push("deadline");
     for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -89,14 +167,17 @@ const siteEditor = (() => {
     dirty = !!diff.length;
     $(".desk-tabs").classList.toggle("dirty", dirty);
     let saved = true;
+    recoverable = null;
     try {
-      if (dirty) sessionStorage.setItem(key, JSON.stringify(draft));
+      if (dirty)
+        sessionStorage.setItem(key, JSON.stringify({ ...draft, base }));
       else sessionStorage.removeItem(key);
     } catch {
       saved = false;
     }
     if (!tools) return;
-    tools.querySelector(".publish").disabled = !dirty || busy || saving;
+    tools.querySelector(".publish").disabled =
+      !dirty || busy || saving || stale();
     tools.querySelector(".revert").disabled = !dirty || saving || busy;
     tools.querySelector(".preview").disabled = saving || busy;
     report.textContent = saving
@@ -109,8 +190,7 @@ const siteEditor = (() => {
             diff.join(", ")
           : "Live · Version " + draft.revision;
     if (publication.live?.revision !== base.revision)
-      report.textContent =
-        "The live version changed. Reload before publishing.";
+      report.textContent = "New version available · Review changes above";
   }
   function update(group, key, value) {
     if (value === undefined) {
@@ -224,6 +304,7 @@ const siteEditor = (() => {
     else website();
     root.append(tools);
     sync();
+    if (stale()) conflictNotice();
   }
   function validate() {
     const site = draft.site;
@@ -246,8 +327,7 @@ const siteEditor = (() => {
     if (error) return invalid(error);
     const k =
       setting() || place === "global"
-        ? Object.keys(pages).find((k) => !draft.hiddenPages.includes(k)) ||
-          "offline"
+        ? publication.fallback(new Set(draft.hiddenPages))
         : place;
     const config = clone(draft);
     config.hiddenPages = config.hiddenPages.filter((page) => page !== k);
@@ -259,7 +339,7 @@ const siteEditor = (() => {
     publication.preview(config, k);
   }
   async function publish() {
-    if (saving || busy || !dirty) return;
+    if (saving || busy || !dirty || stale()) return;
     const error = validate();
     if (error) return invalid(error);
     const warnings = [];
@@ -305,13 +385,28 @@ const siteEditor = (() => {
       info("Published version " + result.revision + ".");
     } catch (err) {
       if (session !== adminToken) return;
+      if (
+        err.status === 409 &&
+        (await loadDeadline()) &&
+        session === adminToken &&
+        draft &&
+        stale()
+      ) {
+        conflictNotice();
+        notice.scrollIntoView({ block: "center" });
+        return;
+      }
+      if (session !== adminToken) return;
       invalid(err.message || "Could not confirm publication.");
       notice.append(
         button("Reload live version", async () => {
           if (
             confirm("Replace this draft with the latest published version?")
           ) {
-            await loadDeadline();
+            const loaded = await loadDeadline();
+            if (session !== adminToken) return;
+            if (!loaded)
+              return invalid("Unable to refresh. Your draft has been kept.");
             reset();
             render();
           }
@@ -349,6 +444,7 @@ const siteEditor = (() => {
             ? "Accepting submissions until the deadline."
             : "Accepting submissions with no deadline.";
     };
+    updateCallSummary = status;
     deadline.oninput = () => {
       draft.deadline = deadline.value
         ? new Date(deadline.value).toISOString()
@@ -888,5 +984,12 @@ const siteEditor = (() => {
     show();
     modal.showModal();
   }
-  return { start, open, logout };
+  return {
+    start,
+    open,
+    logout,
+    canSignOut,
+    hasDraft,
+    refreshCall: () => updateCallSummary?.(),
+  };
 })();

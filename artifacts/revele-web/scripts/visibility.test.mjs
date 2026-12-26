@@ -112,3 +112,24 @@ test("published content cannot break out of the settings script", async (t) => {
     config,
   );
 });
+
+test("preload only the current cover on the visible home page", async (t) => {
+  const config = {
+    hiddenPages: [],
+    site: { media: { hero1: { file: "cover.jpg" } } },
+  };
+  t.mock.method(globalThis, "fetch", async (url) =>
+    String(url).endsWith("/settings")
+      ? Response.json(config)
+      : new Response("<html><head></head></html>"),
+  );
+  const request = (path) =>
+    middleware(new Request("https://example.org" + path)).then((r) => r.text());
+  assert.match(
+    await request("/"),
+    /as="image" href="[^"]+\/site-images\/cover.jpg"/,
+  );
+  assert.doesNotMatch(await request("/status"), /as="image"/);
+  config.hiddenPages = OPTIONAL_PAGES;
+  assert.doesNotMatch(await request("/"), /as="image"/);
+});
