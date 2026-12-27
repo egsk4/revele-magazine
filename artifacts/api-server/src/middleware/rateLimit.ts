@@ -6,23 +6,14 @@ import { rateLimit } from "express-rate-limit";
 
 // Each cached, anonymous homepage read gets its own short burst budget.
 // Never let gallery requests exhaust the settings needed to boot the site.
-export const readerLimiter = () =>
+export const readerLimiter = (limit = 300) =>
   rateLimit({
     windowMs: 10_000,
-    limit: 300,
+    limit,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: "Please retry in a few seconds." },
   });
-
-// Featured list and individual stories sign URLs on demand.
-export const publicLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many requests. Please try again later." },
-});
 
 // File upload URL generation: needs a much higher ceiling since one submission
 // can legitimately make 6-20 requests (one per image) in a short burst
@@ -73,7 +64,7 @@ const budget = (limit: number) =>
   });
 export const privateTraffic = budget(900);
 export const adminTraffic = budget(240);
-export const assetTraffic = budget(240);
+export const assetTraffic = readerLimiter(1200);
 export const memberReadLimiter = rateLimit({
   windowMs: 60000,
   limit: 90,

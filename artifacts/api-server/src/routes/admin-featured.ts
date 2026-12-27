@@ -1,3 +1,5 @@
+import { clearFeatures } from "./featured-public";
+import { clearSelection } from "./home-picks";
 import { notifyEdit } from "../lib/discordQueue";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/admin-featured.ts
 //
@@ -140,6 +142,8 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       sortOrder: 0,
     });
 
+    clearFeatures();
+    clearSelection();
     const notified = await notifyEdit("Featured story created", id);
     res.json({ success: true, notified });
   } catch (err) {
@@ -210,6 +214,8 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
     });
     if (!updated)
       return res.status(404).json({ error: "Featured story not found" });
+    clearFeatures();
+    clearSelection();
     const notified = await notifyEdit("Featured story edited", id);
     res.json({ success: true, notified });
   } catch (err) {
@@ -232,6 +238,8 @@ router.delete("/admin/featured/:id", requireAdmin, async (req, res) => {
     });
     if (!deleted)
       return res.status(404).json({ error: "Featured story not found" });
+    clearFeatures();
+    clearSelection();
     const notified = await notifyEdit("Featured story deleted", id);
     res.json({ success: true, notified });
   } catch (err) {

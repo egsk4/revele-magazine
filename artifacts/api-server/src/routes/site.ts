@@ -1,3 +1,4 @@
+import { publicItems } from "../lib/publicSnapshot";
 import { Router, raw } from "express";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
@@ -43,14 +44,17 @@ router.get("/admin/site-images", requireAdmin, async (_req, res) => {
     .json({ files: rows.map((row) => row.file) });
 });
 // Only serve randomly named editorial assets. Submission originals are never accepted.
-router.get("/site-images/:file", async (req, res) => {
-  const file = String(req.params.file);
-  if (!assetName.test(file)) return res.sendStatus(404);
-  const url = await getSignedUrl(
+const redirects = publicItems(async (file) =>
+  getSignedUrl(
     r2,
     new GetObjectCommand({ Bucket: R2_BUCKET, Key: "site/" + file }),
     { expiresIn: 3600 },
-  );
+  ),
+);
+router.get("/site-images/:file", async (req, res) => {
+  const file = String(req.params.file);
+  if (!assetName.test(file)) return res.sendStatus(404);
+  const url = await redirects.get(file);
   res.set("Cache-Control", "public, max-age=1800").redirect(url);
 });
 

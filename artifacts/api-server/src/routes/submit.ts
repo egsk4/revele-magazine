@@ -33,6 +33,10 @@ const tooLong = (v: unknown, max: number) =>
 const router = Router();
 class UsedUpload extends Error {}
 
+// Avoid verifying and copying the same files once per simultaneous retry.
+// The database receipt remains authoritative across instances and restarts.
+const submitting = new Map<string, Promise<void>>();
+
 function validIntent(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -70,7 +74,29 @@ router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
   const intent = req.body?.intent;
   if (intent !== undefined && !validIntent(intent))
     return res.status(400).json({ error: "Invalid draft ID." });
+  const key = intent ? JSON.stringify([ownerId, intent]) : undefined;
+  let release: (() => void) | undefined;
   try {
+    if (key) {
+      const pending = submitting.get(key);
+      if (pending) {
+        await pending;
+        const saved = await receipt(ownerId, intent);
+        if (saved) return res.json(accepted(saved));
+        return res
+          .status(409)
+          .json({
+            error:
+              "The previous attempt was not confirmed. Check My account and retry.",
+          });
+      }
+      submitting.set(
+        key,
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+      );
+    }
     if (intent) {
       const previous = await receipt(ownerId, intent);
       if (previous) return res.json(accepted(previous));
@@ -270,6 +296,11 @@ router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
       });
     console.error("Error saving submission");
     res.status(500).json({ error: "Submission failed. Please try again." });
+  } finally {
+    if (key && release) {
+      submitting.delete(key);
+      release();
+    }
   }
 });
 

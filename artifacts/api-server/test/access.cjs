@@ -44,6 +44,8 @@ r2.send=async (command)=>{
   {Contents:[{Key:"incoming/temp.jpg",Size:99,LastModified:new Date(0)}],IsTruncated:true,NextContinuationToken:"next"};
  const preview=command.input.Range;
  if(preview)return {ETag:'"fixture-etag"',ContentLength:32,ContentRange:'bytes 0-31/2500', ContentType:"image/jpeg", Body:{transformToByteArray:async()=> Buffer.from(global.invalidHeader?"1234567890123456":"ffd8ff"+"00".repeat(29),global.invalidHeader?"utf8":"hex")}};
+ if(command.input.CopySource)await new Promise(resolve=>setTimeout(resolve,30));
+ if(command.input.CopySource)global.copies=(global.copies||0)+1;
  if(command.input.CopySource)return {CopyObjectResult:{ETag:'"copied"'}};
  return {};
 };
@@ -116,10 +118,12 @@ export const server=app;`,
     return data;
   }
   try {
+    if (process.env.READER_LOAD === "1")
+      return await require("./reader-load.cjs")(pg, origin, admin);
     for (let i = 0; i < 301; i++) {
       await call("count", i < 300 ? 200 : 429, {}, "", "GET");
     }
-    assert.equal((await call("settings", 200, {}, "", "GET")).revision,7);
+    assert.equal((await call("settings", 200, {}, "", "GET")).revision, 7);
     await call("home-picks", 200, {}, "", "GET");
     console.log("PASS saturated count budget does not block settings or picks");
     const a = { username: "Artist_one", password: "test password for one" },
@@ -255,17 +259,29 @@ export const server=app;`,
       (await call("members/draft-key", 200, { username: "artist_one" }, A)).key,
     );
     await call("members/draft-key", 409, { username: "artist_one" }, B);
-    const files = [];
-    for (let i = 0; i < 6; i++) {
-      const d = await call(
-        "upload-url",
-        200,
-        { filename: "test.jpg", fileSize: 2500, contentType: "image/jpeg" },
-        A,
-      );
-      assert.ok(d.fileKey.startsWith("incoming/"));
-      files.push(d.fileKey);
-    }
+    await Promise.all(
+      Array.from({ length: 25 }, async () => {
+        await Promise.all([
+          call("members/session", 200, {}, A),
+          call("admin/capacity", 200, {}, admin, "GET"),
+          call("members/detail", 404, { id: "legacy" }, B),
+        ]);
+      }),
+    );
+    console.log("PASS parallel account, admin and cross-account isolation");
+    const files = await Promise.all(
+      Array.from({ length: 20 }, async () => {
+        const d = await call(
+          "upload-url",
+          200,
+          { filename: "test.jpg", fileSize: 2500, contentType: "image/jpeg" },
+          A,
+        );
+        assert.ok(d.fileKey.startsWith("incoming/"));
+        return d.fileKey;
+      }),
+    );
+    assert.equal(new Set(files).size, 20);
     const payload = {
       intent: require("node:crypto").randomUUID(),
       name: "Alex",
@@ -280,7 +296,13 @@ export const server=app;`,
     global.invalidHeader = true;
     await call("submit", 400, payload, A);
     global.invalidHeader = false;
-    const accepted = await call("submit", 200, payload, A);
+    const retries = await Promise.all(
+      Array.from({ length: 4 }, () => call("submit", 200, payload, A)),
+    );
+    const accepted = retries[0];
+    console.log("Storage copies", global.copies);
+    assert.equal(global.copies, files.length);
+    assert.ok(retries.every((r) => r.id === accepted.id));
     const after = await call("submit", 200, payload, A);
     assert.equal(accepted.id, after.id);
     assert.equal(
@@ -298,7 +320,7 @@ export const server=app;`,
     const storedKeys = (
       await pg.query("select files from submissions where series='Breeze'")
     ).rows[0].files;
-    assert.equal(storedKeys.length, 6);
+    assert.equal(storedKeys.length, 20);
     assert.ok(storedKeys.every((v) => !files.includes(v)));
 
     await call("submit", 400, { ...payload, intent: undefined }, A);

@@ -60,6 +60,7 @@ const selection = publicSnapshot(async () => {
   return photos;
 });
 
+export const clearSelection = selection.clear;
 router.get("/home-picks", readerLimiter(), async (_req, res) => {
   try {
     const photos = await selection.get();

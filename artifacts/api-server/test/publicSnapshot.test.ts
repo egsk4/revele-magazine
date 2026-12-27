@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publicSnapshot } from "../src/lib/publicSnapshot.ts";
+import { publicSnapshot, publicItems } from "../src/lib/publicSnapshot.ts";
 
 test("a burst of readers shares one query and publication clears it", async () => {
   let reads = 0;
@@ -21,4 +21,16 @@ test("failed and expired reads are retried", async () => {
   await assert.rejects(snapshot.get(), /unavailable/);
   assert.equal(await snapshot.get(), 2);
   assert.equal(await snapshot.get(), 3);
+});
+
+test("individual stories stay separate, bounded and clearable", async () => {
+  let reads = 0;
+  const items = publicItems(async (id) => id + ++reads, 2);
+  assert.equal(await items.get("a"), "a1");
+  assert.equal(await items.get("b"), "b2");
+  assert.equal(await items.get("a"), "a1");
+  assert.equal(await items.get("c"), "c3");
+  assert.equal(await items.get("a"), "a4");
+  items.clear();
+  assert.equal(await items.get("a"), "a5");
 });

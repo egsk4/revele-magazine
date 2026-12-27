@@ -1,10 +1,11 @@
+import { publicSnapshot, publicItems } from "../lib/publicSnapshot";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/featured-public.ts
 //
 // GET /api/featured        -> { featured: [...] } (published only)
 // GET /api/featured/:id    -> { item }
 
 import { Router } from "express";
-import { publicLimiter } from "../middleware/rateLimit";
+import { readerLimiter } from "../middleware/rateLimit";
 import { db } from "@workspace/db";
 import { featured } from "@workspace/db/schema";
 import { and, eq, asc } from "drizzle-orm";
@@ -25,20 +26,40 @@ async function signImages(keys: string[] | null | undefined) {
 
 const router = Router();
 
-router.get("/featured", publicLimiter, async (_req, res) => {
-  try {
-    const rows = await db
-      .select()
-      .from(featured)
-      .where(eq(featured.status, "published"))
-      .orderBy(asc(featured.sortOrder), asc(featured.createdAt));
+const gallery = publicSnapshot(async () => {
+  const rows = await db
+    .select()
+    .from(featured)
+    .where(eq(featured.status, "published"))
+    .orderBy(asc(featured.sortOrder), asc(featured.createdAt));
 
-    const withUrls = await Promise.all(
-      rows.map(async ({ images, submissionId: _privateId, ...row }) => ({
-        ...row,
-        imageUrls: await signImages(images),
-      })),
-    );
+  const withUrls = await Promise.all(
+    rows.map(async ({ images, submissionId: _privateId, ...row }) => ({
+      ...row,
+      imageUrls: await signImages(images),
+    })),
+  );
+  return withUrls;
+});
+const stories = publicItems(async (id) => {
+  const rows = await db
+    .select()
+    .from(featured)
+    .where(and(eq(featured.id, id), eq(featured.status, "published")))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+  const { images, submissionId: _privateId, ...fields } = rows[0];
+  const item = { ...fields, imageUrls: await signImages(images) };
+  return item;
+});
+export function clearFeatures() {
+  gallery.clear();
+  stories.clear();
+}
+router.get("/featured", readerLimiter(), async (_req, res) => {
+  try {
+    const withUrls = await gallery.get();
     res.json({ featured: withUrls });
   } catch (err) {
     console.error("Error loading featured");
@@ -46,22 +67,10 @@ router.get("/featured", publicLimiter, async (_req, res) => {
   }
 });
 
-router.get("/featured/:id", publicLimiter, async (req, res) => {
+router.get("/featured/:id", readerLimiter(), async (req, res) => {
   try {
-    const rows = await db
-      .select()
-      .from(featured)
-      .where(
-        and(
-          eq(featured.id, String(req.params.id)),
-          eq(featured.status, "published"),
-        ),
-      )
-      .limit(1);
-
-    if (rows.length === 0) return res.status(404).json({ error: "Not found" });
-    const { images, submissionId: _privateId, ...fields } = rows[0];
-    const item = { ...fields, imageUrls: await signImages(images) };
+    const item = await stories.get(String(req.params.id));
+    if (!item) return res.status(404).json({ error: "Not found" });
     res.json({ item });
   } catch (err) {
     console.error("Error loading featured item");
