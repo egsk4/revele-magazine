@@ -18,7 +18,29 @@ import { pruneStoryPicks } from "../lib/homePicks";
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_FEATURED_IMAGE_SIZE = 50 * 1024 * 1024; // 50MB
 
+import { verifyImage } from "../lib/verifiedImage";
 const router = Router();
+
+async function validPhotos(images: unknown) {
+  if (
+    !Array.isArray(images) ||
+    images.length > 50 ||
+    !images.every((key) => typeof key === "string" && FEATURED_KEY.test(key))
+  )
+    return false;
+  try {
+    for (let start = 0; start < images.length; start += 4) {
+      await Promise.all(
+        images
+          .slice(start, start + 4)
+          .map((key) => verifyImage(key, 300 * 1024 ** 2)),
+      );
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Lock the story first, then the selection, in the same order as the picker.
 async function pruneSelection(
@@ -26,8 +48,11 @@ async function pruneSelection(
   id: string,
   story: typeof featured.$inferSelect | null,
 ) {
-  const [row] = await tx.select({ picks: settings.homePicks })
-    .from(settings).where(eq(settings.id, "main")).for("update");
+  const [row] = await tx
+    .select({ picks: settings.homePicks })
+    .from(settings)
+    .where(eq(settings.id, "main"))
+    .for("update");
   if (!row?.picks.length) return;
   const homePicks = pruneStoryPicks(row.picks, id, story);
   if (homePicks.length !== row.picks.length) {
@@ -37,31 +62,69 @@ async function pruneSelection(
 
 router.get("/admin/featured", requireAdmin, async (_req, res) => {
   try {
-    const rows = await db.select().from(featured).orderBy(asc(featured.sortOrder), asc(featured.createdAt));
-    const withUrls = await Promise.all(rows.map(async (row) => ({
-      ...row,
-      imageUrls: await Promise.all((row.images || []).map(async (key) => {
-        const command = new GetObjectCommand({ Bucket: R2_BUCKET, Key: key });
-        const url = await getSignedUrl(r2, command, { expiresIn: 3600 });
-        return { key, url };
+    const rows = await db
+      .select()
+      .from(featured)
+      .orderBy(asc(featured.sortOrder), asc(featured.createdAt));
+    const withUrls = await Promise.all(
+      rows.map(async (row) => ({
+        ...row,
+        imageUrls: await Promise.all(
+          (row.images || []).map(async (key) => {
+            const command = new GetObjectCommand({
+              Bucket: R2_BUCKET,
+              Key: key,
+            });
+            const url = await getSignedUrl(r2, command, { expiresIn: 3600 });
+            return { key, url };
+          }),
+        ),
       })),
-    })));
-    const [selection] = await db.select({ picks: settings.homePicks }).from(settings).where(eq(settings.id, "main"));
-    res.set("Cache-Control", "no-store").json({ featured: withUrls, homePicks: selection?.picks ?? [] });
+    );
+    const [selection] = await db
+      .select({ picks: settings.homePicks })
+      .from(settings)
+      .where(eq(settings.id, "main"));
+    res
+      .set("Cache-Control", "no-store")
+      .json({ featured: withUrls, homePicks: selection?.picks ?? [] });
   } catch (err) {
-    console.error("Error loading admin featured:", err);
+    console.error("Error loading admin featured");
     res.status(500).json({ error: "Failed to load featured entries" });
   }
 });
 
 router.post("/admin/featured", requireAdmin, async (req, res) => {
   try {
-    const { series, photographer, instagram, issue, credits, story, status, images } = req.body ?? {};
-    if (!series || !photographer || !credits || !story) {
-      return res.status(400).json({ error: "Please fill in all required fields." });
+    const {
+      series,
+      photographer,
+      instagram,
+      issue,
+      credits,
+      story,
+      status,
+      images,
+    } = req.body ?? {};
+    if (
+      [series, photographer, credits, story].some(
+        (v) => typeof v !== "string" || !v.trim() || v.length > 10000,
+      ) ||
+      [instagram, issue].some(
+        (v) => v != null && (typeof v !== "string" || v.length > 500),
+      ) ||
+      (status !== undefined && !["draft", "published"].includes(status))
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Please fill in all required fields." });
     }
 
-    const id=randomUUID();
+    if (images !== undefined && !(await validPhotos(images)))
+      return res
+        .status(400)
+        .json({ error: "Check your image files and try again." });
+    const id = randomUUID();
     await db.insert(featured).values({
       id,
       series: String(series).trim(),
@@ -71,38 +134,64 @@ router.post("/admin/featured", requireAdmin, async (req, res) => {
       credits: String(credits).trim(),
       story: String(story).trim(),
       status: status === "published" ? "published" : "draft",
-      images: Array.isArray(images) ? images.filter((k) => typeof k === "string" && FEATURED_KEY.test(k)) : [],
+      images: Array.isArray(images)
+        ? images.filter((k) => typeof k === "string" && FEATURED_KEY.test(k))
+        : [],
       sortOrder: 0,
     });
 
     const notified = await notifyEdit("Featured story created", id);
     res.json({ success: true, notified });
   } catch (err) {
-    console.error("Error creating featured entry:", err);
+    console.error("Error creating featured entry");
     res.status(500).json({ error: "Failed to save entry" });
   }
 });
 
 router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
   try {
-    const { status, series, photographer, instagram, issue, credits, story, sortOrder, images } = req.body ?? {};
+    const {
+      status,
+      series,
+      photographer,
+      instagram,
+      issue,
+      credits,
+      story,
+      sortOrder,
+      images,
+    } = req.body ?? {};
     const updates: Record<string, unknown> = { updatedAt: new Date() };
-    const text = { series, photographer, instagram, issue, credits, story } as Record<string, unknown>;
+    const text = {
+      series,
+      photographer,
+      instagram,
+      issue,
+      credits,
+      story,
+    } as Record<string, unknown>;
     for (const [k, v] of Object.entries(text)) {
       if (v === undefined) continue;
-      if (typeof v !== "string" || v.length > 10000) return res.status(400).json({ error: `Invalid ${k}` });
+      if (
+        typeof v !== "string" ||
+        v.length > 10000 ||
+        (["series", "photographer"].includes(k) && !v.trim())
+      )
+        return res.status(400).json({ error: `Invalid ${k}` });
       updates[k] = v.trim();
     }
     if (status !== undefined) {
-      if (status !== "draft" && status !== "published") return res.status(400).json({ error: "Invalid status" });
+      if (status !== "draft" && status !== "published")
+        return res.status(400).json({ error: "Invalid status" });
       updates.status = status;
     }
     if (sortOrder !== undefined) {
-      if (!Number.isInteger(sortOrder)) return res.status(400).json({ error: "Invalid sortOrder" });
+      if (!Number.isInteger(sortOrder))
+        return res.status(400).json({ error: "Invalid sortOrder" });
       updates.sortOrder = sortOrder;
     }
     if (images !== undefined) {
-      if (!Array.isArray(images) || !images.every((k) => typeof k === "string" && FEATURED_KEY.test(k))) {
+      if (!(await validPhotos(images))) {
         return res.status(400).json({ error: "Invalid images" });
       }
       updates.images = images;
@@ -110,16 +199,21 @@ router.patch("/admin/featured/:id", requireAdmin, async (req, res) => {
 
     const id = String(req.params.id);
     const updated = await db.transaction(async (tx) => {
-      const [row] = await tx.update(featured).set(updates).where(eq(featured.id, id)).returning();
+      const [row] = await tx
+        .update(featured)
+        .set(updates)
+        .where(eq(featured.id, id))
+        .returning();
       if (!row) return false;
       await pruneSelection(tx, id, row);
       return true;
     });
-    if (!updated) return res.status(404).json({ error: "Featured story not found" });
+    if (!updated)
+      return res.status(404).json({ error: "Featured story not found" });
     const notified = await notifyEdit("Featured story edited", id);
     res.json({ success: true, notified });
   } catch (err) {
-    console.error("Error updating featured entry:", err);
+    console.error("Error updating featured entry");
     res.status(500).json({ error: "Failed to update entry" });
   }
 });
@@ -128,16 +222,20 @@ router.delete("/admin/featured/:id", requireAdmin, async (req, res) => {
   try {
     const id = String(req.params.id);
     const deleted = await db.transaction(async (tx) => {
-      const [row] = await tx.delete(featured).where(eq(featured.id, id)).returning({ id: featured.id });
+      const [row] = await tx
+        .delete(featured)
+        .where(eq(featured.id, id))
+        .returning({ id: featured.id });
       if (!row) return false;
       await pruneSelection(tx, id, null);
       return true;
     });
-    if (!deleted) return res.status(404).json({ error: "Featured story not found" });
+    if (!deleted)
+      return res.status(404).json({ error: "Featured story not found" });
     const notified = await notifyEdit("Featured story deleted", id);
     res.json({ success: true, notified });
   } catch (err) {
-    console.error("Error deleting featured entry:", err);
+    console.error("Error deleting featured entry");
     res.status(500).json({ error: "Failed to delete entry" });
   }
 });
@@ -145,17 +243,29 @@ router.delete("/admin/featured/:id", requireAdmin, async (req, res) => {
 router.post("/admin/featured/upload-url", requireAdmin, async (req, res) => {
   try {
     const { filename, contentType, fileSize } = req.body ?? {};
-    if (!filename || typeof filename !== "string") return res.status(400).json({ error: "filename is required" });
-    if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType)) return res.status(400).json({ error: "File must be JPG, PNG, or WEBP" });
-    if (!Number.isInteger(fileSize) || fileSize <= 0) return res.status(400).json({ error: "fileSize is required" });
-    if (fileSize > MAX_FEATURED_IMAGE_SIZE) return res.status(400).json({ error: "File exceeds 50MB limit" });
+    if (!filename || typeof filename !== "string")
+      return res.status(400).json({ error: "filename is required" });
+    if (!contentType || !ALLOWED_IMAGE_TYPES.has(contentType))
+      return res.status(400).json({ error: "File must be JPG, PNG, or WEBP" });
+    if (!Number.isInteger(fileSize) || fileSize <= 0)
+      return res.status(400).json({ error: "fileSize is required" });
+    if (fileSize > MAX_FEATURED_IMAGE_SIZE)
+      return res.status(400).json({ error: "File exceeds 50MB limit" });
 
     const fileKey = `featured/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
-    const command = new PutObjectCommand({ Bucket: R2_BUCKET, Key: fileKey, ContentType: contentType, ContentLength: fileSize });
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300, signableHeaders: new Set(["content-type"]) });
+    const command = new PutObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: fileKey,
+      ContentType: contentType,
+      ContentLength: fileSize,
+    });
+    const uploadUrl = await getSignedUrl(r2, command, {
+      expiresIn: 300,
+      signableHeaders: new Set(["content-type"]),
+    });
     res.json({ uploadUrl, fileKey });
   } catch (err) {
-    console.error("Error generating featured upload URL:", err);
+    console.error("Error generating featured upload URL");
     res.status(500).json({ error: "Failed to generate upload URL" });
   }
 });

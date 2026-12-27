@@ -27,7 +27,7 @@ router.get("/settings", publicLimiter, async (_req, res) => {
       deadline: deadline ? new Date(deadline).toISOString() : null,
     });
   } catch (err) {
-    console.error("Error loading settings:", err);
+    console.error("Error loading settings");
     res.status(500).json({ error: "Failed to load settings" });
   }
 });

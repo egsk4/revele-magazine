@@ -36,40 +36,40 @@ function injectMeta(html, meta) {
   const safeDesc = escapeHtml(meta.description.slice(0, 200));
 
   html = rep(html, /<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`);
-  html = rep(html, 
+  html = rep(html,
     /<meta name="description" content="[\s\S]*?">/,
     `<meta name="description" content="${safeDesc}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta property="og:title" content="[\s\S]*?">/,
     `<meta property="og:title" content="${safeTitle}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta property="og:description" content="[\s\S]*?">/,
     `<meta property="og:description" content="${safeDesc}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta property="og:image" content="[\s\S]*?">/,
     `<meta property="og:image" content="${escapeHtml(meta.image)}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta property="og:url" content="[\s\S]*?">/,
-    `<meta property="og:url" content="${meta.url}">`,
+    `<meta property="og:url" content="${escapeHtml(meta.url)}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta name="twitter:title" content="[\s\S]*?">/,
     `<meta name="twitter:title" content="${safeTitle}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta name="twitter:description" content="[\s\S]*?">/,
     `<meta name="twitter:description" content="${safeDesc}">`,
   );
-  html = rep(html, 
+  html = rep(html,
     /<meta name="twitter:image" content="[\s\S]*?">/,
     `<meta name="twitter:image" content="${escapeHtml(meta.image)}">`,
   );
   const head = [
-    `<link rel="canonical" href="${meta.url}">`,
+    `<link rel="canonical" href="${escapeHtml(meta.url)}">`,
     meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : "",
     process.env.GOOGLE_SITE_VERIFICATION
       ? `<meta name="google-site-verification" content="${escapeHtml(process.env.GOOGLE_SITE_VERIFICATION)}">`
@@ -102,12 +102,26 @@ function jsonLd(path, title, description, extra, logo) {
   return { "@context": "https://schema.org", "@graph": [org, site, page, breadcrumb, ...(extra?.nodes || [])] };
 }
 
+// Pages synthesized here may not pass through static response headers.
+// scripts/security.test.mjs checks these against vercel.json.
+const htmlHeaders = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy": "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://revele-magazine.onrender.com https://*.r2.cloudflarestorage.com; connect-src 'self' https://revele-magazine.onrender.com https://*.r2.cloudflarestorage.com; worker-src 'self' blob:; upgrade-insecure-requests",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store"
+};
+
 const NOT_FOUND_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — Révèle</title><meta name="robots" content="noindex"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f5f5f7;font-family:Inter,system-ui,sans-serif;text-align:center}a{color:#c8a06a}h1{font-weight:300}</style></head><body><main><h1>Page not found</h1><p>The page you were looking for doesn't exist.</p><p><a href="/">Back to Révèle</a></p></main></body></html>`;
 const notFound = () =>
-  new Response(NOT_FOUND_HTML, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+  new Response(NOT_FOUND_HTML, { status: 404, headers: htmlHeaders });
 
 const htmlResponse = (html) =>
-  new Response(html, { headers: { "cache-control":"no-store", "content-type": "text/html; charset=utf-8" } });
+  new Response(html, { headers: htmlHeaders });
 
 export default async function middleware(request) {
   const url = new URL(request.url);

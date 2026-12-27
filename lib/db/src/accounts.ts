@@ -34,7 +34,8 @@ ALTER TABLE submissions
  ADD COLUMN IF NOT EXISTS review_history jsonb NOT NULL DEFAULT '[]'::jsonb;
 CREATE INDEX IF NOT EXISTS submissions_owner_date ON submissions(owner_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS submissions_unclaimed_contact ON submissions(lower(btrim(email))) WHERE owner_id IS NULL;
-DELETE FROM photographer_sessions WHERE expires_at<=now();
+ALTER TABLE photographer_sessions ADD COLUMN IF NOT EXISTS last_seen_at timestamptz NOT NULL DEFAULT now();
+DELETE FROM photographer_sessions WHERE expires_at<=now() OR last_seen_at<=now()-interval '30 minutes';
 DELETE FROM photographer_uploads WHERE expires_at<=now();
 DELETE FROM submission_claims WHERE requested_at<now()-interval '30 days' AND COALESCE(expires_at,now())<=now();
 `;

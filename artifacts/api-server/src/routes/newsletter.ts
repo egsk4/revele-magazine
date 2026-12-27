@@ -11,6 +11,7 @@ import { requireAdmin } from "../middleware/requireAdmin";
 const router = Router();
 
 router.post("/newsletter", writeLimiter, async (req, res) => {
+  if(process.env.NEWSLETTER_ENABLED!=="true")return res.status(410).json({error:"Newsletter signups are paused."});
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "A valid email is required" });

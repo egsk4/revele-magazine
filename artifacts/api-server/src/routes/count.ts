@@ -19,7 +19,7 @@ router.get("/count", publicLimiter, async (_req, res) => {
 
     res.json({ count: Number(result[0]?.count ?? 0) });
   } catch (err) {
-    console.error("Error counting submissions:", err);
+    console.error("Error counting submissions");
     res.status(500).json({ error: "Failed to count submissions" });
   }
 });

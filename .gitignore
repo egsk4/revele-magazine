@@ -48,3 +48,17 @@ Thumbs.db
 .cache/
 .local/
 .vercel
+
+# Local credentials and private exports
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.sql.gz
+*.dump
+*.sqlite*
+*.bak
+*.log

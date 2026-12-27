@@ -6,9 +6,9 @@
 // Generates a presigned R2 upload URL. The browser uploads the file
 // directly to R2 using this URL; the file never touches our server.
 
-import {pool} from "@workspace/db";
-import {requireMember} from "../middleware/requireMember";
-import {callOpen,closedMessage} from "../lib/call";
+import { pool } from "@workspace/db";
+import { requireMember } from "../middleware/requireMember";
+import { callOpen, closedMessage } from "../lib/call";
 import { Router } from "express";
 import { uploadLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
@@ -49,12 +49,18 @@ router.post("/upload-url", requireMember, uploadLimiter, async (req, res) => {
       ContentLength: fileSize, // signed: R2 rejects an upload whose size differs from what was declared (and checked above)
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300, signableHeaders: new Set(["content-type"]) }); // 5 min
+    const uploadUrl = await getSignedUrl(r2, command, {
+      expiresIn: 300,
+      signableHeaders: new Set(["content-type"]),
+    }); // 5 min
 
-    await pool.query("INSERT INTO photographer_uploads(object_key,owner_id) VALUES ($1,$2)", [fileKey,res.locals.member.id]);
+    await pool.query(
+      "INSERT INTO photographer_uploads(object_key,owner_id) VALUES ($1,$2)",
+      [fileKey, res.locals.member.id],
+    );
     res.json({ uploadUrl, fileKey });
   } catch (err) {
-    console.error("Error generating upload URL:", err);
+    console.error("Error generating upload URL");
     res.status(500).json({ error: "Failed to generate upload URL" });
   }
 });

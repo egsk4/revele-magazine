@@ -1,3 +1,4 @@
+import { initializeAdmin } from "./lib/adminAuth";
 import { startDiscordQueue } from "./lib/discordQueue";
 import app from "./app";
 import { ensureSchema } from "@workspace/db";
@@ -20,8 +21,9 @@ if (Number.isNaN(port) || port <= 0) {
 // If the migration fails, queries on submissions would fail too, so refuse to start and make the cause obvious in the logs.
 try {
   await ensureSchema();
+  await initializeAdmin();
 } catch (err) {
-  logger.error({ err }, "Database migration failed");
+  logger.error("Database or account initialization failed");
   process.exit(1);
 }
 

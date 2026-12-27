@@ -1,5 +1,6 @@
 import { exportNames } from "../lib/seriesExport";
 import { Router, type Response } from "express";
+import { memberReadLimiter } from "../middleware/rateLimit";
 import { rateLimit } from "express-rate-limit";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
@@ -221,77 +222,92 @@ router.post("/members/logout", requireMember, async (req, res) => {
   res.json({ success: true });
 });
 
-router.post("/members/session", requireMember, async (req, res) => {
-  const { id, username, joined } = res.locals.member;
-  if (req.body?.identityOnly === true)
-    return res.json({ member: { username, joined } });
-  const { rows } = await pool.query(
-    `SELECT id,series,issue,status,created_at AS "createdAt",
+router.post(
+  "/members/session",
+  requireMember,
+  memberReadLimiter,
+  async (req, res) => {
+    const { id, username, joined } = res.locals.member;
+    if (req.body?.identityOnly === true)
+      return res.json({ member: { username, joined } });
+    const { rows } = await pool.query(
+      `SELECT id,series,issue,status,created_at AS "createdAt",
    cardinality(files) AS "photoCount" FROM submissions
    WHERE owner_id=$1 ORDER BY created_at DESC,id DESC`,
-    [id],
-  );
-  res.json({ member: { username, joined }, submissions: rows });
-});
+      [id],
+    );
+    res.json({ member: { username, joined }, submissions: rows });
+  },
+);
 
-router.post("/members/detail", requireMember, async (req, res) => {
-  const { id } = req.body ?? {};
-  if (typeof id !== "string" || id.length > 100) return res.sendStatus(400);
-  const {
-    rows: [entry],
-  } = await pool.query(
-    `SELECT id,series,issue,name,email,instagram,credits,story,status,
+router.post(
+  "/members/detail",
+  requireMember,
+  memberReadLimiter,
+  async (req, res) => {
+    const { id } = req.body ?? {};
+    if (typeof id !== "string" || id.length > 100) return res.sendStatus(400);
+    const {
+      rows: [entry],
+    } = await pool.query(
+      `SELECT id,series,issue,name,email,instagram,credits,story,status,
    created_at AS "createdAt",review_history AS history,files FROM submissions
    WHERE owner_id=$1 AND id::text=$2`,
-    [res.locals.member.id, id],
-  );
-  if (!entry)
-    return res.status(404).json({ error: "This submission is unavailable." });
-  const { files, ...details } = entry;
-  const formats = (files || []).map((key: string) =>
-    SUBMISSION_KEY.test(key) ? key.split(".").pop()?.toUpperCase() : null,
-  );
-  res.json({ entry: { ...details, formats } });
-});
-router.post("/members/photo", requireMember, async (req, res) => {
-  const { id, index, download } = req.body ?? {};
-  if (
-    typeof id !== "string" ||
-    id.length > 100 ||
-    !Number.isInteger(index) ||
-    index < 0 ||
-    index > 99
-  )
-    return res.sendStatus(400);
-  const {
-    rows: [row],
-  } = await pool.query(
-    "SELECT id,name,series,files FROM submissions WHERE owner_id=$1 AND id::text=$2",
-    [res.locals.member.id, id],
-  );
-  const file = row?.files?.[index];
-  if (!file || !SUBMISSION_KEY.test(file))
-    return res.status(404).json({ error: "Photograph unavailable." });
-  const credited = exportNames(row).frames[index];
-  const filename = credited.normalize("NFD").replace(/[^A-Za-z0-9_.-]/g, "");
-  const url = await getSignedUrl(
-    r2,
-    new GetObjectCommand({
-      Bucket: R2_BUCKET,
-      Key: file,
-      ResponseCacheControl: "private, no-store",
-      ResponseContentDisposition:
-        (download ? "attachment" : "inline") +
-        '; filename="' +
-        filename +
-        '"; filename*=UTF-8' +
-        "''" +
-        encodeURIComponent(credited),
-    }),
-    { expiresIn: 120 },
-  );
-  res.json({ url });
-});
+      [res.locals.member.id, id],
+    );
+    if (!entry)
+      return res.status(404).json({ error: "This submission is unavailable." });
+    const { files, ...details } = entry;
+    const formats = (files || []).map((key: string) =>
+      SUBMISSION_KEY.test(key) ? key.split(".").pop()?.toUpperCase() : null,
+    );
+    res.json({ entry: { ...details, formats } });
+  },
+);
+router.post(
+  "/members/photo",
+  requireMember,
+  memberReadLimiter,
+  async (req, res) => {
+    const { id, index, download } = req.body ?? {};
+    if (
+      typeof id !== "string" ||
+      id.length > 100 ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index > 99
+    )
+      return res.sendStatus(400);
+    const {
+      rows: [row],
+    } = await pool.query(
+      "SELECT id,name,series,files FROM submissions WHERE owner_id=$1 AND id::text=$2",
+      [res.locals.member.id, id],
+    );
+    const file = row?.files?.[index];
+    if (!file || !SUBMISSION_KEY.test(file))
+      return res.status(404).json({ error: "Photograph unavailable." });
+    const credited = exportNames(row).frames[index];
+    const filename = credited.normalize("NFD").replace(/[^A-Za-z0-9_.-]/g, "");
+    const url = await getSignedUrl(
+      r2,
+      new GetObjectCommand({
+        Bucket: R2_BUCKET,
+        Key: file,
+        ResponseCacheControl: "private, no-store",
+        ResponseContentDisposition:
+          (download ? "attachment" : "inline") +
+          '; filename="' +
+          filename +
+          '"; filename*=UTF-8' +
+          "''" +
+          encodeURIComponent(credited),
+      }),
+      { expiresIn: 120 },
+    );
+    res.json({ url });
+  },
+);
 
 // A request never confirms whether an address is on file. Only Admin can create
 // the one-time code, addressed to the original submission contact.
@@ -316,6 +332,7 @@ router.get("/admin/member-claims", requireAdmin, async (_req, res) => {
   const { rows } =
     await pool.query(`SELECT c.id,c.email,c.requested_at AS "requestedAt",c.expires_at AS "expiresAt",count(*)::int AS total
   FROM submission_claims c JOIN submissions s ON s.owner_id IS NULL AND lower(btrim(s.email))=c.email
+  WHERE c.requested_at>now()-interval '30 days'
   GROUP BY c.id ORDER BY c.requested_at DESC`);
   res.json({ requests: rows });
 });
@@ -327,7 +344,7 @@ router.post("/admin/member-claims", requireAdmin, async (req, res) => {
     rows: [row],
   } = await pool.query(
     `UPDATE submission_claims c SET code_hash=$2,expires_at=now()+interval '24 hours'
-   WHERE c.id=$1 AND EXISTS(SELECT 1 FROM submissions s WHERE s.owner_id IS NULL AND lower(btrim(s.email))=c.email)
+   WHERE c.id=$1 AND c.requested_at>now()-interval '30 days' AND EXISTS(SELECT 1 FROM submissions s WHERE s.owner_id IS NULL AND lower(btrim(s.email))=c.email)
    RETURNING email,expires_at AS "expiresAt"`,
     [id, digest(normalizeCode(code))],
   );

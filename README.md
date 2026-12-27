@@ -5,12 +5,15 @@
 - `lib/db` — database schema. New columns are added at API start-up by `ensureSchema()`.
 
 ## Environment variables
-**Render (API):** `DATABASE_URL` (add `?sslmode=require`), `ADMIN_PASSWORD`, `ADMIN_TOKEN_SECRET` (long random string, different from the password), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SUBMISSIONS_WEBHOOK`, `NEWSLETTER_WEBHOOK`, `EDITS_WEBHOOK` (submission details, individual status changes and featured story edits).
+For production and verification steps see [Security and access](SECURITY.md).
 
-**Vercel (web):** `SITE_URL`, `API_BASE`, `GOOGLE_SITE_VERIFICATION` (see SEO.md).
+On Render, configure `DATABASE_URL`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `SUBMISSIONS_WEBHOOK` and `EDITS_WEBHOOK`. Use `ADMIN_PASSWORD` to initialize an empty editorial account once. Change the password in Admin and remove that variable after verifying access. Changing it later does not reset the account. The newsletter is paused unless `NEWSLETTER_ENABLED=true` is explicitly set and uses `NEWSLETTER_WEBHOOK`.
+
+On Vercel, see SEO.md for `SITE_URL`, `API_BASE` and `GOOGLE_SITE_VERIFICATION`. Keep database, object storage and webhook credentials on the API service.
 
 ## R2
-Add a lifecycle rule that deletes objects under `submissions/` that are older than 7 days and not attached to a submission, or periodically review the bucket: uploads are only checked when a submission is sent.
+
+Keep the bucket private. Accepted photos, previous originals and temporary uploads share the `submissions/` prefix. A blanket deletion rule could destroy published or submitted images. Only remove an orphan after checking current submission, feature and active upload references and keeping a verified backup.
 
 ## Discord delivery
 
