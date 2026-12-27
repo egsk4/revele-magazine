@@ -4,16 +4,16 @@
 
 import { rateLimit } from "express-rate-limit";
 
-// General public read/write endpoints: settings, count, featured-public, track, newsletter, submit
-// 200 requests per 15 minutes per IP — generous for real visitors and page polling,
-// tight enough to block scripted abuse
-export const publicLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Too many requests. Please try again later." },
-});
+// Each cached, anonymous homepage read gets its own short burst budget.
+// Never let gallery requests exhaust the settings needed to boot the site.
+export const readerLimiter = (limit = 300) =>
+  rateLimit({
+    windowMs: 10_000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Please retry in a few seconds." },
+  });
 
 // File upload URL generation: needs a much higher ceiling since one submission
 // can legitimately make 6-20 requests (one per image) in a short burst
@@ -64,7 +64,7 @@ const budget = (limit: number) =>
   });
 export const privateTraffic = budget(900);
 export const adminTraffic = budget(240);
-export const assetTraffic = budget(240);
+export const assetTraffic = readerLimiter(1200);
 export const memberReadLimiter = rateLimit({
   windowMs: 60000,
   limit: 90,
