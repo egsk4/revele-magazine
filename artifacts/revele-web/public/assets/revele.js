@@ -46,7 +46,7 @@ function go(k) {
   }
   if (k === "admin" && publication.previewing) publication.endPreview();
   closeLightbox();
-  closeModal();
+  if(closeModal()===false){history.replaceState(null,"","/admin");return}
   if (!document.getElementById("p-" + k)) k = "home";
   if (k !== "featured-detail") setPath(pathFor(k));
   S.forEach((s) => (s.hidden = s.id !== "p-" + k));
@@ -257,7 +257,8 @@ function add(list) {
       t.textContent += " (over 300MB)";
       t.className = "bad";
     }
-    if (/tiff?$/i.test(f.name)) ph.textContent = "TIFF, no preview";
+    if(f.key)ph.textContent="Uploaded";
+    else if (/tiff?$/i.test(f.name)) ph.textContent = "TIFF, no preview";
     else {
       const im = new Image(),
         u = URL.createObjectURL(f);
@@ -277,7 +278,7 @@ function add(list) {
     x.onclick = () => {
       picked.splice(picked.indexOf(f), 1);
       li.remove();
-      tally();
+      tally(); void checkpoints.save();
     };
     li.append(ph, t, x);
     sheet.append(li);
@@ -285,7 +286,7 @@ function add(list) {
   tally();
 }
 inp.onchange = () => {
-  add(inp.files);
+  add(inp.files); void checkpoints.save();
   inp.value = "";
 };
 dz.ondragover = (e) => {
@@ -296,7 +297,7 @@ dz.ondragleave = () => dz.classList.remove("over-it");
 dz.ondrop = (e) => {
   e.preventDefault();
   dz.classList.remove("over-it");
-  add(e.dataTransfer.files);
+  add(e.dataTransfer.files);void checkpoints.save();
 };
 const lp = document.createElement("dialog");
 lp.id = "loupe";
@@ -435,7 +436,12 @@ async function uploadFileToR2(file, onProgress) {
     };
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("Upload failed")));
     xhr.onerror = () => reject(new Error("Upload failed"));
-    xhr.send(file);
+    let timer;
+    const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>xhr.abort(),90000)};
+    xhr.upload.addEventListener("progress",arm);
+    xhr.onabort=xhr.ontimeout=()=>reject(new Error("Upload failed"));
+    xhr.onloadend=()=>clearTimeout(timer);
+    xhr.send(file);arm();
   });
 
   return data.fileKey;
@@ -506,21 +512,47 @@ async function submitForm() {
   spin.style.display = "block";
   progressEl.style.display = "block";
   try {
-    const fileKeys = [];
-    for (let i = 0; i < files.length; i++) {
-      if(members.username!==username)throw new Error("Session changed");
-      progressEl.textContent = `Uploading image ${i + 1} of ${files.length}…`;
-      const key = await uploadFileToR2(files[i]);
-      fileKeys.push(key);
+    const state=checkpoints.current;
+    if(!state||state.owner!==username||!await checkpoints.save())throw Error("draft");
+    const intent=state.intent;
+    const stillHere=()=>members.username===username&&state===checkpoints.current;
+    let data=state.pending ? await members.request("receipt",{intent}) : null;
+    if(!data?.id){
+      const fileKeys = [];
+      for(let i=0;i<files.length;i++){
+        if(!stillHere())throw Error("Session changed");
+        const file=files[i];
+        let cached=state.files.get(file);
+        if(!cached||cached.until<=Date.now()){
+          if(file.key)throw Error("expired");
+          progressEl.textContent="Uploading image "+(i+1)+" of "+files.length+"…";
+          const until=Date.now()+23*3600000;
+          const key=await uploadFileToR2(file);
+          if(!stillHere())throw Error("Session changed");
+          cached={key,until};
+          state.files.set(file,cached);
+          if(!await checkpoints.save())throw Error("draft");
+        }
+        fileKeys.push(cached.key);
+      }
+      progressEl.textContent="Finalizing submission…";
+      btnTxt.textContent="Sending…";
+      state.pending=true;
+      if(!stillHere()||!await checkpoints.save())throw Error("draft");
+      try{
+        data=await members.request("submit",{intent,username,name,email,instagram:insta,series:title,credits,story,issue,files:fileKeys,revision,consent:document.getElementById("agree").checked});
+      }catch(err){
+        if(!stillHere())throw err;
+        data=await members.request("receipt",{intent}).catch(()=>null);
+        if(!data?.id){
+          if(err.status===400||err.status===409){
+            for(const file of files)state.files.delete(file);
+          }
+          throw err;
+        }
+      }
     }
-    progressEl.textContent = "Finalizing submission…";
-    btnTxt.textContent = "Sending…";
-
-    if(members.username!==username)throw new Error("Session changed");
-    const data = await members.request("submit", {
-      username,name,email,instagram:insta,series:title,credits,story,issue,files:fileKeys,revision,
-      consent:document.getElementById("agree").checked,
-    });
+    if(!data?.id||!stillHere()||!checkpoints.complete(state))return;
     statusEl.className = "f-status ok";
     publication.count("submitted");
     statusEl.textContent = data.message+" ";
@@ -538,7 +570,7 @@ async function submitForm() {
   } catch (err) {
     if(err.status===403||err.status===409)loadDeadline();
     statusEl.className = "f-status err";
-    statusEl.textContent = err.status ? err.message :
+    statusEl.textContent = err.message==="draft"?"Please resolve the draft warning above before sending.":err.message==="expired"?"Remove expired photos and select them again.":err.status ? err.message :
       err.message === "Upload failed" ? "One or more images failed to upload. Please try again." :
       "We couldn't confirm delivery. Check your connection and your submission status before retrying.";
   } finally {
@@ -993,8 +1025,19 @@ async function deleteSub(id, name) {
   }
 }
 
+function reviewChanged(){
+  return !!adminToken && !!document.querySelector("#modal-overlay.open") &&
+    Array.from(document.querySelectorAll("#modal-content textarea,#modal-content input[id^=ed-]")).some(field=>field.value!==field.defaultValue);
+}
+function abandonReview(){
+  return !reviewChanged() || confirm("Discard unsaved editorial changes?");
+}
+window.addEventListener("beforeunload",event=>{
+  if(reviewChanged()){event.preventDefault();event.returnValue=""}
+});
 function closeModal(e) {
   if (!e || e.target === document.getElementById("modal-overlay") || e.target.classList.contains("modal-close")) {
+    if(!abandonReview())return false;
     detailVersion++;
     document.getElementById("modal-overlay").classList.remove("open");
     if (!$("#p-admin").hidden) {
@@ -1023,6 +1066,7 @@ async function markAsRead(id, btn) {
 
 let detailVersion = 0;
 async function viewSubDetail(id) {
+  if(!abandonReview())return;
   const request = ++detailVersion;
   if (!adminToken) return;
   try {
@@ -1178,9 +1222,14 @@ async function saveSubDetails() {
       document.getElementById("ed-status").textContent = data.error || "Could not save.";
       return;
     }
+    if(window._editSub!==sub || !adminToken)return;
+    for(const [k,value] of Object.entries(body)){
+      const input=document.getElementById("ed-"+k);
+      if(input)input.defaultValue=value;
+    }
     loadAdmin();
     say(data.notified === false ? "Edits saved. Discord delivery unconfirmed." : "Edits saved.");
-    viewSubDetail(sub.id);
+    if(!reviewChanged())viewSubDetail(sub.id);
   } catch (err) {
     document.getElementById("ed-status").textContent = "Network error — not saved.";
   }
@@ -1315,6 +1364,7 @@ async function saveNotes(id) {
   if (!adminToken) return;
   const el = document.getElementById(`notes-${id}`);
   if (!el) return;
+  const savedText=el.value;
   try {
     const response = await fetch(`${API}/api/admin/subs/${encodeURIComponent(id)}/notes`, {
       method: "PATCH",
@@ -1322,7 +1372,8 @@ async function saveNotes(id) {
       body: JSON.stringify({ notes: el.value }),
     });
     if (!response.ok) throw Error();
-    el.defaultValue = el.value;
+    el.defaultValue = savedText;
+    if(el.value!==savedText)return;
     const btn = el.nextElementSibling;
     if (btn) {
       const orig = btn.textContent;

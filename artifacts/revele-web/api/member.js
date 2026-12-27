@@ -14,6 +14,8 @@ const operations = {
   claim: "members/claim",
   upload: "upload-url",
   submit: "submit",
+  receipt:"members/receipt",
+  draftKey:"members/draft-key",
 };
 const COOKIE = "__Host-revele_session";
 const valid = /^[a-zA-Z0-9_-]{43}$/;

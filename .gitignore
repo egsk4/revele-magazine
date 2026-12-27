@@ -62,3 +62,7 @@ Thumbs.db
 *.sqlite*
 *.bak
 *.log
+
+# Cloudflare local development
+.wrangler/
+.dev.vars*

@@ -138,6 +138,7 @@ const members = (() => {
     return data;
   }
   function clearForm() {
+    checkpoints.release();
     draftOwner = null;
     for (const field of $("#sf").querySelectorAll("input,textarea")) {
       if (field.type === "checkbox") field.checked = false;
@@ -188,11 +189,13 @@ const members = (() => {
     }
     root.append(note("Opening your account…"));
     request("session", { identityOnly: k === "submit" })
-      .then((data) => {
+      .then(async (data) => {
         if (serial !== generation) return;
         if (draftOwner && draftOwner !== data.member?.username) clearForm();
         account = data.member || null;
         series = data.submissions || [];
+        if(k==="submit"&&account)await checkpoints.start(account.username,request);
+        if(serial!==generation)return;
         ready = true;
         gate();
         if (!account) return auth();

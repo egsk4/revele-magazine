@@ -9,6 +9,14 @@ CREATE TABLE IF NOT EXISTS photographers(
  auth_epoch integer NOT NULL DEFAULT 0,
  created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS series_receipts(
+ owner_id text NOT NULL REFERENCES photographers(id) ON DELETE CASCADE,
+ intent uuid NOT NULL,
+ submission_id text NOT NULL UNIQUE,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(owner_id,intent)
+);
+ALTER TABLE photographers ADD COLUMN IF NOT EXISTS draft_key text;
 CREATE TABLE IF NOT EXISTS photographer_sessions(
  digest text PRIMARY KEY,
  auth_epoch integer NOT NULL DEFAULT 0,

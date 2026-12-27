@@ -1,3 +1,4 @@
+import capacity from "./capacity";
 // PATH IN YOUR REPO: artifacts/api-server/src/routes/index.ts
 //
 // Mounts all API routes.
@@ -22,6 +23,7 @@ import uploadRouter from "./upload";
 const router = Router();
 
 router.use(healthRouter);
+router.use(capacity);
 router.use(countRouter);
 router.use(newsletterRouter);
 router.use(adminLoginRouter);
