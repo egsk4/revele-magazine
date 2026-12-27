@@ -151,11 +151,18 @@ router.get("/admin/export", requireAdmin, async (_req, res) => {
   }
 });
 
+// Record only public status changes, without dates of internal note or rating edits.
+function reviewChange(status:string){
+  return {status,updatedAt:new Date(),reviewHistory:sql`CASE WHEN ${submissions.status} IS DISTINCT FROM ${status}::text
+    THEN ${submissions.reviewHistory} || jsonb_build_array(jsonb_build_object('status',${status}::text,'at',now()))
+    ELSE ${submissions.reviewHistory} END`};
+}
+
 router.patch("/admin/subs/:id", requireAdmin, async (req, res) => {
   try {
     const { status } = req.body ?? {};
     if (!status || !VALID_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
-    const [row] = await db.update(submissions).set({ status, updatedAt: new Date() }).where(eq(submissions.id, String(req.params.id))).returning({id: submissions.id});
+    const [row] = await db.update(submissions).set(reviewChange(status)).where(eq(submissions.id, String(req.params.id))).returning({id: submissions.id});
     if (!row) return res.status(404).json({error:"Submission not found"});
     const notified = await notifyEdit("Submission status changed to " + status, row.id);
     res.json({ success: true, notified });
@@ -276,7 +283,7 @@ router.post("/admin/subs/bulk", requireAdmin, async (req, res) => {
       await db.delete(submissions).where(inArray(submissions.id, ids));
     } else if (action === "status") {
       if (!status || !VALID_STATUSES.includes(status)) return res.status(400).json({ error: "Invalid status" });
-      await db.update(submissions).set({ status, updatedAt: new Date() }).where(inArray(submissions.id, ids));
+      await db.update(submissions).set(reviewChange(status)).where(inArray(submissions.id, ids));
     } else {
       return res.status(400).json({ error: "Unknown action" });
     }

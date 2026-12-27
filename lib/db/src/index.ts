@@ -1,3 +1,4 @@
+import { accountSchema } from "./accounts";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "./schema";
@@ -55,6 +56,7 @@ export async function ensureSchema(): Promise<void> {
     total integer NOT NULL DEFAULT 0, PRIMARY KEY(day, page, event, device)
   )`);
   await pool.query("DELETE FROM site_metrics WHERE day <= (now() AT TIME ZONE 'UTC')::date-90");
+  await pool.query(accountSchema);
   // Recover only previously attempted, unconfirmed signups, never the full mailing list.
   await pool.query(`INSERT INTO discord_jobs (id, record_id)
     SELECT 'newsletter:'||id::text,id::text FROM newsletter

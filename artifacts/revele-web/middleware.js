@@ -119,6 +119,7 @@ export default async function middleware(request) {
     return Response.redirect(target + clean + url.search, 301);
   }
   const path = url.pathname;
+  if (path === "/account") return Response.redirect(new URL("/status",url.origin),307);
   const featuredMatch = path.match(/^\/featured\/([^/]+)$/);
 
   if (!Object.hasOwn(PAGES,path) && !PRIVATE_PATHS.includes(path) && !featuredMatch) return notFound();

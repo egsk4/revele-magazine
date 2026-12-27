@@ -15,6 +15,7 @@ import settingsRouter from "./settings";
 import homePicksRouter from "./home-picks";
 import featuredPublicRouter from "./featured-public";
 import submitRouter from "./submit";
+import membersRouter from "./members";
 import trackRouter from "./track";
 import uploadRouter from "./upload";
 
@@ -32,6 +33,7 @@ router.use(siteRouter);
 router.use(featuredPublicRouter);
 router.use(homePicksRouter);
 router.use(submitRouter);
+router.use(membersRouter);
 router.use(trackRouter);
 router.use(uploadRouter);
 

@@ -4418,7 +4418,8 @@
       }
     </style>
     <link rel="stylesheet" href="/assets/editorial.css">
-    <link rel="stylesheet" href="/assets/desk.css?v=2">
+    <link rel="stylesheet" href="/assets/desk.css?v=3">
+    <link rel="stylesheet" href="/assets/members.css">
   </head>
   <body>
     <div id="site-notice" hidden></div>
@@ -4432,7 +4433,7 @@
         <a href="/featured">Featured</a>
         <a href="/guidelines">Guidelines</a>
         <a href="/submit">Submit</a>
-        <a href="/status">Status</a>
+        <a href="/status">My account</a>
         <a href="/about">About</a>
       </nav>
       <button id="theme-toggle">Light mode</button>
@@ -4624,6 +4625,7 @@
         <p class="after-call">Thank you for sharing your work with Révèle.</p>
         <a href="/status" class="go after-call">Check status</a>
         <p id="sub-closed-banner" class="closed-banner show">Checking availability…</p>
+        <div class="member-area during-call" id="submit-account"></div>
         <div class="dev" id="sub-form-card" style="display: none">
           <div class="side">
             <div class="form-plate">
@@ -4732,34 +4734,7 @@
         </details>
       </section>
       <section id="p-status" hidden>
-        <div class="mid">
-          <h2>Already submitted?</h2>
-          <form class="trk" id="tracker">
-            <label>Your submission email<input required type="email" id="tracker-email" /></label
-            ><button>Check status</button>
-            <div id="tracker-result" role="status"></div>
-          </form>
-        </div>
-        <h3>What each status means</h3>
-        <ol class="ledger">
-          <li><b>Received</b>Your series arrived.</li>
-          <li><b>Reviewing</b>The editor is looking.</li>
-          <li><b>Shortlist</b>Still in the running.</li>
-          <li><b>Answer</b>Accepted or declined. Everyone hears back.</li>
-        </ol>
-        <dl>
-          <div>
-            <dt>Timing</dt>
-            <dd>7 to 10 days.</dd>
-          </div>
-          <div>
-            <dt>Fix or withdraw</dt>
-            <dd>
-              Write to <a href="mailto:submissions@revelemagazine.com">submissions@revelemagazine.com</a> from the same
-              address.
-            </dd>
-          </div>
-        </dl>
+        <div class="member-area" id="account-area"></div>
       </section>
       <section id="p-about" hidden>
         <p class="lit">A photograph is never just an image. It is a decision, a feeling, a confession.</p>
@@ -4853,7 +4828,7 @@
       </section>
       <section id="p-terms" hidden>
         <h2>Terms of <i>Service</i></h2>
-        <p class="upd">Last updated 26 December 2026.</p>
+        <p class="upd">Last updated 27 December 2026.</p>
         <dl>
           <div>
             <dt>Who</dt>
@@ -4885,6 +4860,9 @@
             You must be 18 or older to submit. If you are under 18, a parent or legal guardian must submit on your
             behalf and agree to these terms for you. Entry is free and open worldwide, at any career stage.
           </p>
+          <h3>Your photographer account</h3>
+          <p>Sign in to submit or see your work. Keep your password and recovery key private. Use your own
+            contact address and link only your own submissions. If you lose access, contact the magazine.</p>
           <h3>3. What you may submit</h3>
           <p>
             A series of photographs and, if you wish, a story and credits, in line with our
@@ -4989,11 +4967,11 @@
       </section>
       <section id="p-privacy" hidden>
         <h2>Privacy <i>Policy</i></h2>
-        <p class="upd">Last updated 26 December 2026.</p>
+        <p class="upd">Last updated 27 December 2026.</p>
         <dl>
           <div>
             <dt>We collect</dt>
-            <dd>Submission details and images, newsletter email, basic technical data.</dd>
+            <dd>Account and submission details, images, newsletter email and basic technical data.</dd>
           </div>
           <div>
             <dt>Shared with</dt>
@@ -5060,8 +5038,16 @@
             Some providers process data outside Qatar. Where that happens we take reasonable steps to make sure your
             data stays protected.
           </p>
+          <h3>Photographer accounts</h3>
+          <p>We store your username, protected password and recovery key hashes, session records and the link to
+            your submissions. For earlier entries, an editor sends a one-time code only to the address on file.
+            Requests expire after 30 days and codes after 24 hours. We use these records to secure your account,
+            show your work and provide status updates. Keep your recovery key and private photo links to yourself.
+            To request account deletion, contact us using the address below. We may need to verify ownership.</p>
           <h3>7. Cookies and similar tools</h3>
           <p>
+            We use an essential, secure session cookie for photographer accounts. It lasts up to 30 days.
+            You can sign out from this device or all devices. Declining analytics does not affect sign-in.
             We store your cookie choice in your browser for six months. If you allow analytics, a temporary flag in
             this tab helps us count visits. We count views, photo opens, contact clicks, status checks, form starts and
             completed submissions by day, page and device category. We report totals for up to 90 days and do not
@@ -5216,9 +5202,11 @@
               <button data-desk="featured" id="editor-toggle">Featured</button>
               <button data-desk="analytics" id="analytics-toggle">Analytics</button>
               <button data-desk="settings">Settings</button>
+              <button data-desk="claims">Access requests</button>
               <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
               <button data-desk="more">More</button>
             </div>
+            <div data-pane="claims" id="member-claims" hidden></div>
             <div data-pane="overview" id="overview" hidden></div>
             <div data-pane="site" id="website" hidden></div>
             <div data-pane="more" id="desk-more" hidden></div>
@@ -5575,8 +5563,9 @@
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
     <script src="/assets/home-picks.js?v=3"></script>
-    <script src="/assets/publication.js?v=2"></script>
-    <script src="/assets/desk.js?v=2"></script>
+    <script src="/assets/publication.js?v=3"></script>
+    <script src="/assets/members.js"></script>
+    <script src="/assets/desk.js?v=3"></script>
     <script src="/assets/site-editor.js?v=2"></script>
     <script>
       "use strict";
@@ -5591,7 +5580,7 @@
 
       const S = [...document.querySelectorAll("section")];
       const up = { opencall: "issue", "featured-detail": "featured", faq: "submit", contact: "", press: "" },
-        alias = { legal: "terms" };
+        alias = { legal: "terms", account: "status" };
 
       let initialRouteDone = false;
       function pathFor(k) {
@@ -5645,6 +5634,7 @@
           k[0].toUpperCase() + k.slice(1);
         if (initialRouteDone) document.title = title + " — Révèle";
         publication.visit(k);
+        members.visit(k);
         initialRouteDone = true;
         scrollTo(0, 0);
         prog();
@@ -5992,10 +5982,7 @@
         );
       }
 
-      $("#tracker").onsubmit = (e) => {
-        e.preventDefault();
-        trackSubmission();
-      };
+
       function copyText(txt) {
         navigator.clipboard.writeText(txt).then(() => alert("Copied to clipboard"));
       }
@@ -6007,14 +5994,7 @@
       const ALLOWED_FILE_TYPES = new Set(["image/jpeg", "image/tiff", "image/png"]);
 
       async function uploadFileToR2(file, onProgress) {
-        const res = await fetch(`${API}/api/upload-url`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filename: file.name, contentType: file.type, fileSize: file.size }),
-        });
-        const data = await res.json();
-        if(res.status===403 || res.status===409) loadDeadline();
-        if (!res.ok) throw Object.assign(new Error(data.error || "Failed to prepare upload"), { status: res.status });
+        const data = await members.request("upload", {filename:file.name,contentType:file.type,fileSize:file.size});
 
         await new Promise((resolve, reject) => {
           const xhr = new XMLHttpRequest();
@@ -6032,7 +6012,7 @@
       }
 
       async function submitForm() {
-        if (!publication.isOpen() || publication.previewing || $("#sf").inert) return;
+        if (!publication.isOpen() || publication.previewing || !members.username || $("#sf").inert) return;
 
         const name = document.getElementById("f-name").value.trim();
         const email = document.getElementById("f-email").value.trim();
@@ -6043,6 +6023,7 @@
         const issue = publication.issueLabel();
         const revision = publication.live?.revision;
         const files = picked.slice();
+        const username = members.username;
         const statusEl = document.getElementById("f-status");
         const btn = document.getElementById("f-btn");
         const btnTxt = document.getElementById("f-btn-txt");
@@ -6097,6 +6078,7 @@
         try {
           const fileKeys = [];
           for (let i = 0; i < files.length; i++) {
+            if(members.username!==username)throw new Error("Session changed");
             progressEl.textContent = `Uploading image ${i + 1} of ${files.length}…`;
             const key = await uploadFileToR2(files[i]);
             fileKeys.push(key);
@@ -6104,35 +6086,19 @@
           progressEl.textContent = "Finalizing submission…";
           btnTxt.textContent = "Sending…";
 
-          const res = await fetch(`${API}/api/submit`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              name,
-              email,
-              instagram: insta,
-              series: title,
-              credits,
-              story,
-              issue,
-              files: fileKeys,
-              revision,
-              consent: document.getElementById("agree").checked,
-            }),
+          if(members.username!==username)throw new Error("Session changed");
+          const data = await members.request("submit", {
+            username,name,email,instagram:insta,series:title,credits,story,issue,files:fileKeys,revision,
+            consent:document.getElementById("agree").checked,
           });
-          const data = await res.json();
-          if (!res.ok) {
-            statusEl.className = "f-status err";
-            if(res.status===403 || res.status===409) loadDeadline();
-            statusEl.textContent = data.error || "Submission failed. Please try again.";
-            return;
-          }
           statusEl.className = "f-status ok";
           publication.count("submitted");
-          statusEl.textContent = data.message + (hiddenPages.has("status") ? "" : " Use the Status page to check your status.");
+          statusEl.textContent = data.message+" ";
+          if(!hiddenPages.has("status"))statusEl.append(el("a",{href:"/status"},"View in My account →"));
           ["f-name", "f-email", "f-insta", "f-title", "f-credits", "f-story"].forEach((id) => {
             document.getElementById(id).value = "";
           });
+          for(const img of sheet.querySelectorAll("img"))if(img.src.startsWith("blob:"))URL.revokeObjectURL(img.src);
           picked = [];
           sheet.replaceChildren();
           tally();
@@ -6140,6 +6106,7 @@
           document.getElementById("agree").checked = false;
           checkBackend();
         } catch (err) {
+          if(err.status===403||err.status===409)loadDeadline();
           statusEl.className = "f-status err";
           statusEl.textContent = err.status ? err.message :
             err.message === "Upload failed" ? "One or more images failed to upload. Please try again." :
@@ -6150,63 +6117,6 @@
           publication.restoreLabel(btnTxt);
           spin.style.display = "none";
           progressEl.style.display = "none";
-        }
-      }
-
-      const STATUS_MESSAGES = {
-        received:
-          "Your submission has been received and is in our queue. We review all submissions in the order they arrive.",
-        reviewing:
-          "Great news — your submission is currently being reviewed by our editorial team. We will be in touch within 7–10 days.",
-        shortlist:
-          "Exciting news — your submission has been placed on our shortlist. A final decision will follow within the next few days.",
-        accepted:
-          "Congratulations — your work has been accepted for publication in Revele. We will contact you shortly with next steps.",
-        declined:
-          "Thank you for sharing your work with us. On this occasion your submission was not selected for this issue. We encourage you to submit new work to future issues.",
-        published: "Your work is scheduled for publication in Revele. Thank you for trusting us with your story.",
-      };
-
-      let trackingRequest = 0;
-      $("#tracker-email").addEventListener("input", () => {
-        trackingRequest++;
-        $("#tracker-result").replaceChildren();
-        $("#tracker-result").classList.remove("show");
-      });
-      async function trackSubmission() {
-        const request = ++trackingRequest;
-        const email = document.getElementById("tracker-email").value.trim().toLowerCase();
-        const resultEl = document.getElementById("tracker-result");
-        if (!email || !email.includes("@")) {
-          resultEl.className = "tracker-result show";
-          resultEl.innerHTML = '<div class="tracker-notfound">Please enter a valid email address.</div>';
-          return;
-        }
-        resultEl.className = "tracker-result show";
-        resultEl.innerHTML = `<div class="tracker-loading"><div class="t-spin"></div><span>Checking your submission…</span></div>`;
-        try {
-          const res = await fetch(`${API}/api/track/${encodeURIComponent(email)}`, {cache:"no-store", signal:AbortSignal.timeout(30000)});
-          const data = await res.json();
-          if (request !== trackingRequest) return;
-          if (!res.ok) throw new Error(data.error || "Server error");
-          if (!data.found) {
-            resultEl.innerHTML = `<div class="tracker-notfound">No submission found for <strong>${escHtml(email)}</strong>.<br>If you submitted recently, please allow a few minutes and try again.</div>`;
-            return;
-          }
-          resultEl.innerHTML = (data.submissions || [data.submission])
-            .map((sub) => {
-              const msg = STATUS_MESSAGES[sub.status] || "Status update pending.";
-              const date = new Date(sub.submitted).toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              });
-              return `<div class="tracker-card-inner"><div class="tracker-status-row"><div class="tracker-series">${escHtml(sub.issue || "Your submission")}</div><span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div><div class="tracker-meta"><span>Submitted: ${date}</span></div><div class="tracker-message">${escHtml(msg)}</div></div>`;
-            })
-            .join("");
-        } catch {
-          if (request !== trackingRequest) return;
-          resultEl.innerHTML = `<div class="tracker-notfound">Could not retrieve status. Please try again.</div>`;
         }
       }
 
@@ -6250,6 +6160,7 @@
       }
 
       function adminLogout(expired = false) {
+        members.clearAdmin();
         desk.logout(expired);
         adminToken = null;
         window._editSub = null;
@@ -6312,6 +6223,7 @@
         if (name === "featured") loadAdminFeatured();
         if (name === "analytics") loadAnalytics();
         desk.open(name);
+        if(name==="claims")members.claimQueue();
         if (name === "alerts" || name === "inbox") loadAlerts();
       }
       document.querySelectorAll("[data-desk]").forEach((b) => (b.onclick = () => showDesk(b.dataset.desk)));
