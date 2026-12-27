@@ -6,7 +6,7 @@
 import { Router } from "express";
 import { contactOf } from "../lib/memberAuth";
 import { requireMember } from "../middleware/requireMember";
-import { memberWriteLimiter } from "../middleware/rateLimit";
+import { memberReadLimiter, memberWriteLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
 import { db, pool } from "@workspace/db";
 import { accepting } from "../lib/publication";
@@ -16,7 +16,7 @@ import { eq, sql } from "drizzle-orm";
 import { dispatchSubmission } from "../lib/discordQueue";
 import { TERMS_VERSION } from "../lib/terms";
 import { InvalidImage, discardCopies, sealSeries } from "../lib/verifiedImage";
-import { SUBMISSION_KEY } from "../lib/uploadKeys";
+import { INCOMING_KEY, SUBMISSION_KEY } from "../lib/uploadKeys";
 
 const LIMITS = {
   name: 200,
@@ -33,9 +33,48 @@ const tooLong = (v: unknown, max: number) =>
 const router = Router();
 class UsedUpload extends Error {}
 
+function validIntent(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  );
+}
+async function receipt(owner: string, intent: string) {
+  const { rows } = await pool.query(
+    "SELECT submission_id FROM series_receipts WHERE owner_id=$1 AND intent=$2",
+    [owner, intent],
+  );
+  return rows[0]?.submission_id as string | undefined;
+}
+const accepted = (id: string) => ({
+  id,
+  message: "Your submission has been received.",
+});
+router.post(
+  "/members/receipt",
+  requireMember,
+  memberReadLimiter,
+  async (req, res) => {
+    const intent = req.body?.intent;
+    if (!validIntent(intent))
+      return res.status(400).json({ error: "Invalid draft ID." });
+    const id = await receipt(res.locals.member.id, intent);
+    res.json(id ? accepted(id) : { id: null });
+  },
+);
 router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
   let sealed: string[] = [];
+  const ownerId: string = res.locals.member.id;
+  const intent = req.body?.intent;
+  if (intent !== undefined && !validIntent(intent))
+    return res.status(400).json({ error: "Invalid draft ID." });
   try {
+    if (intent) {
+      const previous = await receipt(ownerId, intent);
+      if (previous) return res.json(accepted(previous));
+    }
     if (!(await callOpen())) return res.status(403).json(closedMessage);
     const {
       name,
@@ -98,11 +137,11 @@ router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
     const uniqueFiles = [...new Set(files as string[])];
     if (
       uniqueFiles.length !== files.length ||
-      !uniqueFiles.every((k) => SUBMISSION_KEY.test(k))
+      !uniqueFiles.every((k) => SUBMISSION_KEY.test(k) || INCOMING_KEY.test(k))
     ) {
       return res.status(400).json({ error: "Invalid file list." });
     }
-    const ownerId: string = res.locals.member.id;
+
     if (
       req.body.username !== undefined &&
       req.body.username !== res.locals.member.username
@@ -157,6 +196,12 @@ router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
         req.body.revision !== config.revision
       )
         return "changed";
+      if (intent) {
+        const reserved =
+          await tx.execute(sql`INSERT INTO series_receipts(owner_id,intent,submission_id)
+         VALUES (${ownerId},${intent},${submissionId}) ON CONFLICT(owner_id,intent) DO NOTHING RETURNING submission_id`);
+        if (!reserved.rows.length) return "duplicate";
+      }
       // Consume the complete batch exactly once, even on a concurrent retry.
       const keyList = sql.join(
         uniqueFiles.map((key) => sql`${key}`),
@@ -195,6 +240,13 @@ router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
       return true;
     });
     if (saved !== true) await discardCopies(sealed);
+    if (saved === "duplicate") {
+      const previous = await receipt(ownerId, intent);
+      if (previous) return res.json(accepted(previous));
+      return res
+        .status(409)
+        .json({ error: "Check My account before retrying." });
+    }
     if (saved === "closed") return res.status(403).json(closedMessage);
     if (saved === "changed")
       return res.status(409).json({

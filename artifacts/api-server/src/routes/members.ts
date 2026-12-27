@@ -24,6 +24,22 @@ import {
   validPassword,
 } from "../lib/memberAuth";
 const router = Router();
+router.post(
+  "/members/draft-key",
+  requireMember,
+  memberReadLimiter,
+  async (req, res) => {
+    if (req.body?.username !== res.locals.member.username)
+      return res.status(409).json({ error: "Account changed." });
+    const {
+      rows: [owner],
+    } = await pool.query(
+      "UPDATE photographers SET draft_key=COALESCE(draft_key,$2) WHERE id=$1 RETURNING draft_key",
+      [res.locals.member.id, token()],
+    );
+    res.json({ key: owner.draft_key });
+  },
+);
 const message = {
   error: "Too many attempts. Wait a few minutes before trying again.",
 };

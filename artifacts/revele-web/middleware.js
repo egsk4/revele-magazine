@@ -123,7 +123,8 @@ const notFound = () =>
 const htmlResponse = (html) =>
   new Response(html, { headers: htmlHeaders });
 
-export default async function middleware(request) {
+export default function middleware(request){ return renderPage(request,fetch); }
+export async function renderPage(request,readAsset) {
   const url = new URL(request.url);
   // One 301 straight to the canonical form (no chains): strip trailing slashes.
   if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
@@ -151,7 +152,7 @@ export default async function middleware(request) {
       ? API_BASE + "/api/site-images/" + site.media.share.file : SITE_URL + DEFAULT_IMAGE_PATH;
   let html;
   try {
-    const staticRes = await fetch(new URL("/index.html", url.origin));
+    const staticRes = await readAsset(new URL("/index.html", url.origin));
     if (!staticRes.ok) return undefined; // let Vercel's normal handling take over
     html = await staticRes.text();
   } catch {

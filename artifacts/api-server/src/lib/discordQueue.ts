@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { postDiscord, submissionEmbed, type SubmissionAlert } from "./discordWebhook";
+import {
+  postDiscord,
+  submissionEmbed,
+  type SubmissionAlert,
+} from "./discordWebhook";
 
 // Persist record IDs only. Resolve subscriber addresses at delivery so a removed
 // subscription can't be replayed from a stored Discord payload.
@@ -12,7 +16,7 @@ type Job = {
   attempts: number;
 };
 
-async function dispatch(id: string | null = null) {
+async function deliver(id: string | null = null) {
   // Lease a job in one statement. Another process may reclaim it after a crash.
   const {
     rows: [job],
@@ -25,9 +29,13 @@ async function dispatch(id: string | null = null) {
     RETURNING *`,
     [id],
   );
-  if (!job) return "queued";
+  if (!job) return "idle";
 
-  const channel = job.id.startsWith("submission:") ? "submissions" : job.action !== null ? "edits" : "newsletter";
+  const channel = job.id.startsWith("submission:")
+    ? "submissions"
+    : job.action !== null
+      ? "edits"
+      : "newsletter";
   const submission =
     channel === "submissions"
       ? (
@@ -40,21 +48,40 @@ async function dispatch(id: string | null = null) {
       : undefined;
   const subscriber =
     channel === "newsletter"
-      ? (await pool.query<{ email: string }>("SELECT email FROM newsletter WHERE id=$1", [job.record_id])).rows[0]
+      ? (
+          await pool.query<{ email: string }>(
+            "SELECT email FROM newsletter WHERE id=$1",
+            [job.record_id],
+          )
+        ).rows[0]
       : undefined;
-  if ((channel === "submissions" && !submission) || (channel === "newsletter" && !subscriber)) {
+  if (
+    (channel === "submissions" && !submission) ||
+    (channel === "newsletter" && !subscriber)
+  ) {
     await pool.query("DELETE FROM discord_jobs WHERE id=$1", [job.id]);
     return "removed";
   }
 
   const result = submission
-    ? await postDiscord(process.env.SUBMISSIONS_WEBHOOK, submissionEmbed(submission))
-    : await postDiscord(subscriber ? process.env.NEWSLETTER_WEBHOOK : process.env.EDITS_WEBHOOK, {
-        title: job.action ?? "New newsletter subscriber",
-        fields: [{ name: subscriber ? "Email" : "Record", value: subscriber?.email ?? job.record_id }],
-        color: 0xc8a06a,
-        timestamp: job.created_at.toISOString(),
-      });
+    ? await postDiscord(
+        process.env.SUBMISSIONS_WEBHOOK,
+        submissionEmbed(submission),
+      )
+    : await postDiscord(
+        subscriber ? process.env.NEWSLETTER_WEBHOOK : process.env.EDITS_WEBHOOK,
+        {
+          title: job.action ?? "New newsletter subscriber",
+          fields: [
+            {
+              name: subscriber ? "Email" : "Record",
+              value: subscriber?.email ?? job.record_id,
+            },
+          ],
+          color: 0xc8a06a,
+          timestamp: job.created_at.toISOString(),
+        },
+      );
   if (result.ok) {
     if (submission) {
       await pool.query(
@@ -73,26 +100,37 @@ async function dispatch(id: string | null = null) {
         [job.id],
       );
     }
-    console.info("Discord delivery confirmed", { channel, attempts: job.attempts });
+    console.info("Discord delivery confirmed", {
+      channel,
+      attempts: job.attempts,
+    });
     return "sent";
   }
-  const delay = Math.max(result.retryAfter, Math.min(3600, 60 * 2 ** Math.min(6, job.attempts - 1)));
-  await pool.query("UPDATE discord_jobs SET due_at=now()+$2::double precision*interval '1 second' WHERE id=$1", [
-    job.id,
-    delay,
-  ]);
+  const delay = Math.max(
+    result.retryAfter,
+    Math.min(3600, 60 * 2 ** Math.min(6, job.attempts - 1)),
+  );
+  await pool.query(
+    "UPDATE discord_jobs SET due_at=now()+$2::double precision*interval '1 second' WHERE id=$1",
+    [job.id, delay],
+  );
   console.warn("Discord notification deferred", { channel, seconds: delay });
   return "queued";
 }
 
 export function dispatchSubmission(jobId: string) {
-  void dispatch(jobId).catch(() => console.error("Submission notification deferred"));
+  void dispatch(jobId).catch(() =>
+    console.error("Submission notification deferred"),
+  );
 }
 
 export async function notifyEdit(action: string, recordId: string) {
   try {
     const id = randomUUID();
-    await pool.query("INSERT INTO discord_jobs(id, record_id, action) VALUES ($1,$2,$3)", [id, recordId, action]);
+    await pool.query(
+      "INSERT INTO discord_jobs(id, record_id, action) VALUES ($1,$2,$3)",
+      [id, recordId, action],
+    );
     return (await dispatch(id)) === "sent";
   } catch {
     console.error("Could not confirm editorial notification");
@@ -118,7 +156,10 @@ export async function registerSubscriber(email: string) {
     ON CONFLICT DO NOTHING RETURNING id`,
     [randomUUID(), email],
   );
-  if (job) void dispatch(job.id).catch(() => console.error("Newsletter delivery deferred"));
+  if (job)
+    void dispatch(job.id).catch(() =>
+      console.error("Newsletter delivery deferred"),
+    );
 }
 
 export async function resendSubscriber(email: string) {
@@ -134,16 +175,57 @@ export async function resendSubscriber(email: string) {
   return job ? dispatch(job.id) : null;
 }
 
-export function startDiscordQueue() {
-  // One job per tick avoids a burst after an outage or service restart.
-  const tick = async () => {
-    try {
-      await dispatch();
-    } catch {
-      console.error("Discord queue processing failed");
-    } finally {
-      setTimeout(tick, 15000).unref();
+// Normal writes deliver immediately. Reschedule on every local enqueue,
+// even when delivery throws. The watchdog covers other processes or a lost wakeup.
+let timer: NodeJS.Timeout | undefined;
+let next = Infinity,
+  running = false,
+  started = false;
+function schedule(delay: number) {
+  if (!started || Date.now() + delay >= next) return;
+  clearTimeout(timer);
+  next = Date.now() + delay;
+  timer = setTimeout(tick, delay).unref();
+}
+async function dispatch(id: string) {
+  try {
+    return await deliver(id);
+  } finally {
+    schedule(15000);
+  }
+}
+async function tick() {
+  next = Infinity;
+  if (running) {
+    schedule(15000);
+    return;
+  }
+  running = true;
+  try {
+    if ((await deliver()) !== "idle") {
+      schedule(15000);
+      return;
     }
-  };
-  void tick();
+    const {
+      rows: [row],
+    } = await pool.query(
+      "SELECT extract(epoch from (min(due_at)-now()))*1000 AS ms FROM discord_jobs",
+    );
+    const watchdog = 2 * 3600000;
+    schedule(
+      row.ms == null
+        ? watchdog
+        : Math.min(watchdog, Math.max(1000, Math.ceil(Number(row.ms)))),
+    );
+  } catch {
+    console.error("Discord queue processing failed");
+    schedule(60000);
+  } finally {
+    running = false;
+  }
+}
+export function startDiscordQueue() {
+  if (started) return;
+  started = true;
+  schedule(0);
 }

@@ -40,7 +40,7 @@ router.post("/upload-url", requireMember, uploadLimiter, async (req, res) => {
       return res.status(400).json({ error: "File exceeds 300MB limit" });
     }
 
-    const fileKey = `submissions/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
+    const fileKey = `incoming/${randomUUID()}.${EXT_FOR_TYPE[contentType]}`;
 
     const command = new PutObjectCommand({
       Bucket: R2_BUCKET,

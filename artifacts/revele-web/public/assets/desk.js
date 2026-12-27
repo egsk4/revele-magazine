@@ -264,6 +264,27 @@ const desk = (() => {
       );
     const claims=row("claims","Access requests","Checking for older submissions…",()=>showDesk("claims"));
     activity.prepend(claims);
+    const meter=row("analytics","Storage & delivery","Check photo storage, database size and pending alerts",async()=>{
+      const output=meter.querySelector("small");
+      meter.disabled=true;
+      output.textContent="Reading the private bucket…";
+      try{
+        const {bucket:b,databaseBytes,entries,pending,at}=await api("capacity");
+        const size=n=>n>=1e9?(n/1e9).toFixed(2)+" GB":(n/1e6).toFixed(1)+" MB";
+        const lines=[
+          size(b.bytes)+" across "+b.objects+" objects · "+entries+" entries",
+          "Submissions area "+size(b.archive)+" · Site and features "+size(b.site),
+          "Temporary "+size(b.temporary)+" · Older than 48h "+size(b.expired),
+          "Other objects "+size(b.other)+" · Database "+size(databaseBytes),
+          pending+" pending alerts · "+new Date(at).toLocaleTimeString(),
+          "Snapshot only. R2 Standard includes 10 GB-month across the account. Tap to refresh after 5 minutes."
+        ];
+        output.style.cssText="white-space:pre-line;overflow:visible;line-height:1.6;text-overflow:clip;display:block";
+        output.textContent=lines.join("\n");
+      }catch(e){output.textContent=e.message}
+      finally{meter.disabled=false}
+    });
+    activity.append(meter);
     activity.append(
       row("settings", "Admin password", "Change password and sign out all devices", () => openSecurity("password")),
       row("settings", "Two-step sign-in", twoStep ? "On · Manage your authenticator" : "Off · Pair an authenticator app", () => openSecurity(twoStep ? "disable" : "setup")),

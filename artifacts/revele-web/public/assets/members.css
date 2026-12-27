@@ -580,3 +580,7 @@ body:has(#member-photo[open]) {
 #admin-security input[type=checkbox] { accent-color:#d4af79; }
 #admin-security .member-input input { font-size:16px; }
 #admin-step { margin-bottom:16px; }
+
+.rv-away :is(#p-admin,#p-status,#p-submit,#admin-security,#member-photo,#fs-lightbox,#modal-overlay,#photo-editor,#toast),
+.rv-away :is(#p-admin,#p-status,#p-submit,#admin-security,#member-photo,#fs-lightbox,#modal-overlay,#photo-editor,#toast) * { visibility:hidden!important; }
+#draft-state {font-size:14px;line-height:1.6;margin-bottom:15px;color:var(--text-2)}

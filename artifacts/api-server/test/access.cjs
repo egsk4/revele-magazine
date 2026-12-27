@@ -39,6 +39,9 @@ INSERT INTO submissions(id,email,series,name,status,issue,credits,story,files,no
 import { r2 } from './lib/r2';
 export {initializeAdmin} from './lib/adminAuth';
 r2.send=async (command)=>{
+ if(command.input.MaxKeys)return command.input.ContinuationToken?
+  {Contents:[{Key:"submissions/example.jpg",Size:301}],IsTruncated:false}:
+  {Contents:[{Key:"incoming/temp.jpg",Size:99,LastModified:new Date(0)}],IsTruncated:true,NextContinuationToken:"next"};
  const preview=command.input.Range;
  if(preview)return {ETag:'"fixture-etag"',ContentLength:32,ContentRange:'bytes 0-31/2500', ContentType:"image/jpeg", Body:{transformToByteArray:async()=> Buffer.from(global.invalidHeader?"1234567890123456":"ffd8ff"+"00".repeat(29),global.invalidHeader?"utf8":"hex")}};
  if(command.input.CopySource)return {CopyObjectResult:{ETag:'"copied"'}};
@@ -230,6 +233,22 @@ export const server=app;`,
     console.log(
       "PASS registration, claims, private details, history, file controls, old lookup retired",
     );
+    await call("admin/capacity", 401, {}, A, "GET");
+    const storage = await call("admin/capacity", 200, {}, admin, "GET");
+    assert.equal(storage.bucket.bytes, 400);
+    assert.equal(storage.bucket.expired, 99);
+    assert.ok(!JSON.stringify(storage).includes("example.jpg"));
+    const first = await call(
+      "members/draft-key",
+      200,
+      { username: "artist_one" },
+      A,
+    );
+    assert.equal(
+      first.key,
+      (await call("members/draft-key", 200, { username: "artist_one" }, A)).key,
+    );
+    await call("members/draft-key", 409, { username: "artist_one" }, B);
     const files = [];
     for (let i = 0; i < 6; i++) {
       const d = await call(
@@ -238,9 +257,11 @@ export const server=app;`,
         { filename: "test.jpg", fileSize: 2500, contentType: "image/jpeg" },
         A,
       );
+      assert.ok(d.fileKey.startsWith("incoming/"));
       files.push(d.fileKey);
     }
     const payload = {
+      intent: require("node:crypto").randomUUID(),
       name: "Alex",
       series: "Breeze",
       email,
@@ -253,14 +274,28 @@ export const server=app;`,
     global.invalidHeader = true;
     await call("submit", 400, payload, A);
     global.invalidHeader = false;
-    await call("submit", 200, payload, A);
+    const accepted = await call("submit", 200, payload, A);
+    const after = await call("submit", 200, payload, A);
+    assert.equal(accepted.id, after.id);
+    assert.equal(
+      (await call("members/receipt", 200, { intent: payload.intent }, B)).id,
+      null,
+    );
+    assert.equal(
+      (await call("members/receipt", 200, { intent: payload.intent }, A)).id,
+      accepted.id,
+    );
+    assert.equal((await pg.query("SELECT * FROM discord_jobs")).rows.length, 1);
+    console.log(
+      "PASS paginated inventory, access isolation, draft keys, idempotent retry and single job",
+    );
     const storedKeys = (
       await pg.query("select files from submissions where series='Breeze'")
     ).rows[0].files;
     assert.equal(storedKeys.length, 6);
     assert.ok(storedKeys.every((v) => !files.includes(v)));
 
-    await call("submit", 400, payload, A);
+    await call("submit", 400, { ...payload, intent: undefined }, A);
     dashboard = await call("members/session", 200, {}, A);
     assert.equal(dashboard.submissions.length, 2);
     assert.ok(!JSON.stringify(dashboard).includes("fake"));
