@@ -116,6 +116,12 @@ export const server=app;`,
     return data;
   }
   try {
+    for (let i = 0; i < 301; i++) {
+      await call("count", i < 300 ? 200 : 429, {}, "", "GET");
+    }
+    assert.equal((await call("settings", 200, {}, "", "GET")).revision,7);
+    await call("home-picks", 200, {}, "", "GET");
+    console.log("PASS saturated count budget does not block settings or picks");
     const a = { username: "Artist_one", password: "test password for one" },
       b = { username: "Artist_two", password: "test password for two" };
     const cors = await fetch(origin + "/api/healthz", {

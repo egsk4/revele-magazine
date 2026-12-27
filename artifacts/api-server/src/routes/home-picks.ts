@@ -7,7 +7,8 @@ import { featured, settings } from "@workspace/db/schema";
 import { parsePicks, publishedPicks, type PickRef } from "../lib/homePicks";
 import { notifyEdit } from "../lib/discordQueue";
 import { r2, R2_BUCKET } from "../lib/r2";
-import { publicLimiter } from "../middleware/rateLimit";
+import { publicSnapshot } from "../lib/publicSnapshot";
+import { readerLimiter } from "../middleware/rateLimit";
 import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
@@ -40,23 +41,28 @@ async function resolvePicks(
   return publishedPicks(refs, await (tx ? query.for("share") : query));
 }
 
-router.get("/home-picks", publicLimiter, async (_req, res) => {
+const selection = publicSnapshot(async () => {
+  const [row] = await db
+    .select({ picks: settings.homePicks })
+    .from(settings)
+    .where(eq(settings.id, "main"));
+  const picks = await resolvePicks(parsePicks(row?.picks) ?? []);
+  const photos = await Promise.all(
+    picks.map(async ({ key, ...credit }) => ({
+      ...credit,
+      url: await getSignedUrl(
+        r2,
+        new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }),
+        { expiresIn: 3600 },
+      ),
+    })),
+  );
+  return photos;
+});
+
+router.get("/home-picks", readerLimiter(), async (_req, res) => {
   try {
-    const [row] = await db
-      .select({ picks: settings.homePicks })
-      .from(settings)
-      .where(eq(settings.id, "main"));
-    const picks = await resolvePicks(parsePicks(row?.picks) ?? []);
-    const photos = await Promise.all(
-      picks.map(async ({ key, ...credit }) => ({
-        ...credit,
-        url: await getSignedUrl(
-          r2,
-          new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }),
-          { expiresIn: 3600 },
-        ),
-      })),
-    );
+    const photos = await selection.get();
     res.set("Cache-Control", "no-store").json({ photos });
   } catch {
     res.status(500).json({ error: "Could not load the homepage selection." });
@@ -85,6 +91,7 @@ router.put("/admin/home-picks", requireAdmin, async (req, res) => {
           "A selection is no longer in a published, credited story. Refresh Featured and try again.",
       });
     }
+    selection.clear();
     const notified = await notifyEdit("Homepage selection updated", "main");
     res.json({ success: true, notified });
   } catch {

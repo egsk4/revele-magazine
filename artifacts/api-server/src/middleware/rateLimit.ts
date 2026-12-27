@@ -4,9 +4,18 @@
 
 import { rateLimit } from "express-rate-limit";
 
-// General public read/write endpoints: settings, count, featured-public, track, newsletter, submit
-// 200 requests per 15 minutes per IP — generous for real visitors and page polling,
-// tight enough to block scripted abuse
+// Each cached, anonymous homepage read gets its own short burst budget.
+// Never let gallery requests exhaust the settings needed to boot the site.
+export const readerLimiter = () =>
+  rateLimit({
+    windowMs: 10_000,
+    limit: 300,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Please retry in a few seconds." },
+  });
+
+// Featured list and individual stories sign URLs on demand.
 export const publicLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 200,

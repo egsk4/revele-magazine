@@ -1,3 +1,4 @@
+import { clearPublication } from "./settings";
 import { Router } from "express";
 import { db, pool } from "@workspace/db";
 import { settings } from "@workspace/db/schema";
@@ -63,6 +64,7 @@ router.patch("/admin/settings", requireAdmin, async (req, res) => {
       error:
         "The site changed elsewhere. Reload the latest version before publishing.",
     });
+  clearPublication();
   const notified = await notifyEdit(
     "Website settings published",
     "Revision " + updated.revision,
