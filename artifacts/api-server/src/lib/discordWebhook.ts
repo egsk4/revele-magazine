@@ -33,7 +33,9 @@ function clip(text: string, max: number): string {
 
 export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
   const title = embed.title ? clip(embed.title, MAX_TITLE) : undefined;
-  const footer = embed.footer ? { text: clip(embed.footer.text, MAX_FOOTER) } : undefined;
+  const footer = embed.footer
+    ? { text: clip(embed.footer.text, MAX_FOOTER) }
+    : undefined;
   const fields = (embed.fields ?? []).slice(0, MAX_FIELDS).map((f) => ({
     name: clip(String(f.name ?? "").trim() || "—", MAX_NAME),
     value: clip(String(f.value ?? "").trim() || "—", MAX_VALUE), // Discord rejects empty values
@@ -41,10 +43,14 @@ export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
   }));
 
   const total = () =>
-    (title?.length ?? 0) + (footer?.text.length ?? 0) + fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
+    (title?.length ?? 0) +
+    (footer?.text.length ?? 0) +
+    fields.reduce((n, f) => n + f.name.length + f.value.length, 0);
 
   while (total() > MAX_TOTAL && fields.length) {
-    const longest = fields.reduce((a, b) => (b.value.length > a.value.length ? b : a));
+    const longest = fields.reduce((a, b) =>
+      b.value.length > a.value.length ? b : a,
+    );
     if (longest.value.length <= 64) break;
     longest.value = clip(longest.value, Math.floor(longest.value.length / 2));
   }
@@ -52,7 +58,10 @@ export function fitEmbed(embed: DiscordEmbed): DiscordEmbed {
 }
 
 let blockedUntil = 0;
-export async function postDiscord(url: string | undefined, embed: DiscordEmbed) {
+export async function postDiscord(
+  url: string | undefined,
+  embed: DiscordEmbed,
+) {
   if (!url?.trim()) {
     console.warn("Discord webhook is not configured");
     return { ok: false, retryAfter: 3600 };
@@ -63,9 +72,13 @@ export async function postDiscord(url: string | undefined, embed: DiscordEmbed) 
     const target = new URL(url.trim());
     target.searchParams.set("wait", "true");
     const response = await fetch(target, {
+      redirect: "error",
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ embeds: [fitEmbed(embed)], allowed_mentions: { parse: [] } }),
+      body: JSON.stringify({
+        embeds: [fitEmbed(embed)],
+        allowed_mentions: { parse: [] },
+      }),
       signal: AbortSignal.timeout(5000),
     });
     if (response.ok) return { ok: true, retryAfter: 0 };
@@ -76,9 +89,16 @@ export async function postDiscord(url: string | undefined, embed: DiscordEmbed) 
         global?: boolean;
         message?: string;
       };
-      const seconds = Math.max(Number(response.headers.get("retry-after")) || 0, Number(body?.retry_after) || 0);
+      const seconds = Math.max(
+        Number(response.headers.get("retry-after")) || 0,
+        Number(body?.retry_after) || 0,
+      );
       const retryAfter = Math.ceil(seconds || 60);
-      if (body?.global || response.headers.get("x-ratelimit-global") || /global rate limit/i.test(body?.message ?? ""))
+      if (
+        body?.global ||
+        response.headers.get("x-ratelimit-global") ||
+        /global rate limit/i.test(body?.message ?? "")
+      )
         blockedUntil = Date.now() + retryAfter * 1000;
       return { ok: false, retryAfter };
     }
@@ -110,15 +130,28 @@ export function submissionEmbed(row: SubmissionAlert): DiscordEmbed {
     fields: [
       { name: "👤 Photographer", value: row.name, inline: true },
       { name: "📧 Email", value: row.email, inline: true },
-      { name: "📸 Instagram", value: row.instagram ?? "Not provided", inline: true },
+      {
+        name: "📸 Instagram",
+        value: row.instagram ?? "Not provided",
+        inline: true,
+      },
       { name: "📖 Issue", value: row.issue, inline: true },
       { name: "🆔 Submission ID", value: row.id },
-      { name: "🖼️ Images", value: `${row.files?.length ?? 0} file(s)`, inline: true },
+      {
+        name: "🖼️ Images",
+        value: `${row.files?.length ?? 0} file(s)`,
+        inline: true,
+      },
       { name: "🎬 Team Credits", value: row.credits },
       { name: "✍️ Story (optional)", value: row.story ?? "Not provided" },
-      { name: "✅ Consent", value: `Agreed to Terms of Service and Privacy Policy (version ${row.consent_version})` },
+      {
+        name: "✅ Consent",
+        value: `Agreed to Terms of Service and Privacy Policy (version ${row.consent_version})`,
+      },
     ],
-    footer: { text: "Submitted via revelemagazine.com — Revele Submissions System" },
+    footer: {
+      text: "Submitted via revelemagazine.com — Revele Submissions System",
+    },
     timestamp: row.consent_at.toISOString(),
   };
 }

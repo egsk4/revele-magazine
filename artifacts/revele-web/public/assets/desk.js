@@ -264,6 +264,10 @@ const desk = (() => {
       );
     const claims=row("claims","Access requests","Checking for older submissions…",()=>showDesk("claims"));
     activity.prepend(claims);
+    activity.append(
+      row("settings", "Admin password", "Change password and sign out all devices", () => openSecurity("password")),
+      row("settings", "Two-step sign-in", twoStep ? "On · Manage your authenticator" : "Off · Pair an authenticator app", () => openSecurity(twoStep ? "disable" : "setup")),
+    );
     api("member-claims").then(({requests})=>{
       if(epoch!==seq)return;
       const pending=requests.filter(item=>!item.expiresAt||Date.parse(item.expiresAt)<=publication.now()).length;

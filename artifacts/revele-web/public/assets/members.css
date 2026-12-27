@@ -560,3 +560,23 @@ body:has(#member-photo[open]) {
 #member-photo img {
   border-radius: 0;
 }
+#admin-security {
+  background:var(--bg,#111);
+  color:var(--fg,#fafafa);
+  margin:auto; width:min(92vw,460px);
+  padding:24px; border:1px solid var(--line,#545454);
+  max-height:90dvh;
+  --mute:var(--text-2,#ccc);
+}
+#admin-security::backdrop { background:#000b; }
+#admin-security .member-input, #admin-security .member-link{ color:inherit; }
+
+#admin-security [hidden], #admin-step[hidden] { display:none !important; }
+#admin-security { overflow-y:auto; border-radius:22px; }
+#admin-security p, #admin-step p { font-size:14px; line-height:1.5; }
+#admin-security code { display:block; color:inherit; font-size:15px; overflow-wrap:anywhere;
+  padding:12px; margin:10px 0 16px; border:1px solid var(--line,#555); border-radius:12px; user-select:all; }
+#security-pair label { font-size:14px; }
+#admin-security input[type=checkbox] { accent-color:#d4af79; }
+#admin-security .member-input input { font-size:16px; }
+#admin-step { margin-bottom:16px; }

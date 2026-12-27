@@ -36,7 +36,7 @@ export function matchesCode(input: unknown, hash: string) {
 // OWASP scrypt profile with a bounded working set for the shared API server.
 let active = 0;
 export class AuthBusy extends Error {}
-async function derive(password: string, salt: string) {
+export async function derive(password: string, salt: string) {
   if (active >= 3) throw new AuthBusy();
   active++;
   try {
@@ -63,6 +63,7 @@ export async function checkPassword(password: string, stored?: string) {
   return (
     version === "s1" &&
     expected?.length === 128 &&
+    /^[a-f0-9]{128}$/.test(expected) &&
     timingSafeEqual(value, Buffer.from(expected, "hex"))
   );
 }

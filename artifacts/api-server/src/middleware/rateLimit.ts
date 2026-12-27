@@ -20,12 +20,12 @@ export const publicLimiter = rateLimit({
 export const memberWriteLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 10,
-  keyGenerator: (_req,res)=>res.locals.member.id,
+  keyGenerator: (_req, res) => res.locals.member.id,
   legacyHeaders: false,
-  message:{error:"Too many submission attempts. Try again later."}
+  message: { error: "Too many submission attempts. Try again later." },
 });
 export const uploadLimiter = rateLimit({
-  keyGenerator: (_req,res)=>res.locals.member.id,
+  keyGenerator: (_req, res) => res.locals.member.id,
   windowMs: 15 * 60 * 1000,
   limit: 300,
   standardHeaders: true,
@@ -37,6 +37,7 @@ export const uploadLimiter = rateLimit({
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please try again later." },
@@ -49,4 +50,26 @@ export const writeLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
+});
+
+// Apply before parsing bodies or doing session queries. The account proxy
+// shares its egress IP, so use a separate owner limit for private operations.
+const budget = (limit: number) =>
+  rateLimit({
+    limit,
+    windowMs: 60000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many requests. Please try again shortly." },
+  });
+export const privateTraffic = budget(900);
+export const adminTraffic = budget(240);
+export const assetTraffic = budget(240);
+export const memberReadLimiter = rateLimit({
+  windowMs: 60000,
+  limit: 90,
+  keyGenerator: (_req, res) => res.locals.member.id,
+  legacyHeaders: false,
+  standardHeaders: true,
+  message: { error: "Too many account requests. Please try again shortly." },
 });

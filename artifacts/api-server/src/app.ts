@@ -1,10 +1,42 @@
-import express, { type Express, type Request, type Response, type NextFunction } from "express";
+import { allowedOrigin, validJson } from "./lib/requestPolicy";
+import { AuthBusy } from "./lib/memberAuth";
+import {
+  adminTraffic,
+  assetTraffic,
+  privateTraffic,
+} from "./middleware/rateLimit";
+import { requireAdmin } from "./middleware/requireAdmin";
+import express, {
+  type Express,
+  type Request,
+  type Response,
+  type NextFunction,
+} from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
+app.disable("x-powered-by");
+app.set(
+  "env",
+  process.env.NODE_ENV === "development" ? "development" : "production",
+);
+// Mount access checks with the same case handling as the nested Express routers.
+app.use((_req, res, next) => {
+  res.set({
+    "Content-Security-Policy":
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Cache-Control": "private, no-store",
+  });
+  next();
+});
 
 // Trust Render's reverse proxy so express-rate-limit and req.ip correctly read the real client IP
 app.set("trust proxy", 1);
@@ -18,7 +50,9 @@ app.use(
           id: req.id,
           method: req.method,
           // /api/track/<email> would put personal data in the logs
-          url: req.url?.split("?")[0]?.replace(/^\/api\/track\/.*/, "/api/track/[redacted]"),
+          url: req.url
+            ?.split("?")[0]
+            ?.replace(/^\/api\/track\/.*/, "/api/track/[redacted]"),
         };
       },
       res(res) {
@@ -29,53 +63,72 @@ app.use(
     },
   }),
 );
-// Only these origins may call the API from a browser. Vercel preview
-// deployments get a fresh *.vercel.app URL per branch, so those are
-// allowed via pattern match rather than listed individually. Anything
-// else (curl, server-to-server, Postman) isn't affected by CORS at all,
-// this only blocks browser-based requests from other websites.
-const ALLOWED_ORIGINS = [
-  "https://www.revelemagazine.com",
-  "https://revelemagazine.com",
-];
-const VERCEL_PREVIEW_PATTERN = /^https:\/\/[a-z0-9-]+\.vercel\.app$/;
-const isDev = process.env["NODE_ENV"] !== "production";
-
 app.use(
   cors({
     origin(origin, callback) {
-      // No Origin header at all means it's not a cross-site browser request
-      // (curl, server-to-server calls, same-origin requests) — always allow.
-      if (!origin) return callback(null, true);
-      if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
-      if (VERCEL_PREVIEW_PATTERN.test(origin)) return callback(null, true);
-      if (isDev && /^https?:\/\/localhost(:\d+)?$/.test(origin)) {
+      if (allowedOrigin(origin, app.get("env") === "development"))
         return callback(null, true);
-      }
-      callback(new Error(`CORS: origin ${origin} not allowed`));
+      callback(new Error("CORS: denied"));
     },
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Authorization", "Content-Type"],
+    maxAge: 600,
   }),
 );
-app.use((_req, res, next) => {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "no-referrer");
+app.use("/api/admin", adminTraffic, (req, res, next) => {
+  if (req.method === "POST" && req.path === "/login") return next();
+  return requireAdmin(req, res, next);
+});
+app.use(["/api/members", "/api/upload-url", "/api/submit"], privateTraffic);
+app.use("/api/site-images", assetTraffic);
+app.use((req, res, next) => {
+  const hasBody =
+    req.headers["transfer-encoding"] ||
+    Number(req.headers["content-length"]) > 0;
+  if (
+    hasBody &&
+    req.path !== "/api/admin/site-images" &&
+    !req.is("application/json")
+  )
+    return res.status(415).json({ error: "Send JSON." });
   next();
 });
 // A full publication may contain several pages of multilingual copy.
-app.use("/api/admin/settings",express.json({limit:"384kb"}));
+app.use("/api/admin/settings", express.json({ limit: "384kb" }));
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  if (
+    req.body !== undefined &&
+    (!req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      !validJson(req.body))
+  )
+    return res.status(400).json({ error: "Invalid request fields." });
+  next();
+});
 
 app.use("/api", router);
 
 // A rejected CORS origin (or any thrown error) gets a plain JSON reply, not an HTML stack page.
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof AuthBusy)
+    return void res
+      .status(503)
+      .json({ error: "Sign-in is busy. Please try again shortly." });
+  if ("type" in err && err.type === "entity.parse.failed")
+    return void res.status(400).json({ error: "Invalid JSON." });
   if ("type" in err && err.type === "entity.too.large") {
-    res.status(413).json({error:"Upload too large. Choose a smaller file or shorten the text."});
+    res.status(413).json({
+      error: "Upload too large. Choose a smaller file or shorten the text.",
+    });
     return;
   }
-  res.status(err.message.startsWith("CORS:") ? 403 : 500).json({ error: err.message.startsWith("CORS:") ? "Origin not allowed" : "Server error" });
+  res.status(err.message.startsWith("CORS:") ? 403 : 500).json({
+    error: err.message.startsWith("CORS:")
+      ? "Origin not allowed"
+      : "Server error",
+  });
 });
 
 export default app;

@@ -14,8 +14,10 @@ export async function requireMember(
   if (raw) {
     const hash = digest(raw);
     const { rows } = await pool.query(
-      `SELECT p.id,p.username,p.created_at AS "joined" FROM photographer_sessions s
-     JOIN photographers p ON p.id=s.owner_id AND p.auth_epoch=s.auth_epoch WHERE s.digest=$1 AND s.expires_at>now()`,
+      `UPDATE photographer_sessions s SET last_seen_at=now()
+      FROM photographers p WHERE p.id=s.owner_id AND p.auth_epoch=s.auth_epoch
+      AND s.digest=$1 AND s.expires_at>now() AND s.last_seen_at>now()-interval '30 minutes'
+      RETURNING p.id,p.username,p.created_at AS "joined"`,
       [hash],
     );
     if (rows[0]) {

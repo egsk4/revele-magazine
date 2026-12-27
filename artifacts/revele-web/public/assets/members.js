@@ -1,3 +1,35 @@
+// Clear sensitive screens locally, including on return from a suspended mobile tab.
+// Only genuine interaction may extend a session while a long form is being edited.
+function inactivityGuard(expire, refresh) {
+  let last = 0, synced = 0;
+  function check() {
+    if (!last) return;
+    if (Date.now() - last >= 30 * 60 * 1000) {
+      last = 0;
+      expire();
+    }
+  }
+  function input(event) {
+    if (!last || !event.isTrusted || document.hidden) return;
+    check();
+    if (!last) return;
+    last = Date.now();
+    if (last - synced >= 60000) {
+      synced = last;
+      refresh();
+    }
+  }
+  for (const kind of ["pointerdown", "keydown", "touchmove", "wheel", "input"])
+    document.addEventListener(kind, input, {capture:true, passive:true});
+  setInterval(check, 10000);
+  window.addEventListener("pageshow", check);
+  document.addEventListener("visibilitychange", check);
+  return {
+    start() { last = synced = Date.now(); },
+    stop() { last = 0; },
+  };
+}
+
 // Photographer sessions stay in an HttpOnly first-party cookie. Only render
 // personal data on the account page, and release it when leaving that page.
 const members = (() => {
@@ -9,6 +41,22 @@ const members = (() => {
     generation = 0,
     queueVersion = 0,
     ready = false;
+  const idle = inactivityGuard(() => {
+    generation++;
+    clearForm();
+    $("#member-photo")?.remove();
+    ready = false;
+    account = null;
+    series = [];
+    gate();
+    if (root) auth("login", "Your session expired. Sign in again.");
+  }, () => {
+    const serial = generation;
+    request("session", { identityOnly: true }).then(data => {
+      if (serial === generation && (!data.member || (account && data.member.username !== account.username)))
+        visit(page);
+    }).catch(() => {});
+  });
   const box = (className, ...children) => el("div", { className }, ...children);
   const note = (text) => el("p", { className: "member-note" }, text);
   const small = (text) => el("span", { className: "member-label" }, text);
@@ -116,6 +164,7 @@ const members = (() => {
     if (page === "submit") visit(page);
   }
   function visit(k) {
+    idle.stop();
     const serial = ++generation;
     page = k;
     ready = false;
@@ -147,6 +196,7 @@ const members = (() => {
         ready = true;
         gate();
         if (!account) return auth();
+        idle.start();
         if (k === "submit") {
           draftOwner = account.username;
           return submitBar();
@@ -212,7 +262,7 @@ const members = (() => {
       text,
       el("span", { ariaHidden: "true" }, "→"),
     );
-    const f = el("form", { className: "member-form" }, ...fields, error, send);
+    const f = el("form", { className: "member-form", method: "post" }, ...fields, error, send);
     if (publication.previewing) send.disabled = true;
     f.onsubmit = async (e) => {
       e.preventDefault();
@@ -247,6 +297,7 @@ const members = (() => {
     return f;
   }
   function auth(mode = "login", notice = "") {
+    idle.stop();
     const recovering = mode === "recover",
       signup = mode === "signup";
     const photo = publication.media.find((slot) => slot.key === "hero1");
@@ -338,6 +389,7 @@ const members = (() => {
     root.replaceChildren(box("member-auth", lead, right));
   }
   function saveKey(result) {
+    idle.start();
     const status = message();
     const value =
       "Révèle Magazine\nUsername: " +
