@@ -8,7 +8,7 @@ const publication = (() => {
     about: "About",
     contact: "Contact",
     press: "Press",
-    status: "Status",
+    status: "My account",
     guidelines: "Guidelines",
     faq: "FAQ",
     opencall: "Open call",
@@ -354,6 +354,7 @@ const publication = (() => {
     $("#sub-form-card").style.display = state === "open" ? "" : "none";
     $("#sub-closed-banner").classList.toggle("show", state === "unknown");
     $("#f-btn").disabled = previewing;
+    members.callChanged(state);
     nav();
     if (adminToken && !previewing) desk.refreshCall(state);
   }
@@ -619,7 +620,7 @@ const publication = (() => {
         count("form_start");
       }
     });
-    $("#tracker").addEventListener("submit", () => count("status_check"));
+
     setTimeout(() => {
       if (!live) loading();
     }, 850);

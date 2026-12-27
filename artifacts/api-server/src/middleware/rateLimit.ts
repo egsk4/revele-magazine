@@ -17,7 +17,15 @@ export const publicLimiter = rateLimit({
 
 // File upload URL generation: needs a much higher ceiling since one submission
 // can legitimately make 6-20 requests (one per image) in a short burst
+export const memberWriteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (_req,res)=>res.locals.member.id,
+  legacyHeaders: false,
+  message:{error:"Too many submission attempts. Try again later."}
+});
 export const uploadLimiter = rateLimit({
+  keyGenerator: (_req,res)=>res.locals.member.id,
   windowMs: 15 * 60 * 1000,
   limit: 300,
   standardHeaders: true,

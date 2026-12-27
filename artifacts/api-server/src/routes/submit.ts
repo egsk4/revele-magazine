@@ -4,9 +4,10 @@
 // story is optional. consent must be true (agreement to the Terms of Service and Privacy Policy).
 
 import { Router } from "express";
-import { writeLimiter } from "../middleware/rateLimit";
+import {requireMember} from "../middleware/requireMember";
+import { memberWriteLimiter } from "../middleware/rateLimit";
 import { randomUUID } from "crypto";
-import { db } from "@workspace/db";
+import { db,pool } from "@workspace/db";
 import { accepting } from "../lib/publication";
 import {callOpen,closedMessage} from "../lib/call";
 import { submissions, settings } from "@workspace/db/schema";
@@ -22,8 +23,9 @@ const LIMITS = { name: 200, email: 200, instagram: 100, series: 300, credits: 30
 const tooLong = (v: unknown, max: number) => typeof v === "string" && v.trim().length > max;
 
 const router = Router();
+class UsedUpload extends Error {}
 
-router.post("/submit", writeLimiter, async (req, res) => {
+router.post("/submit", requireMember, memberWriteLimiter, async (req, res) => {
   try {
     if (!(await callOpen())) return res.status(403).json(closedMessage);
     const { name, email, instagram, series, credits, story, issue, files, consent } = req.body ?? {};
@@ -33,10 +35,10 @@ router.post("/submit", writeLimiter, async (req, res) => {
     }
 
     if (
-      !name || typeof name !== "string" ||
+      typeof name !== "string" || !name.trim() ||
       !email || typeof email !== "string" || !email.includes("@") ||
-      !series || typeof series !== "string" ||
-      !credits || typeof credits !== "string" ||
+      typeof series !== "string" || !series.trim() ||
+      typeof credits !== "string" || !credits.trim() ||
       !Array.isArray(files) || files.length < 6 || files.length > 20 ||
       !files.every((f: unknown) => typeof f === "string" && f.length > 0)
     ) {
@@ -56,26 +58,33 @@ router.post("/submit", writeLimiter, async (req, res) => {
     if (uniqueFiles.length !== files.length || !uniqueFiles.every((k) => SUBMISSION_KEY.test(k))) {
       return res.status(400).json({ error: "Invalid file list." });
     }
-    // A missing object means the upload never finished. Any other storage error (permissions, network)
-    // must not block every submission, so it is logged and the file is accepted (the key itself is already validated).
-    for (const Key of uniqueFiles) {
+    const ownerId:string = res.locals.member.id;
+    if(req.body.username !== undefined && req.body.username !== res.locals.member.username)
+      return res.status(409).json({error:"Your account changed. Please start a new submission."});
+    const owned = await pool.query("SELECT object_key FROM photographer_uploads WHERE owner_id=$1 AND object_key=ANY($2::text[]) AND expires_at>now()", [ownerId,uniqueFiles]);
+    if(owned.rows.length!==uniqueFiles.length) return res.status(400).json({error:"Uploads have expired or do not belong to this account. Upload the series again."});
+    // Bound concurrency so a 20-photo series doesn't take 20 storage round trips.
+    let total = 0;
+    for (let start = 0; start < uniqueFiles.length; start += 4) {
       try {
-        const h = await r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key }));
-        if ((h.ContentLength ?? 0) <= 0 || (h.ContentLength ?? 0) > MAX_FILE_SIZE || !h.ContentType?.startsWith("image/")) {
-          return res.status(400).json({ error: "One or more uploads are missing or too large. Please try again." });
+        const objects = await Promise.all(uniqueFiles.slice(start, start + 4).map(
+          (Key) => r2.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key })),
+        ));
+        for (const h of objects) {
+          total += h.ContentLength ?? 0;
+          if (!h.ContentLength || h.ContentLength > MAX_FILE_SIZE || total > 1024 ** 3 ||
+              !["image/jpeg", "image/png", "image/tiff"].includes(h.ContentType ?? "")) {
+            return res.status(400).json({ error: "Please check the image formats and file size limits." });
+          }
         }
-      } catch (err) {
-        const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
-        if (e.name === "NotFound" || e.$metadata?.httpStatusCode === 404) {
-          return res.status(400).json({ error: "One or more uploads did not finish. Please try again." });
-        }
-        console.error("Could not verify upload", Key, e.name);
+      } catch {
+        return res.status(503).json({ error: "We could not verify your photographs. Please try again." });
       }
     }
 
     const cleanName = name.trim();
     const cleanSeries = series.trim();
-    const cleanIssue = typeof issue === "string" ? issue.trim() : "Issue 01 — The First Gaze";
+
 
     const cleanStory = typeof story === "string" && story.trim() ? story.trim() : null;
     const cleanInstagram = typeof instagram === "string" && instagram.trim() ? instagram.trim() : null;
@@ -88,7 +97,14 @@ router.post("/submit", writeLimiter, async (req, res) => {
       const [config] = await tx.select().from(settings).where(eq(settings.id, "main")).for("share");
       if (!config || !accepting(config)) return "closed";
       if (req.body.revision !== undefined && req.body.revision !== config.revision) return "changed";
+      // Consume the complete batch exactly once, even on a concurrent retry.
+      const keyList=sql.join(uniqueFiles.map(key=>sql`${key}`),sql`,`);
+      const consumed=await tx.execute(sql`DELETE FROM photographer_uploads WHERE owner_id=${ownerId}
+        AND object_key IN (${keyList}) AND expires_at>now() RETURNING object_key`);
+      if(consumed.rows.length!==uniqueFiles.length) throw new UsedUpload();
+      const cleanIssue=(config.site.issue||"Issue 01")+" — "+(config.site.title||"The First Gaze");
       await tx.insert(submissions).values({
+        ownerId,
         id: submissionId,
         name: cleanName,
         email: email.trim().toLowerCase(),
@@ -111,9 +127,10 @@ router.post("/submit", writeLimiter, async (req, res) => {
     if (saved === "changed") return res.status(409).json({ error: "The site changed while uploading. Review the current issue and terms before sending again." });
     dispatchSubmission(jobId);
 
-    res.json({ message: "Your submission has been received." });
+    res.json({ id:submissionId, message: "Your submission has been received." });
   } catch (err) {
-    console.error("Error saving submission:", err);
+    if(err instanceof UsedUpload)return res.status(409).json({error:"These uploads were already used. Refresh your account before retrying."});
+    console.error("Error saving submission");
     res.status(500).json({ error: "Submission failed. Please try again." });
   }
 });

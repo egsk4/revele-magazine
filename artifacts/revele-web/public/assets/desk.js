@@ -1,6 +1,7 @@
 // Signed-in editorial workspace. Keep secrets and review records out of public settings.
 const desk = (() => {
   const drawings = {
+    claims: "M4 20v-2a6 6 0 0 1 12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 11l2 2 4-5",
     overview: "M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z",
     inbox: "M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5",
     site: "M3 4h18v16H3z M3 9h18 M9 9v11 M6 6.5h.1 M9 6.5h.1",
@@ -99,6 +100,7 @@ const desk = (() => {
           "Deadlines, page visibility and consent",
           () => showDesk("settings"),
         ),
+        row("claims","Access requests","Link earlier submissions",()=>showDesk("claims")),
         row("alerts", "Discord", "Receipts, delivery and retries", () =>
           showDesk("alerts"),
         ),
@@ -114,7 +116,7 @@ const desk = (() => {
     $("#desk-exit").hidden = false;
     $("#p-admin").dataset.tab = name;
     document.body.classList.add("signed-in");
-    const more = ["analytics", "settings", "alerts"].includes(name);
+    const more = ["analytics", "settings", "alerts","claims"].includes(name);
     $(".desk-tabs").classList.toggle("in-more", more);
     if (name === "overview") overview();
     if (name === "analytics") traffic();
@@ -260,6 +262,13 @@ const desk = (() => {
         ),
         hero,
       );
+    const claims=row("claims","Access requests","Checking for older submissions…",()=>showDesk("claims"));
+    activity.prepend(claims);
+    api("member-claims").then(({requests})=>{
+      if(epoch!==seq)return;
+      const pending=requests.filter(item=>!item.expiresAt||Date.parse(item.expiresAt)<=publication.now()).length;
+      claims.querySelector("small").textContent=pending?pending+" awaiting a code":"No new requests";
+    }).catch(()=>claims.querySelector("small").textContent="Open requests to retry");
     const statuses = [
       ["received", "Received"],
       ["reviewing", "In review"],

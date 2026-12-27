@@ -23,7 +23,7 @@ export const PAGES = {
   "/mood": { title: "Mood — The Aesthetic of Révèle", description: "A visual mood board of the tone and texture Révèle is drawn to: the quiet, the overlooked, the tender." },
   "/submit": { title: "Submit Your Photography — Révèle", description: "Submit your photography, and optionally the story behind it, for consideration in an upcoming issue of Révèle." },
   "/guidelines": { title: "Submission Guidelines — Révèle", description: "Review the image formats, series length, team credits and submission requirements for Révèle." },
-  "/status": { title: "Submission Status — Révèle", description: "Track your photography submission using the email address you submitted with." },
+  "/status": { title: "My account — Révèle", description: "Sign in to view your submitted series, photographs and editorial decisions." },
   "/faq": { title: "FAQ — Submitting to Révèle", description: "Answers to common questions about submitting to, and being featured in, Révèle: formats, rights, deadlines and what happens after you submit." },
   "/contact": { title: "Contact Révèle — Editorial Team", description: "Get in touch with the Révèle editorial team about submissions, press and general enquiries." },
   "/terms": { title: "Terms of Service — Révèle", description: "The terms that apply to using the Révèle website and submitting work for publication." },

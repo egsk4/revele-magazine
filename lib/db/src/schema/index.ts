@@ -18,6 +18,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const submissions = pgTable("submissions", {
+  ownerId: text("owner_id"),
+  reviewHistory: jsonb("review_history").$type<{status:string; at:string}[]>().default([]).notNull(),
   id: text("id").primaryKey(),
   name: text("name"),
   email: text("email"),
