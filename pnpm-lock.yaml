@@ -99,8 +99,8 @@ importers:
   .:
     devDependencies:
       prettier:
-        specifier: ^3.9.6
-        version: 3.9.6
+        specifier: ^3.10.3
+        version: 3.10.3
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
@@ -195,7 +195,7 @@ importers:
     devDependencies:
       orval:
         specifier: ^8.54.0
-        version: 8.54.0(@tanstack/react-query@5.101.4(react@19.3.1))(prettier@3.9.6)(zod@4.6.7)
+        version: 8.54.0(@tanstack/react-query@5.101.4(react@19.3.1))(prettier@3.10.3)(zod@4.6.7)
 
   lib/api-zod:
     dependencies:
@@ -1438,8 +1438,8 @@ packages:
     resolution: {integrity: sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==}
     engines: {node: '>=0.10.0'}
 
-  prettier@3.9.6:
-    resolution: {integrity: sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -2670,7 +2670,7 @@ snapshots:
     dependencies:
       wrappy: 1.0.2
 
-  orval@8.54.0(@tanstack/react-query@5.101.4(react@19.3.1))(prettier@3.9.6)(zod@4.6.7):
+  orval@8.54.0(@tanstack/react-query@5.101.4(react@19.3.1))(prettier@3.10.3)(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
       '@orval/angular': 8.54.0
@@ -2699,7 +2699,7 @@ snapshots:
       json5: 2.2.3
       string-argv: 0.3.2
     optionalDependencies:
-      prettier: 3.9.6
+      prettier: 3.10.3
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
@@ -2858,7 +2858,7 @@ snapshots:
     dependencies:
       xtend: 4.0.2
 
-  prettier@3.9.6: {}
+  prettier@3.10.3: {}
 
   pretty-ms@9.3.1:
     dependencies:

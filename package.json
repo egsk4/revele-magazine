@@ -10,7 +10,7 @@
   },
   "private": true,
   "devDependencies": {
-    "prettier": "^3.9.6",
+    "prettier": "^3.10.3",
     "typescript": "~5.9.3"
   }
 }
