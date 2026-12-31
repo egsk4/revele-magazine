@@ -222,11 +222,11 @@ export async function renderPage(request,readAsset) {
   return htmlResponse(
     injectMeta(html, {
       title: meta.title,
-      noindex: !fallback || (id==="submit" && callClosed(publication)),
+      noindex: !fallback || path === "/status" || (id==="submit" && callClosed(publication)),
       description: meta.description,
-      image: defaultImage,
+      image: path === "/issues" ? SITE_URL + "/assets/issue-01-print-cover.jpg" : defaultImage,
       url: canonical,
-      jsonLd: jsonLd(path, meta.title, meta.description,undefined,logo),
+      jsonLd: jsonLd(path, meta.title, meta.description, path === "/issues" ? { nodes: [{ "@type": "PublicationIssue", "@id": SITE_URL + "/issues#issue", name: "The First Gaze", issueNumber: "01", description: "A 48-page fashion and photography magazine featuring nine photographers.", image: SITE_URL + "/assets/issue-01-print-cover.jpg", publisher: { "@id": SITE_URL + "/#organization" }, url: SITE_URL + "/issues", isPartOf: { "@type": "Periodical", name: "RÉVÈLE" } }] } : undefined,logo),
     }),
   );
 }

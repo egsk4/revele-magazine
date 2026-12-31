@@ -3,44 +3,71 @@
   const titles=["Cover","Cover editorial","Contents","Editor’s letter","Portrait","Pretty Awkward — opening","Pretty Awkward — portrait","Pretty Awkward — detail"];
   const pages=titles.map((title,i)=>({title,src:i===0?"/assets/issue-01-print-cover.jpg":"/assets/issue-01-preview/page-"+String(i+1).padStart(2,"0")+".jpg"}));
   const mobile=matchMedia("(max-width:700px)");
-  const stage=document.getElementById("stage"), thumbs=document.getElementById("thumbnails");
-  const prev=document.getElementById("previous"), next=document.getElementById("next"), position=document.getElementById("position"), error=document.getElementById("error");
-  let current=0;
+  const $=id=>document.getElementById(id);
+  const stage=$("stage"), thumbs=$("thumbnails"), view=$("reader-viewport"), index=$("preview-index"), layout=$("layout"), zoom=$("zoom"), fs=$("fullscreen"), indexToggle=$("index-toggle");
+  const prev=$("previous"), next=$("next"), position=$("position"), error=$("error"), reader=document.querySelector(".reader");
+  let current=0, mode="auto", enlarged=false, start=null;
+  const isSingle=()=>mode==="single"||(mode==="auto"&&mobile.matches);
   const makeImage=(i,thumbnail=false)=>{
     const img=document.createElement("img");
-    img.src=pages[i].src;img.alt=thumbnail?"":"Page "+(i+1)+" — "+pages[i].title;
-    img.width=850;img.height=1100;
-    if(thumbnail){img.loading="lazy";img.decoding="async"}
-    else {img.addEventListener("error",()=>{if(img.isConnected)error.hidden=false})}
-    return img;
+    img.alt=thumbnail?"":"Page "+(i+1)+" — "+pages[i].title;
+    img.width=i===0?771:1063;img.height=i===0?1000:1375;
+    img.decoding="async";
+    if(thumbnail)img.loading="lazy";
+    else img.addEventListener("error",()=>{if(img.isConnected)error.hidden=false});
+    img.src=pages[i].src;return img;
   };
   const buttons=pages.map((p,i)=>{
-    const button=document.createElement("button");button.type="button";
-    button.setAttribute("aria-label","Page "+(i+1)+" — "+p.title);
-    button.append(makeImage(i,true),document.createTextNode(String(i+1)));
-    button.addEventListener("click",()=>show(i));thumbs.append(button);return button;
+    const b=document.createElement("button");b.type="button";
+    b.setAttribute("aria-label","Page "+(i+1)+" — "+p.title);
+    b.append(makeImage(i,true),document.createTextNode(String(i+1)));
+    b.addEventListener("click",()=>show(i));thumbs.append(b);return b;
   });
-  function firstIndex(i){return mobile.matches||i===0||i===7?i:i%2===0?i-1:i}
-  function shown(){return !mobile.matches&&current>0&&current<7?[current,current+1]:[current]}
-  function show(i){
+  function firstIndex(i){return isSingle()||i===0||i===7?i:i%2===0?i-1:i}
+  function shown(){return !isSingle()&&current>0&&current<7?[current,current+1]:[current]}
+  function show(i,{hash=true,reset=true}={}){
     current=firstIndex(Math.max(0,Math.min(pages.length-1,i)));
     const list=shown();error.hidden=true;
     stage.classList.toggle("spread",list.length===2);
     stage.replaceChildren(...list.map(i=>makeImage(i)));
     position.textContent=list.length===2?"Pages "+(list[0]+1)+"–"+(list[1]+1)+" of 8":"Page "+(current+1)+" of 8";
-    prev.disabled=current===0;next.disabled=list[list.length-1]===7;
+    prev.disabled=current===0;next.disabled=list.at(-1)===7;
+    layout.textContent=isSingle()?"Two pages":"Single page";
+    layout.setAttribute("aria-pressed",String(isSingle()));
     for(let n=0;n<buttons.length;n++){
       if(list.includes(n))buttons[n].setAttribute("aria-current","page");else buttons[n].removeAttribute("aria-current");
     }
+    index.querySelectorAll("[data-page]").forEach(a=>{if(list.includes(Number(a.dataset.page)-1))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+    if(hash)history.replaceState(null,"","#page-"+(current+1));
+    if(reset){view.scrollLeft=0;view.scrollTop=0}
   }
+  const fromHash=()=>{const m=location.hash.match(/^#page-([1-8])$/);return m?Number(m[1])-1:0};
   prev.addEventListener("click",()=>show(current-1));
   next.addEventListener("click",()=>show(shown().at(-1)+1));
-  document.getElementById("retry").addEventListener("click",()=>show(current));
-  mobile.addEventListener("change",()=>show(current));
+  $("retry").addEventListener("click",()=>show(current));
+  indexToggle.addEventListener("click",()=>{index.hidden=!index.hidden;indexToggle.setAttribute("aria-expanded",String(!index.hidden))});
+  document.querySelectorAll("[data-page]").forEach(a=>a.addEventListener("click",e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();const n=Number(a.dataset.page)-1;
+    if(!index.contains(a))reader.scrollIntoView({block:"start"});
+    index.hidden=true;indexToggle.setAttribute("aria-expanded","false");show(n);
+  }));
+  layout.addEventListener("click",()=>{mode=isSingle()?"spread":"single";show(current)});
+  zoom.addEventListener("click",()=>{enlarged=!enlarged;view.classList.toggle("zoomed",enlarged);zoom.textContent=enlarged?"Fit page":"Zoom in";zoom.setAttribute("aria-pressed",String(enlarged));view.scrollLeft=0;view.scrollTop=0});
+  if(document.fullscreenEnabled&&reader.requestFullscreen){
+    fs.hidden=false;
+    fs.addEventListener("click",async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await reader.requestFullscreen()}catch{fs.hidden=true}});
+    document.addEventListener("fullscreenchange",()=>{fs.textContent=document.fullscreenElement?"Exit full screen":"Full screen"});
+  }
+  mobile.addEventListener("change",()=>{if(mode==="auto")show(current)});
+  addEventListener("hashchange",()=>show(fromHash(),{hash:false}));
+  stage.addEventListener("pointerdown",e=>{if(e.pointerType==="touch"&&!enlarged)start={x:e.clientX,y:e.clientY};});
+  stage.addEventListener("pointerup",e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5){if(dx<0&&!next.disabled)next.click();if(dx>0&&!prev.disabled)prev.click()}});
+  stage.addEventListener("pointercancel",()=>{start=null});
   document.addEventListener("keydown",e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||enlarged)return;
     if(e.key==="ArrowRight"&&!next.disabled){e.preventDefault();next.click()}
     if(e.key==="ArrowLeft"&&!prev.disabled){e.preventDefault();prev.click()}
   });
-  show(0);
+  show(fromHash(),{hash:false});
 })();
