@@ -1,15 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>The First Gaze — RÉVÈLE print preview</title>
-<style>body{background:#1a1a1a;color:#f5f5f7;text-align:center;font:16px Georgia,serif;margin:0;padding:32px 16px}h1{font-weight:400;font-size:2.5rem;color:#c8a06a}img{width:min(80vw,280px);height:auto}a{color:#c8a06a}p{margin:1.2rem auto;max-width:35rem}div{margin:1.3rem auto;max-width:420px}</style>
-</head><body>
-<h1>RÉVÈLE</h1><p>Issue 01 — The First Gaze</p>
-<img src="/assets/issue-01-print-cover.jpg" alt="Issue 01 cover">
-<div title="Peecho" class="peecho-preview-button" data-publication="2549464" data-filetype="pdf" data-new-window="true" data-locale="en_EN">Preview the first eight pages</div>
-<script src="https://d3aln0nj58oevo.cloudfront.net/button/preview/179874647768168673.js"></script>
-<div><a title="Peecho" href="https://www.peecho.com/" class="peecho-print-button" data-filetype="pdf" data-width="213.0" data-height="276.0" data-pages="48" data-publication="2549464" data-locale="en_EN">Order print</a></div>
-<script src="https://d3aln0nj58oevo.cloudfront.net/button/script/179874647768168673.js"></script>
-<p><a href="https://www.peecho.com/print/en/2549464" target="_blank" rel="noopener noreferrer">Open on Peecho / order print edition</a></p>
-</body></html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The First Gaze — RÉVÈLE | Preview</title>
+<link rel="stylesheet" href="/assets/print-reader.css">
+<script src="/assets/print-reader.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <a href="/" class="brand" aria-label="RÉVÈLE homepage">RÉVÈLE</a>
+  <a href="/issues" class="back">← Back to issue</a>
+  <a class="purchase" href="https://www.peecho.com/print/en/2549464" target="_blank" rel="noopener noreferrer">Order print</a>
+</header>
+<main>
+  <div class="intro"><p class="eyebrow">ISSUE 01 · PRINT PREVIEW</p><h1>The First <em>Gaze</em></h1><p>Explore the opening eight pages of the 48-page edition.</p></div>
+  <section class="reader" aria-label="Magazine preview">
+    <div class="toolbar">
+      <button id="previous" type="button" aria-label="Previous page" disabled>← <span>Previous</span></button>
+      <p id="position" role="status" aria-live="polite">Page 1 of 8</p>
+      <button id="next" type="button" aria-label="Next page"> <span>Next</span> →</button>
+    </div>
+    <div id="stage" class="stage" aria-label="Current magazine pages">
+      <img src="/assets/issue-01-print-cover.jpg" width="771" height="1000" alt="Page 1 — RÉVÈLE Issue 01 cover">
+    </div>
+    <p id="error" class="error" role="status" hidden>Unable to load this page. <button type="button" id="retry">Try again</button></p>
+    <nav id="thumbnails" class="thumbnails" aria-label="Choose a preview page"></nav>
+    <noscript><p>JavaScript is disabled. View individual pages:</p><p><a href="/assets/issue-01-print-cover.jpg">1</a> · <a href="/assets/issue-01-preview/page-02.jpg">2</a> · <a href="/assets/issue-01-preview/page-03.jpg">3</a> · <a href="/assets/issue-01-preview/page-04.jpg">4</a> · <a href="/assets/issue-01-preview/page-05.jpg">5</a> · <a href="/assets/issue-01-preview/page-06.jpg">6</a> · <a href="/assets/issue-01-preview/page-07.jpg">7</a> · <a href="/assets/issue-01-preview/page-08.jpg">8</a></p></noscript>
+  </section>
+  <footer><p>Continue the story in print.</p><a class="purchase" href="https://www.peecho.com/print/en/2549464" target="_blank" rel="noopener noreferrer">Order Issue 01 · €20</a><small>Shipping and applicable taxes are calculated at checkout.</small></footer>
+</main>
+</body>
+</html>
