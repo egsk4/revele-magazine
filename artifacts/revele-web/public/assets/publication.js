@@ -381,7 +381,7 @@ const publication = (() => {
       keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        page: active === "featured-detail" ? "article" : active,
+        page: event === "print_click" || event === "print_preview" ? "issue" : active === "featured-detail" ? "article" : active,
         event,
         device,
         consent: true,

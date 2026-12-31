@@ -64,7 +64,7 @@ function go(k) {
     k[0].toUpperCase() + k.slice(1);
   if (initialRouteDone) document.title = title + " — Révèle";
   publication.visit(k);
-  if (k === "issue") window.printEdition?.publicLoad();
+  if (k === "issue" || k === "home") window.printEdition?.publicLoad();
   members.visit(k);
   initialRouteDone = true;
   scrollTo(0, 0);
@@ -647,6 +647,7 @@ function adminLogout(expired = false) {
   members.clearAdmin();
   desk.logout(expired);
   window.printEdition?.clear();
+  window.discountAdmin?.clear();
   adminToken = null;
   window._editSub = null;
   _currentGallery = [];
@@ -708,6 +709,7 @@ function showDesk(name) {
   if (name === "featured") loadAdminFeatured();
   if (name === "analytics") loadAnalytics();
   if (name === "print") window.printEdition?.open();
+  if (name === "discounts") window.discountAdmin?.open();
   desk.open(name);
   if(name==="claims")members.claimQueue();
   if (name === "alerts" || name === "inbox") loadAlerts();
