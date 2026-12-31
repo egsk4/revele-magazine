@@ -4417,10 +4417,10 @@
         }
       }
     
-      .print-edition { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1fr); gap:clamp(28px,7vw,100px); align-items:center; padding:clamp(22px,5vw,72px); background:#1a1a1a; color:#f5f5f7; margin:2rem 0; border:1px solid #c8a06a; }
+      .print-edition { display:grid; grid-template-columns:minmax(0,380px) minmax(0,560px); justify-content:center; gap:clamp(24px,5vw,72px); align-items:center; padding:clamp(22px,4vw,58px); background:#1a1a1a; color:#f5f5f7; margin:2rem 0; border:1px solid #c8a06a; }
       .print-edition[hidden] { display:none; }
       .print-edition:not([hidden]) + .issue-layout { display:none; }
-      .print-edition img { width:100%; max-width:380px; display:block; box-shadow:0 18px 38px #0009; }
+      .print-edition > img { width:100%; max-width:380px; height:auto; aspect-ratio:771 / 1000; object-fit:contain; display:block; align-self:center; justify-self:center; box-shadow:0 18px 38px #0009; }
       .print-edition h2 { color:#f5f5f7; font-size:clamp(2rem,5vw,4.5rem); line-height:1.05; margin:0.8rem 0; }
       .print-edition p { color:#f5f5f7; max-width:34ch; }
       .print-edition .kicker { color:#c8a06a; }
@@ -4447,7 +4447,7 @@
       #discount-admin .discount-actions a { text-decoration:none; }
       #discount-admin .discount-loss { color:#cf6b62; }
 
-      @media(max-width:650px) { .print-edition { grid-template-columns:1fr; padding:24px; } .print-edition img { max-width:285px; margin:auto; } }
+      @media(max-width:740px) { .print-edition { grid-template-columns:minmax(0,1fr); gap:28px; padding:clamp(18px,5vw,24px); } .print-edition > img { max-width:285px; margin:auto; } }
 
     </style>
     <link rel="stylesheet" href="/assets/editorial.css">
