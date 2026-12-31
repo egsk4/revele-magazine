@@ -4416,6 +4416,28 @@
           padding: 14px;
         }
       }
+    
+      .print-edition { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1fr); gap:clamp(28px,7vw,100px); align-items:center; padding:clamp(22px,5vw,72px); background:#1a1a1a; color:#f5f5f7; margin:2rem 0; border:1px solid #c8a06a; }
+      .print-edition[hidden] { display:none; }
+      .print-edition:not([hidden]) + .issue-layout { display:none; }
+      .print-edition img { width:100%; max-width:380px; display:block; box-shadow:0 18px 38px #0009; }
+      .print-edition h2 { color:#f5f5f7; font-size:clamp(2rem,5vw,4.5rem); line-height:1.05; margin:0.8rem 0; }
+      .print-edition p { color:#f5f5f7; max-width:34ch; }
+      .print-edition .kicker { color:#c8a06a; }
+      .print-actions { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0 8px; }
+      .print-actions a { padding:14px 20px; border:1px solid #c8a06a; color:#f5f5f7; font-size:.78rem; text-decoration:none; }
+      .print-actions a:first-child { background:#c8a06a; color:#1a1a1a; }
+      .print-edition small { color:#f5f5f7; opacity:.75; }
+      #print-admin .print-admin-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(115px,1fr)); gap:12px; }
+      #print-admin .print-admin-stats > div { padding:15px; border:1px solid var(--border); }
+      #print-admin .print-admin-stats strong { display:block; font-size:1.6rem; margin-top:8px; }
+      #print-admin .print-order-list { overflow:auto; }
+      #print-admin table { border-collapse:collapse; width:100%; font-size:.8rem; }
+      #print-admin th,#print-admin td { text-align:left; padding:10px; border-bottom:1px solid var(--border); }
+      #print-admin .print-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:12px 0; }
+      #print-admin input { max-width:100%; font:inherit; padding:10px; }
+      @media(max-width:650px) { .print-edition { grid-template-columns:1fr; padding:24px; } .print-edition img { max-width:285px; margin:auto; } }
+
     </style>
     <link rel="stylesheet" href="/assets/editorial.css">
     <link rel="stylesheet" href="/assets/desk.css?v=3">
@@ -4564,6 +4586,18 @@
         </div>
       </section>
       <section id="p-issue" hidden>
+        <div id="print-edition" class="print-edition" hidden>
+          <img src="/assets/issue-01-print-cover.jpg" alt="RÉVÈLE Issue 01 — The First Gaze, photographed cover" width="771" height="1000" loading="lazy">
+          <div><div class="kicker">RÉVÈLE · Issue 01 · Print edition</div>
+            <h2>The First <i>Gaze</i></h2>
+            <p>Nine photographers. Nine perspectives. A 48-page exploration of fashion, culture and identity, in print.</p>
+            <div class="print-actions">
+              <a data-print-checkout href="https://www.peecho.com/print/en/2549464" target="_blank" rel="noopener noreferrer">Order print edition</a>
+              <a data-print-preview href="/assets/print-preview.html" target="_blank" rel="noopener noreferrer">Preview issue</a>
+            </div>
+            <small>€20 · Print on demand. Shipping and applicable taxes are calculated by Peecho at checkout.</small>
+          </div>
+        </div>
         <div class="issue-layout">
           <div class="issue-note">
             <div class="kicker">Issue 01 <span>Preview</span></div>
@@ -5207,11 +5241,13 @@
               <button data-desk="site">Website</button>
               <button data-desk="featured" id="editor-toggle">Featured</button>
               <button data-desk="analytics" id="analytics-toggle">Analytics</button>
+              <button data-desk="print">Print</button>
               <button data-desk="settings">Settings</button>
               <button data-desk="claims">Access requests</button>
               <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
               <button data-desk="more">More</button>
             </div>
+            <div data-pane="print" id="print-admin" hidden></div>
             <div data-pane="claims" id="member-claims" hidden></div>
             <div data-pane="overview" id="overview" hidden></div>
             <div data-pane="site" id="website" hidden></div>
@@ -5590,11 +5626,12 @@
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
     <script src="/assets/home-picks.js?v=3"></script>
-    <script src="/assets/publication.js?v=3"></script>
+    <script src="/assets/publication.js?v=4"></script>
     <script src="/assets/members.js?v=3"></script>
-    <script src="/assets/desk.js?v=5"></script>
+    <script src="/assets/desk.js?v=6"></script>
     <script src="/assets/site-editor.js?v=2"></script>
     <script src="/assets/checkpoints.js"></script>
-    <script src="/assets/revele.js?v=3"></script>
+    <script src="/assets/revele.js?v=4"></script>
+    <script src="/assets/print-edition.js?v=1"></script>
   </body>
 </html>

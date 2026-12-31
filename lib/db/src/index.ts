@@ -84,6 +84,14 @@ export async function ensureSchema(): Promise<void> {
   await pool.query(
     "DELETE FROM site_metrics WHERE day <= (now() AT TIME ZONE 'UTC')::date-90",
   );
+  await pool.query(`CREATE TABLE IF NOT EXISTS print_settings (
+    id integer PRIMARY KEY CHECK (id=1), enabled boolean NOT NULL DEFAULT false
+  )`);
+  await pool.query("INSERT INTO print_settings(id,enabled) VALUES (1,true) ON CONFLICT DO NOTHING");
+  await pool.query(`CREATE TABLE IF NOT EXISTS print_orders (
+    order_id text PRIMARY KEY, status text NOT NULL, copies integer NOT NULL,
+    currency text, created_at timestamptz, updated_at timestamptz NOT NULL DEFAULT now()
+  )`);
   await pool.query(accountSchema);
   // Recover only previously attempted, unconfirmed signups, never the full mailing list.
   await pool.query(`INSERT INTO discord_jobs (id, record_id)
@@ -101,3 +109,4 @@ export async function ensureSchema(): Promise<void> {
   if (recovered.rowCount)
     console.info("Recovered submission notifications", recovered.rowCount);
 }
+

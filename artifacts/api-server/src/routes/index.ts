@@ -20,6 +20,8 @@ import membersRouter from "./members";
 import trackRouter from "./track";
 import uploadRouter from "./upload";
 
+import printRouter from "./print";
+
 const router = Router();
 
 router.use(healthRouter);
@@ -38,5 +40,6 @@ router.use(submitRouter);
 router.use(membersRouter);
 router.use(trackRouter);
 router.use(uploadRouter);
+router.use(printRouter);
 
 export default router;

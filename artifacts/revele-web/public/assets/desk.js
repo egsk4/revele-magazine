@@ -6,6 +6,7 @@ const desk = (() => {
     inbox: "M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5",
     site: "M3 4h18v16H3z M3 9h18 M9 9v11 M6 6.5h.1 M9 6.5h.1",
     featured: "M3 4h18v16H3z M3 16l5-5 4 4 4-6 5 7 M8 8h.1",
+    print: "M4 4h16v16H4z M7 4v16 M10 8h7 M10 12h7",
     analytics: "M4 20v-6m5 6V9m6 11V4m5 16V7",
     alerts: "M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20q2 3 4 0",
     settings:
@@ -88,6 +89,7 @@ const desk = (() => {
       heading("More", "Editorial tools"),
       box(
         "panel routes",
+        row("print", "Print edition", "Peecho orders and storefront", () => showDesk("print")),
         row(
           "analytics",
           "Analytics",
@@ -116,7 +118,7 @@ const desk = (() => {
     $("#desk-exit").hidden = false;
     $("#p-admin").dataset.tab = name;
     document.body.classList.add("signed-in");
-    const more = ["analytics", "settings", "alerts","claims"].includes(name);
+    const more = ["analytics", "settings", "alerts","claims","print"].includes(name);
     $(".desk-tabs").classList.toggle("in-more", more);
     if (name === "overview") overview();
     if (name === "analytics") traffic();
@@ -536,3 +538,4 @@ const desk = (() => {
     api,
   };
 })();
+

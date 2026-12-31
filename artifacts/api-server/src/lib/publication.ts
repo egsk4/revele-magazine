@@ -138,6 +138,8 @@ export function metric(body: unknown) {
       "visit",
       "photo",
       "form_start",
+      "print_click",
+      "print_preview",
       "submitted",
       "contact",
       "status_check",
@@ -148,3 +150,4 @@ export function metric(body: unknown) {
     return null;
   return { page, event, device };
 }
+

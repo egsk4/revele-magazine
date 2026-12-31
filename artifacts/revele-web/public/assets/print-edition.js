@@ -1,0 +1,99 @@
+"use strict";
+(() => {
+  const panel = document.getElementById("print-admin");
+  const storefront = document.getElementById("print-edition");
+  const dashboard = "https://www.peecho.com/dashboard/applications/publication/edit?publicationId=2549464";
+  const checkout = "https://www.peecho.com/print/en/2549464";
+  let generation = 0;
+  const node = (tag, text, cls) => {
+    const x = document.createElement(tag);
+    if (text != null) x.textContent = text;
+    if (cls) x.className = cls;
+    return x;
+  };
+  const link = (label, href) => {
+    const a = node("a", label, "btn btn-ghost");
+    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
+  };
+  const button = (label, callback) => {
+    const b = node("button",label,"btn btn-ghost");
+    b.type = "button"; b.onclick = callback; return b;
+  };
+  async function publicLoad() {
+    try {
+      const response = await fetch(API + "/api/print-edition", {cache:"no-store"});
+      if (!response.ok) throw Error();
+      storefront.hidden = (await response.json()).enabled !== true;
+    } catch { storefront.hidden = true; }
+  }
+  async function open() {
+    const current = ++generation;
+    panel.replaceChildren(node("h2","Print edition","desk-heading"),node("p","Loading print settings…"));
+    try {
+      const data = await desk.api("print-edition");
+      if (current !== generation || !adminToken) return;
+      render(data);
+    } catch (e) {
+      if (current !== generation || !adminToken) return;
+      panel.replaceChildren(node("h2","Print edition","desk-heading"),node("p",e.message),button("Retry",open));
+    }
+  }
+  function render(data) {
+    const heading = node("h2","Print edition","desk-heading");
+    const desc = node("p","Issue 01 · The First Gaze · 48 pages · Peecho publication 2549464","desk-note");
+    const card = node("div",null,"desk-card");
+    card.append(node("h3", "Storefront"));
+    const status = node("p",data.enabled ? "Print storefront is live." : "Print storefront is hidden.","desk-note");
+    const controls = node("div",null,"print-controls");
+    const toggle = button(data.enabled ? "Hide storefront" : "Publish storefront",async () => {
+      if (!data.enabled && !confirm("Confirm the €20 Peecho listing and physical proof are ready before showing the public order link.")) return;
+      toggle.disabled = true;
+      try { await desk.api("print-edition","PATCH",{enabled:!data.enabled}); await publicLoad(); await open(); }
+      catch(e) { status.textContent=e.message; toggle.disabled=false; }
+    });
+    controls.append(toggle,link("Peecho publication",dashboard),link("Test checkout",checkout),link("Preview widget","/assets/print-preview.html"));
+    card.append(status,controls,node("p","Price, shipping, refunds and production are managed in Peecho. Hiding the storefront does not disable separately shared checkout links.","desk-note"));
+    const analytics = node("div",null,"desk-card");
+    analytics.append(node("h3","Reader activity · last 30 days"));
+    const stats=node("div",null,"print-admin-stats");
+    for (const [label,event] of [["Checkout clicks","print_click"],["Preview clicks","print_preview"]]) {
+      const stat=node("div",label);
+      stat.append(node("strong",String(data.metrics.find(m=>m.event===event)?.total ?? 0)));
+      stats.append(stat);
+    }
+    analytics.append(stats,node("p","Consent-based website clicks only; not purchases or unique visitors.","desk-note"));
+    const orders=node("div",null,"desk-card");
+    orders.append(node("h3","Verified Peecho orders"),node("p",data.apiConfigured ? "Merchant API configured." : "Merchant API not configured. Set PEECHO_MERCHANT_API_KEY on Render.","desk-note"),node("p",data.webhookConfigured ? "Webhook credentials configured; delivery must be tested in Peecho." : "Webhook not configured. Set PEECHO_SECRET_KEY and register the callback in Peecho.","desk-note"));
+    const lookup=node("form",null,"print-controls");
+    const input=node("input");
+    input.placeholder="Peecho order ID"; input.setAttribute("aria-label","Peecho order ID"); input.inputMode="numeric"; input.pattern="[0-9]{1,18}"; input.maxLength=18; input.required=true;
+    const submit=node("button","Sync order","btn btn-gold"); submit.type="submit"; submit.disabled=!data.apiConfigured;
+    const message=node("p",null,"desk-note"); message.setAttribute("role","status");
+    lookup.append(input,submit);
+    lookup.onsubmit=async e=>{
+      e.preventDefault(); submit.disabled=true; message.textContent="Verifying order…";
+      try { await desk.api("print-edition/refresh","POST",{id:input.value.trim()}); await open(); }
+      catch(e) {message.textContent=e.message;submit.disabled=false;}
+    };
+    orders.append(lookup,message);
+    const counts=node("div",null,"print-admin-stats");
+    for (const row of data.totals) {
+      const cell=node("div",row.status); cell.append(node("strong",String(row.orders)),node("small",row.copies+" copies")); counts.append(cell);
+    }
+    if(data.totals.length) orders.append(counts);
+    else orders.append(node("p","No verified orders synced yet. This is not an account-wide sales total.","desk-note"));
+    if(data.orders.length) {
+      const wrapper=node("div",null,"print-order-list"), table=node("table"), head=node("thead"), hr=node("tr");
+      for(const title of ["Order","Status","Copies","Last synced"]) hr.append(node("th",title));
+      head.append(hr); table.append(head); const body=node("tbody");
+      for(const item of data.orders) {
+        const tr=node("tr"); for(const value of [item.id,item.status,item.copies,new Date(item.updated).toLocaleString()]) tr.append(node("td",String(value))); body.append(tr);
+      }
+      table.append(body); wrapper.append(table); orders.append(wrapper);
+    }
+    orders.append(node("p","Only orders verified for this publication are retained. Sync historical orders by ID. Revenue and payout reports remain in Peecho.","desk-note"));
+    panel.replaceChildren(heading,desc,card,analytics,orders,button("Refresh",open));
+  }
+  window.printEdition={open,publicLoad,clear(){generation++; panel.replaceChildren();}};
+  publicLoad();
+})();
