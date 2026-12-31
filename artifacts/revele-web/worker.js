@@ -95,6 +95,9 @@ export default {
       answer,
     );
     for (const { key, value } of policies) result.headers.set(key, value);
+    if (new URL(request.url).pathname === "/assets/print-preview.html") {
+      for (const {key,value} of config.headers[1].headers) result.headers.set(key,value);
+    }
     if (!result.headers.has("Cache-Control"))
       result.headers.set("Cache-Control", "no-store");
     return result;

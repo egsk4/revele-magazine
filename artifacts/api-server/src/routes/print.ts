@@ -1,0 +1,76 @@
+import { Router } from "express";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { pool } from "@workspace/db";
+import { rateLimit } from "express-rate-limit";
+import { requireAdmin } from "../middleware/requireAdmin";
+
+const router = Router();
+const publication = "2549464";
+const key = () => process.env.PEECHO_MERCHANT_API_KEY;
+const secret = () => process.env.PEECHO_SECRET_KEY;
+const orderId = (value: unknown) => /^\d{1,18}$/.test(String(value ?? ""));
+const clean = (v: unknown, max = 100) => typeof v === "string" ? v.slice(0, max) : "";
+const throttled = rateLimit({ windowMs: 60000, limit: 45, legacyHeaders: false });
+
+async function configuration() {
+  const { rows } = await pool.query("SELECT enabled FROM print_settings WHERE id=1");
+  return { enabled: rows[0]?.enabled === true };
+}
+
+// Fetch only from the documented Peecho production endpoint. Never log the key,
+// response payload, addresses or order-reference strings; retain only issue data.
+async function refreshOrder(id: string) {
+  if (!key()) throw new Error("Not configured");
+  const url = new URL("https://www.peecho.com/rest/v3/order/details");
+  url.searchParams.set("merchantApiKey", key()!);
+  url.searchParams.set("orderId", id);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: "error", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Order lookup failed");
+  const data = await response.json();
+  const items = Array.isArray(data.item_price_data) ? data.item_price_data : [data.item_price_data];
+  const selected = items.filter((item: any) => item && String(item.publication_id) === publication);
+  if (!selected.length || String(data.order_id) !== id) throw new Error("Order does not match publication");
+  const copies = selected.reduce((sum: number, item: any) => sum + (Number.isSafeInteger(Number(item.quantity)) && Number(item.quantity) > 0 ? Number(item.quantity) : 0), 0);
+  const status = clean(data.order_state);
+  if (!status || copies < 1 || copies > 100000) throw new Error("Incomplete order");
+  const currency = /^[A-Z]{3}$/.test(data.currency) ? data.currency : null;
+  const created = Date.parse(data.created_date);
+  await pool.query(`INSERT INTO print_orders(order_id,status,copies,currency,created_at,updated_at)
+    VALUES ($1,$2,$3,$4,$5,now()) ON CONFLICT(order_id) DO UPDATE
+    SET status=excluded.status,copies=excluded.copies,currency=excluded.currency,
+    created_at=excluded.created_at,updated_at=now()`, [id,status,copies,currency,Number.isFinite(created) ? new Date(created) : null]);
+}
+
+router.get("/print-edition", async (_req,res) => {
+  res.json(await configuration());
+});
+router.get("/admin/print-edition", requireAdmin, async (_req,res) => {
+  const config = await configuration();
+  const { rows: orders } = await pool.query("SELECT order_id AS id,status,copies,currency,created_at AS created,updated_at AS updated FROM print_orders ORDER BY updated_at DESC LIMIT 100");
+  const { rows: totals } = await pool.query("SELECT status,COUNT(*)::int AS orders,SUM(copies)::int AS copies FROM print_orders GROUP BY status ORDER BY status");
+  const { rows: metrics } = await pool.query("SELECT event,COALESCE(SUM(total),0)::int AS total FROM site_metrics WHERE page='issue' AND event IN ('print_click','print_preview') AND day>(now() AT TIME ZONE 'UTC')::date-30 GROUP BY event");
+  res.json({ ...config, apiConfigured: !!key(), webhookConfigured: !!key() && !!secret(), orders, totals, metrics });
+});
+router.patch("/admin/print-edition", requireAdmin, async (req,res) => {
+  if (typeof req.body?.enabled !== "boolean") return res.status(400).json({error:"Choose enabled or disabled."});
+  await pool.query("INSERT INTO print_settings(id,enabled) VALUES (1,$1) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled", [req.body.enabled]);
+  res.json(await configuration());
+});
+router.post("/admin/print-edition/refresh", requireAdmin, throttled, async (req,res) => {
+  if (!key()) return res.status(503).json({error:"Configure the Peecho merchant API key on Render first."});
+  if (!orderId(req.body?.id)) return res.status(400).json({error:"Enter a valid Peecho order ID."});
+  try { await refreshOrder(String(req.body.id)); res.json({success:true}); }
+  catch { res.status(502).json({error:"Peecho order could not be verified for Issue 01."}); }
+});
+router.post("/print-webhook", throttled, async (req,res) => {
+  if (!key() || !secret()) return res.sendStatus(503);
+  const { order_id, signature } = req.body ?? {};
+  if (!orderId(order_id) || typeof signature !== "string" || !/^[a-fA-F0-9]{64}$/.test(signature)) return res.sendStatus(400);
+  const expected = createHash("sha256").update(secret()! + String(order_id)).digest();
+  if (!timingSafeEqual(expected, Buffer.from(signature,"hex"))) return res.sendStatus(403);
+  // The signature covers only the ID. Always query the merchant-authorized API
+  // for the current state rather than trusting status, amounts or customer data.
+  try { await refreshOrder(String(order_id)); res.sendStatus(204); }
+  catch { res.sendStatus(502); }
+});
+export default router;

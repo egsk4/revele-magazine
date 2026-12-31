@@ -611,7 +611,9 @@ const publication = (() => {
         modal.scrollTop = 0;
       };
     document.addEventListener("click", (e) => {
-      if (e.target.closest('a[href^="mailto:"],a[href^="https:"]'))
+      if (e.target.closest("[data-print-checkout]")) count("print_click");
+      else if (e.target.closest("[data-print-preview]")) count("print_preview");
+      else if (e.target.closest('a[href^="mailto:"],a[href^="https:"]'))
         count("contact");
     });
     $("#sf").addEventListener("input", () => {
@@ -667,3 +669,4 @@ const publication = (() => {
     },
   };
 })();
+
