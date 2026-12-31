@@ -6,7 +6,8 @@ export default async function handler(_req, res) {
   // Static pages have no reliable modified date, so no <lastmod> rather than a made-up one.
   const config = await readPublication();
   const hidden = config?.hiddenPages ?? ["mood"];
-  const urls = Object.keys(PAGES).filter(p => !hidden.includes(pageId(p)) && !(p === "/submit" && callClosed(config))).map((p) => ({ loc: SITE_URL + p }));
+  const urls = Object.keys(PAGES).filter(p => p !== "/status" && !hidden.includes(pageId(p)) && !(p === "/submit" && callClosed(config))).map((p) => ({ loc: SITE_URL + p }));
+  if (!hidden.includes("issue")) urls.push({loc: SITE_URL + "/assets/print-preview.html"});
   if (!hidden.includes("featured")) try {
     const r = await fetch(`${API_BASE}/api/featured`, { signal: AbortSignal.timeout(5000) });
     if (r.ok) {

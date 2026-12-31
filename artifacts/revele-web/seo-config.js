@@ -17,9 +17,9 @@ export const ORG = {
 
 // Public, indexable pages. Private routes (e.g. /admin) are deliberately absent.
 export const PAGES = {
-  "/": { title: "Révèle — Visual Arts Magazine", description: "Révèle is a visual arts magazine dedicated to the story behind the image." },
+  "/": { title: "RÉVÈLE — Independent Fashion & Photography Magazine", description: "RÉVÈLE is an independent magazine exploring fashion, culture and identity through photography. Discover Issue 01: The First Gaze and the stories behind the image." },
   "/about": { title: "About Révèle — The Story Behind the Image", description: "Révèle is dedicated to the story that lives behind the photograph — the moment before the shutter, the world the photographer carried into the frame, the silence after." },
-  "/issues": { title: "Issues — Révèle Visual Arts Magazine", description: "Browse the issues of Révèle, a visual arts magazine built around the stories behind the image." },
+  "/issues": { title: "The First Gaze — RÉVÈLE Issue 01 | Print Magazine", description: "Discover RÉVÈLE Issue 01: The First Gaze, a 48-page fashion and photography magazine featuring nine photographers. Browse the free eight-page preview and order the print edition." },
   "/mood": { title: "Mood — The Aesthetic of Révèle", description: "A visual mood board of the tone and texture Révèle is drawn to: the quiet, the overlooked, the tender." },
   "/submit": { title: "Submit Your Photography — Révèle", description: "Submit your photography, and optionally the story behind it, for consideration in an upcoming issue of Révèle." },
   "/guidelines": { title: "Submission Guidelines — Révèle", description: "Review the image formats, series length, team credits and submission requirements for Révèle." },
