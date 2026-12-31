@@ -8,5 +8,4 @@
   Cross-Origin-Opener-Policy: same-origin
 
 /assets/print-preview.html
-  Content-Security-Policy: sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox; default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; script-src https://d3aln0nj58oevo.cloudfront.net https://www.peecho.com; style-src 'unsafe-inline' https://d3aln0nj58oevo.cloudfront.net https://www.peecho.com; img-src https://www.revelemagazine.com https://*.peecho.com https://*.cloudfront.net data:; connect-src https://*.peecho.com https://d3aln0nj58oevo.cloudfront.net; frame-src https://*.peecho.com; form-action https://*.peecho.com;
   Cache-Control: no-store
