@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const panel = document.getElementById("print-admin");
-  const storefront = document.getElementById("print-edition");
+  const storefronts = [...document.querySelectorAll(".print-edition")];
   const dashboard = "https://www.peecho.com/dashboard/applications/publication/edit?publicationId=2549464";
   const checkout = "https://www.peecho.com/print/en/2549464";
   let generation = 0;
@@ -23,8 +23,9 @@
     try {
       const response = await fetch(API + "/api/print-edition", {cache:"no-store"});
       if (!response.ok) throw Error();
-      storefront.hidden = (await response.json()).enabled !== true;
-    } catch { storefront.hidden = true; }
+      const hidden = (await response.json()).enabled !== true;
+      storefronts.forEach(card => card.hidden = hidden);
+    } catch { storefronts.forEach(card => card.hidden = true); }
   }
   async function open() {
     const current = ++generation;
@@ -51,7 +52,7 @@
       try { await desk.api("print-edition","PATCH",{enabled:!data.enabled}); await publicLoad(); await open(); }
       catch(e) { status.textContent=e.message; toggle.disabled=false; }
     });
-    controls.append(toggle,link("Peecho publication",dashboard),link("Test checkout",checkout),link("Preview widget","/assets/print-preview.html"));
+    controls.append(toggle,link("Peecho publication",dashboard),link("Test checkout",checkout),link("Preview widget","/assets/print-preview.html"),button("Discounts",()=>showDesk("discounts")));
     card.append(status,controls,node("p","Price, shipping, refunds and production are managed in Peecho. Hiding the storefront does not disable separately shared checkout links.","desk-note"));
     const analytics = node("div",null,"desk-card");
     analytics.append(node("h3","Reader activity · last 30 days"));

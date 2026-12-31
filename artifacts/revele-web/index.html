@@ -4436,6 +4436,17 @@
       #print-admin th,#print-admin td { text-align:left; padding:10px; border-bottom:1px solid var(--border); }
       #print-admin .print-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:12px 0; }
       #print-admin input { max-width:100%; font:inherit; padding:10px; }
+
+      #discount-admin .discount-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px; margin:16px 0; }
+      #discount-admin label { display:grid; gap:7px; font-size:.8rem; }
+      #discount-admin input, #discount-admin select { width:100%; min-width:0; padding:12px; border:1px solid var(--border); color:var(--fg); background:var(--bg); font:inherit; }
+      #discount-admin .discount-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:19px 0; }
+      #discount-admin .discount-metrics > div { border:1px solid var(--border); padding:15px; }
+      #discount-admin .discount-metrics strong { display:block; font-size:1.7rem; margin-top:6px; }
+      #discount-admin .discount-actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+      #discount-admin .discount-actions a { text-decoration:none; }
+      #discount-admin .discount-loss { color:#cf6b62; }
+
       @media(max-width:650px) { .print-edition { grid-template-columns:1fr; padding:24px; } .print-edition img { max-width:285px; margin:auto; } }
 
     </style>
@@ -4504,6 +4515,18 @@
           </div>
         </div>
         <div class="edition">
+        <div id="home-print-edition" class="print-edition" hidden>
+          <img src="/assets/issue-01-print-cover.jpg" alt="RÉVÈLE Issue 01 — The First Gaze, photographed cover" width="771" height="1000" loading="lazy">
+          <div><div class="kicker">RÉVÈLE · Issue 01 · Print edition</div>
+            <h2>The First <i>Gaze</i></h2>
+            <p>Nine photographers. Nine perspectives. A 48-page exploration of fashion, culture and identity, in print.</p>
+            <div class="print-actions">
+              <a data-print-checkout href="https://www.peecho.com/print/en/2549464" target="_blank" rel="noopener noreferrer">Order print edition</a>
+              <a data-print-preview href="/assets/print-preview.html" target="_blank" rel="noopener noreferrer">Preview issue</a>
+            </div>
+            <small>€20 · Print on demand. Shipping and applicable taxes are calculated by Peecho at checkout.</small>
+          </div>
+        </div>
           <div id="home-selection" tabindex="-1" hidden>
             <div class="running-head">Editor’s picks<a href="/featured">All features</a></div>
             <div id="home-photos"></div>
@@ -5242,12 +5265,14 @@
               <button data-desk="featured" id="editor-toggle">Featured</button>
               <button data-desk="analytics" id="analytics-toggle">Analytics</button>
               <button data-desk="print">Print</button>
+              <button data-desk="discounts">Discounts</button>
               <button data-desk="settings">Settings</button>
               <button data-desk="claims">Access requests</button>
               <button data-desk="alerts">Discord <span id="alert-badge"></span></button>
               <button data-desk="more">More</button>
             </div>
             <div data-pane="print" id="print-admin" hidden></div>
+            <div data-pane="discounts" id="discount-admin" hidden></div>
             <div data-pane="claims" id="member-claims" hidden></div>
             <div data-pane="overview" id="overview" hidden></div>
             <div data-pane="site" id="website" hidden></div>
@@ -5626,12 +5651,13 @@
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
     <script src="/assets/home-picks.js?v=3"></script>
-    <script src="/assets/publication.js?v=4"></script>
+    <script src="/assets/publication.js?v=5"></script>
     <script src="/assets/members.js?v=3"></script>
-    <script src="/assets/desk.js?v=6"></script>
+    <script src="/assets/desk.js?v=7"></script>
     <script src="/assets/site-editor.js?v=2"></script>
     <script src="/assets/checkpoints.js"></script>
-    <script src="/assets/revele.js?v=4"></script>
-    <script src="/assets/print-edition.js?v=1"></script>
+    <script src="/assets/revele.js?v=5"></script>
+    <script src="/assets/print-edition.js?v=2"></script>
+    <script src="/assets/discount-admin.js?v=1"></script>
   </body>
 </html>
