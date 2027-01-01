@@ -87,6 +87,11 @@ export async function ensureSchema(): Promise<void> {
   await pool.query(`CREATE TABLE IF NOT EXISTS contributor_pack_events (
     id bigserial PRIMARY KEY, contributor_id text NOT NULL, status text NOT NULL CHECK(status IN ('sent','prepared')), note text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now()
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS contributor_mail_events (
+    request_id text PRIMARY KEY, contributor_id text NOT NULL, recipient text NOT NULL,
+    subject text NOT NULL, state text NOT NULL CHECK(state IN ('pending','accepted','failed','unknown')),
+    provider_id text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+  )`);
   await pool.query(`CREATE TABLE IF NOT EXISTS print_settings (
     id integer PRIMARY KEY CHECK (id=1), enabled boolean NOT NULL DEFAULT false
   )`);
@@ -112,4 +117,5 @@ export async function ensureSchema(): Promise<void> {
   if (recovered.rowCount)
     console.info("Recovered submission notifications", recovered.rowCount);
 }
+
 

@@ -2,11 +2,15 @@ import { Router } from "express";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { pool } from "@workspace/db";
 import { rateLimit } from "express-rate-limit";
+import { HeadObjectCommand, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { r2, R2_BUCKET } from "../lib/r2";
+import { validEmail, validMessage, mailReady, mailSender, sendContributorEmail } from "../lib/contributorMail";
 import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
 const publication = "2549464";
-const contributorPacks = [{"id":"RV-01-01","name":"Veronika Solianikova","series":"Pretty Awkward","role":"Photography","pages":[6,7,8,9],"creditPage":44,"pack":"REVELE_Issue01_Contributor_01_veronika-solianikova.zip"},{"id":"RV-01-02","name":"Aymane Hamama","series":"Beauty in Ruins","role":"Photography","pages":[10,11,12,13],"creditPage":44,"pack":"REVELE_Issue01_Contributor_02_aymane-hamama.zip"},{"id":"RV-01-03","name":"Erika Fernández","series":"Melancolía","role":"Photography","pages":[14,15,16,17],"creditPage":44,"pack":"REVELE_Issue01_Contributor_03_erika-fernández.zip"},{"id":"RV-01-04","name":"Steef Jansen","series":"The Body Remembers","role":"Photography & creative direction","pages":[18,19,20,21,42,43],"creditPage":44,"pack":"REVELE_Issue01_Contributor_04_steef-jansen.zip"},{"id":"RV-01-05","name":"Nicole Oberhofer","series":"The Unseen Self","role":"Photography, concept & creative direction","pages":[22,23,24,25],"creditPage":44,"pack":"REVELE_Issue01_Contributor_05_nicole-oberhofer.zip"},{"id":"RV-01-06","name":"Mehrdad Mosaferi","series":"Tide","role":"Photography","pages":[26,27,28,29],"creditPage":45,"pack":"REVELE_Issue01_Contributor_06_mehrdad-mosaferi.zip"},{"id":"RV-01-07","name":"Sergey Borisov","series":"Between the Raindrops","role":"Photography","pages":[30,31,32,33],"creditPage":45,"pack":"REVELE_Issue01_Contributor_07_sergey-borisov.zip"},{"id":"RV-01-08","name":"Marco Franco","series":"Unseen Power","role":"Photography","pages":[5,34,35,36,37],"creditPage":45,"pack":"REVELE_Issue01_Contributor_08_marco-franco.zip"},{"id":"RV-01-09","name":"Mia Conolly","series":"CHAMA","role":"Photography & direction","pages":[1,2,38,39,40,41,46,47],"creditPage":45,"pack":"REVELE_Issue01_Contributor_09_mia-conolly.zip"},{"id":"RV-01-10","name":"Olga Kireytseva","series":"Between the Raindrops","role":"Model, stylist & shoot organizer","pages":[30,31,32,33],"creditPage":45,"pack":"REVELE_Issue01_Contributor_10_olga-kireytseva.zip"}];
+const contributorPacks = [{"id":"RV-01-01","name":"Veronika Solianikova","series":"Pretty Awkward","role":"Photography","pages":[6,7,8,9],"creditPage":44},{"id":"RV-01-02","name":"Aymane Hamama","series":"Beauty in Ruins","role":"Photography","pages":[10,11,12,13],"creditPage":44},{"id":"RV-01-03","name":"Erika Fernández","series":"Melancolía","role":"Photography","pages":[14,15,16,17],"creditPage":44},{"id":"RV-01-04","name":"Steef Jansen","series":"The Body Remembers","role":"Photography & creative direction","pages":[18,19,20,21,42,43],"creditPage":44},{"id":"RV-01-05","name":"Nicole Oberhofer","series":"The Unseen Self","role":"Photography, concept & creative direction","pages":[22,23,24,25],"creditPage":44},{"id":"RV-01-06","name":"Mehrdad Mosaferi","series":"Invasion","role":"Photography","pages":[26,27,28,29],"creditPage":45},{"id":"RV-01-07","name":"Sergey Borisov","series":"Between the Raindrops","role":"Photography","pages":[30,31,32,33],"creditPage":45},{"id":"RV-01-08","name":"Marco Franco","series":"Unseen Power","role":"Photography","pages":[5,34,35,36,37],"creditPage":45},{"id":"RV-01-09","name":"Mia Conolly","series":"CHAMA","role":"Photography & direction","pages":[1,2,38,39,40,41,46,47],"creditPage":45},{"id":"RV-01-10","name":"Olga Kireytseva","series":"Between the Raindrops","role":"Model, stylist & shoot organizer","pages":[30,31,32,33],"creditPage":45}];
 const key = () => process.env.PEECHO_MERCHANT_API_KEY;
 const secret = () => process.env.PEECHO_SECRET_KEY;
 const orderId = (value: unknown) => /^\d{1,18}$/.test(String(value ?? ""));
@@ -52,8 +56,64 @@ async function contributorRecords() {
 }
 router.get("/admin/contributor-packs", requireAdmin, async (_req,res) => {
   res.setHeader("Cache-Control","no-store");
-  try { res.json({ contributors: await contributorRecords() }); }
+  try { res.json({ contributors: await contributorRecords(), mailConfigured:mailReady(), mailSender:mailSender() }); }
   catch { res.status(503).json({error:"Contributor records are temporarily unavailable. Try again."}); }
+});
+const mailLimit = rateLimit({windowMs:60000,limit:12,legacyHeaders:false});
+const packKey = (p: typeof contributorPacks[number]) => "contributor-packs/issue-01/invasion-v1/"+p.id+".zip";
+async function packAvailable(p: typeof contributorPacks[number]) {
+  try {
+    const object=await r2.send(new HeadObjectCommand({Bucket:R2_BUCKET,Key:packKey(p)}),{abortSignal:AbortSignal.timeout(10000)});
+    return object.ContentType==="application/zip" && Number(object.ContentLength)>0 && Number(object.ContentLength)<=25*1024*1024;
+  } catch(e:any) {
+    if(e?.$metadata?.httpStatusCode===404 || e?.name==="NotFound" || e?.name==="NoSuchKey")return false;
+    throw e;
+  }
+}
+router.get("/admin/contributor-packs/:id/email", requireAdmin, async (req,res)=>{
+  const p=contributorPacks.find(x=>x.id===req.params.id);
+  if(!p)return res.status(404).json({error:"Contributor not found."});
+  const {rows}=await pool.query("SELECT request_id AS id,recipient,subject,state,created_at AS \"createdAt\" FROM contributor_mail_events WHERE contributor_id=$1 ORDER BY created_at DESC LIMIT 30",[p.id]);
+  // Accepted submissions are only suggestions; editor must verify the exact recipient.
+  const {rows:contacts}=await pool.query("SELECT DISTINCT name,email,series FROM submissions WHERE status='accepted' AND email IS NOT NULL AND (lower(trim(name))=lower($1) OR lower(trim(series))=lower($2)) LIMIT 20",[p.name,p.series]);
+  let stored=false,storageAvailable=true;
+  try{stored=await packAvailable(p);}catch{storageAvailable=false;}
+  res.json({mailConfigured:mailReady(),sender:mailSender(),stored,storageAvailable,contacts:contacts.filter(c=>validEmail(c.email)),history:rows});
+});
+router.post("/admin/contributor-packs/:id/upload",requireAdmin,mailLimit,async(req,res)=>{
+  const p=contributorPacks.find(x=>x.id===req.params.id);
+  if(!p)return res.status(404).json({error:"Contributor not found."});
+  if(!Number.isSafeInteger(req.body?.bytes)||req.body.bytes<1||req.body.bytes>25*1024*1024||req.body?.confirmed!==true)return res.status(400).json({error:"Confirm the correct ZIP pack, up to 25 MB."});
+  if(await packAvailable(p))return res.status(409).json({error:"Corrected pack already stored."});
+  const uploadUrl=await getSignedUrl(r2,new PutObjectCommand({Bucket:R2_BUCKET,Key:packKey(p),ContentLength:req.body.bytes,ContentType:"application/zip"}),{expiresIn:300,signableHeaders:new Set(["content-type"])});
+  res.json({uploadUrl});
+});
+router.post("/admin/contributor-packs/:id/email",requireAdmin,mailLimit,async(req,res)=>{
+  const p=contributorPacks.find(x=>x.id===req.params.id);
+  if(!p)return res.status(404).json({error:"Contributor not found."});
+  if(!validMessage(req.body))return res.status(400).json({error:"Verify the recipient, subject and message and confirm before sending."});
+  if(!mailReady())return res.status(503).json({error:"Connect Zoho Mail in Render before sending."});
+  if(!await packAvailable(p))return res.status(409).json({error:"The corrected private pack has not been uploaded."});
+  const {to,subject,message,requestId}=req.body;
+  // A retry with the same request ID is never sent again. Pending/unknown delivery
+  // must be reviewed in Zoho Sent mail before submitting a fresh request.
+  const prior=await pool.query("SELECT state FROM contributor_mail_events WHERE request_id=$1 AND contributor_id=$2",[requestId,p.id]);
+  if(prior.rowCount)return res.json({state:prior.rows[0].state,reused:true});
+  const url=await getSignedUrl(r2,new GetObjectCommand({Bucket:R2_BUCKET,Key:packKey(p),ResponseContentType:"application/zip",ResponseContentDisposition:"attachment; filename=\""+p.id+".zip\""}),{expiresIn:604800});
+  const inserted=await pool.query("INSERT INTO contributor_mail_events(request_id,contributor_id,recipient,subject,state) VALUES ($1,$2,$3,$4,'pending') ON CONFLICT DO NOTHING RETURNING request_id",[requestId,p.id,to,subject]);
+  if(!inserted.rowCount)return res.status(409).json({error:"This request is already recorded. Refresh delivery history."});
+  const result=await sendContributorEmail(to,subject,message,url);
+  if(result.state==="accepted"){
+    // Both audit records commit together; no false success if the provider rejected the email.
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      await client.query("UPDATE contributor_mail_events SET state=$2,provider_id=$3,updated_at=now() WHERE request_id=$1",[requestId,result.state,result.providerId??null]);
+      await client.query("INSERT INTO contributor_pack_events(contributor_id,status,note) VALUES ($1,'sent','Accepted by Zoho Mail; inbox delivery not verified')",[p.id]);
+      await client.query("COMMIT");
+    }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
+  }else await pool.query("UPDATE contributor_mail_events SET state=$2,updated_at=now() WHERE request_id=$1",[requestId,result.state]);
+  res.json({state:result.state});
 });
 router.get("/admin/print-edition", requireAdmin, async (_req,res) => {
   const config = await configuration();
@@ -96,3 +156,4 @@ router.post("/print-webhook", throttled, async (req,res) => {
   catch { res.sendStatus(502); }
 });
 export default router;
+

@@ -1252,3 +1252,12 @@ body:has(#legal-dialog[open], #photo-editor[open]) {
   #p-admin #admin-panel .desk-tabs svg { flex:0 0 22px; }
   #p-admin .bulk-bar { bottom:calc(var(--dock) + 8px); }
 }
+
+
+#contributor-admin .pack-composer:not([hidden]) {display:grid;gap:12px;padding:15px;border:1px solid var(--line);background:var(--well);border-radius:8px;min-width:0;}
+#contributor-admin .pack-composer h3 {font-size:18px;margin:0;color:var(--gold);}
+#contributor-admin .pack-composer textarea,#contributor-admin .pack-composer select {width:100%;min-width:0;max-width:100%;padding:10px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;}
+#contributor-admin .pack-composer textarea {resize:vertical;}
+#contributor-admin .pack-composer pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:12px 0;}
+#contributor-admin .pack-composer input[type=file] {max-width:100%;}
+#contributor-admin .pack-composer button {min-height:44px;}
