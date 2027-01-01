@@ -3573,8 +3573,39 @@
       #p-featured-detail .featured-detail-hero img {
         border-radius: 0;
       }
-      .featured-detail-hero::after {
-        background: linear-gradient(#0007, transparent 30%, #0001 42%, #000e);
+      /* Fade all the way into the current page background: no visible image edge. */
+      #p-featured-detail .featured-detail-hero {
+        background: var(--bg);
+      }
+      #p-featured-detail .featured-detail-hero::after {
+        pointer-events: none;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, .42) 0%,
+          transparent 28%,
+          transparent 42%,
+          rgba(0, 0, 0, .25) 60%,
+          rgba(0, 0, 0, .64) 78%,
+          rgba(0, 0, 0, .94) 91%,
+          var(--bg) 97%,
+          var(--bg) 100%
+        );
+      }
+      /* Keep the white cover typography on the dark scrim in light mode, too. */
+      :root[data-theme="light"] #p-featured-detail .featured-detail-hero::after {
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, .42) 0%,
+          transparent 28%,
+          transparent 42%,
+          rgba(0, 0, 0, .50) 65%,
+          #000 82%,
+          var(--bg) 98%,
+          var(--bg) 100%
+        );
+      }
+      :root[data-theme="light"] #p-featured-detail .featured-detail-hero-copy {
+        padding-bottom: max(18vh, 112px);
       }
       .featured-detail-hero-copy {
         position: relative;
