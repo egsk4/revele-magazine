@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const titles=["Cover","Cover editorial","Contents","Editor’s letter","Portrait","Pretty Awkward","Pretty Awkward","Pretty Awkward","Pretty Awkward","Beauty in Ruins","Beauty in Ruins","Beauty in Ruins","Beauty in Ruins","Melancolía","Melancolía","Melancolía","Melancolía","The Body Remembers","The Body Remembers","The Body Remembers","The Body Remembers","The Unseen Self","The Unseen Self","The Unseen Self","The Unseen Self","Invasion","Invasion","Invasion","Invasion","Between the Raindrops","Between the Raindrops","Between the Raindrops","Between the Raindrops","Unseen Power","Unseen Power","Unseen Power","Unseen Power","CHAMA","CHAMA","CHAMA","CHAMA","Behind the lens","Behind the lens","Creative credits","Creative credits","Closing editorial","Closing editorial","Back cover"];
-  const pages=titles.map((title,i)=>({title,src:i===0?"/assets/issue-01-print-cover.jpg":"/assets/issue-01-preview/page-"+String(i+1).padStart(2,"0")+(i<8?".jpg":".webp")+([2,25,44].includes(i)?"?v=invasion":"")}));
+  const pages=titles.map((title,i)=>({title,src:i===0?"/assets/issue-01-print-cover.jpg":"/assets/issue-01-preview/page-"+String(i+1).padStart(2,"0")+(i<8?".jpg":".webp")+(i===43?"?v=credits-model":([2,25,44].includes(i)?"?v=invasion":""))}));
   const last=pages.length-1;
   const mobile=matchMedia("(max-width:700px)");
   const $=id=>document.getElementById(id);
