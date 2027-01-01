@@ -226,7 +226,7 @@ export async function renderPage(request,readAsset) {
       description: meta.description,
       image: path === "/issues" ? SITE_URL + "/assets/issue-01-print-cover.jpg" : defaultImage,
       url: canonical,
-      jsonLd: jsonLd(path, meta.title, meta.description, path === "/issues" ? { nodes: [{ "@type": "PublicationIssue", "@id": SITE_URL + "/issues#issue", name: "The First Gaze", issueNumber: "01", description: "A 48-page fashion and photography magazine featuring nine photographers.", image: SITE_URL + "/assets/issue-01-print-cover.jpg", publisher: { "@id": SITE_URL + "/#organization" }, url: SITE_URL + "/issues", isPartOf: { "@type": "Periodical", name: "RÉVÈLE" } }] } : undefined,logo),
+      jsonLd: jsonLd(path, meta.title, meta.description, path === "/issues" ? { nodes: [{ "@type": "PublicationIssue", "@id": SITE_URL + "/issues#issue", name: "The First Gaze", issueNumber: "01", isAccessibleForFree: true, description: "A 48-page fashion and photography magazine featuring nine photographers.", image: SITE_URL + "/assets/issue-01-print-cover.jpg", publisher: { "@id": SITE_URL + "/#organization" }, url: SITE_URL + "/issues", isPartOf: { "@type": "Periodical", name: "RÉVÈLE" } }] } : undefined,logo),
     }),
   );
 }

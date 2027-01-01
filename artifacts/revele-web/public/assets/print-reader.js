@@ -1,7 +1,8 @@
 "use strict";
 (() => {
-  const titles=["Cover","Cover editorial","Contents","Editor’s letter","Portrait","Pretty Awkward — opening","Pretty Awkward — portrait","Pretty Awkward — detail"];
-  const pages=titles.map((title,i)=>({title,src:i===0?"/assets/issue-01-print-cover.jpg":"/assets/issue-01-preview/page-"+String(i+1).padStart(2,"0")+".jpg"}));
+  const titles=["Cover","Cover editorial","Contents","Editor’s letter","Portrait","Pretty Awkward","Pretty Awkward","Pretty Awkward","Pretty Awkward","Beauty in Ruins","Beauty in Ruins","Beauty in Ruins","Beauty in Ruins","Melancolía","Melancolía","Melancolía","Melancolía","The Body Remembers","The Body Remembers","The Body Remembers","The Body Remembers","The Unseen Self","The Unseen Self","The Unseen Self","The Unseen Self","Tide","Tide","Tide","Tide","Between the Raindrops","Between the Raindrops","Between the Raindrops","Between the Raindrops","Unseen Power","Unseen Power","Unseen Power","Unseen Power","CHAMA","CHAMA","CHAMA","CHAMA","Behind the lens","Behind the lens","Creative credits","Creative credits","Closing editorial","Closing editorial","Back cover"];
+  const pages=titles.map((title,i)=>({title,src:i===0?"/assets/issue-01-print-cover.jpg":"/assets/issue-01-preview/page-"+String(i+1).padStart(2,"0")+(i<8?".jpg":".webp")}));
+  const last=pages.length-1;
   const mobile=matchMedia("(max-width:700px)");
   const $=id=>document.getElementById(id);
   const stage=$("stage"), thumbs=$("thumbnails"), view=$("reader-viewport"), index=$("preview-index"), layout=$("layout"), zoom=$("zoom"), fs=$("fullscreen"), indexToggle=$("index-toggle");
@@ -23,25 +24,26 @@
     b.append(makeImage(i,true),document.createTextNode(String(i+1)));
     b.addEventListener("click",()=>show(i));thumbs.append(b);return b;
   });
-  function firstIndex(i){return isSingle()||i===0||i===7?i:i%2===0?i-1:i}
-  function shown(){return !isSingle()&&current>0&&current<7?[current,current+1]:[current]}
+  function firstIndex(i){return isSingle()||i===0||i===last?i:i%2===0?i-1:i}
+  function shown(){return !isSingle()&&current>0&&current<last?[current,current+1]:[current]}
   function show(i,{hash=true,reset=true}={}){
     current=firstIndex(Math.max(0,Math.min(pages.length-1,i)));
     const list=shown();error.hidden=true;
     stage.classList.toggle("spread",list.length===2);
     stage.replaceChildren(...list.map(i=>makeImage(i)));
-    position.textContent=list.length===2?"Pages "+(list[0]+1)+"–"+(list[1]+1)+" of 8":"Page "+(current+1)+" of 8";
-    prev.disabled=current===0;next.disabled=list.at(-1)===7;
+    position.textContent=list.length===2?"Pages "+(list[0]+1)+"–"+(list[1]+1)+" of "+pages.length:"Page "+(current+1)+" of "+pages.length;
+    prev.disabled=current===0;next.disabled=list.at(-1)===last;
     layout.textContent=isSingle()?"Two pages":"Single page";
     layout.setAttribute("aria-pressed",String(isSingle()));
     for(let n=0;n<buttons.length;n++){
       if(list.includes(n))buttons[n].setAttribute("aria-current","page");else buttons[n].removeAttribute("aria-current");
     }
     index.querySelectorAll("[data-page]").forEach(a=>{if(list.includes(Number(a.dataset.page)-1))a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+    const selected=buttons[list[0]]; if(selected.offsetLeft < thumbs.scrollLeft || selected.offsetLeft+selected.offsetWidth > thumbs.scrollLeft+thumbs.clientWidth) thumbs.scrollLeft=selected.offsetLeft-thumbs.offsetLeft-12;
     if(hash)history.replaceState(null,"","#page-"+(current+1));
     if(reset){view.scrollLeft=0;view.scrollTop=0}
   }
-  const fromHash=()=>{const m=location.hash.match(/^#page-([1-8])$/);return m?Number(m[1])-1:0};
+  const fromHash=()=>{const m=location.hash.match(/^#page-(\d{1,2})$/);return m?Number(m[1])-1:0};
   prev.addEventListener("click",()=>show(current-1));
   next.addEventListener("click",()=>show(shown().at(-1)+1));
   $("retry").addEventListener("click",()=>show(current));

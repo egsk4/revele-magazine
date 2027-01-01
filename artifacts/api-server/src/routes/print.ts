@@ -6,6 +6,7 @@ import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
 const publication = "2549464";
+const contributorPacks = [{"id":"RV-01-01","name":"Veronika Solianikova","series":"Pretty Awkward","role":"Photography","pages":[6,7,8,9],"creditPage":44,"pack":"REVELE_Issue01_Contributor_01_veronika-solianikova.zip"},{"id":"RV-01-02","name":"Aymane Hamama","series":"Beauty in Ruins","role":"Photography","pages":[10,11,12,13],"creditPage":44,"pack":"REVELE_Issue01_Contributor_02_aymane-hamama.zip"},{"id":"RV-01-03","name":"Erika Fernández","series":"Melancolía","role":"Photography","pages":[14,15,16,17],"creditPage":44,"pack":"REVELE_Issue01_Contributor_03_erika-fernández.zip"},{"id":"RV-01-04","name":"Steef Jansen","series":"The Body Remembers","role":"Photography & creative direction","pages":[18,19,20,21,42,43],"creditPage":44,"pack":"REVELE_Issue01_Contributor_04_steef-jansen.zip"},{"id":"RV-01-05","name":"Nicole Oberhofer","series":"The Unseen Self","role":"Photography, concept & creative direction","pages":[22,23,24,25],"creditPage":44,"pack":"REVELE_Issue01_Contributor_05_nicole-oberhofer.zip"},{"id":"RV-01-06","name":"Mehrdad Mosaferi","series":"Tide","role":"Photography","pages":[26,27,28,29],"creditPage":45,"pack":"REVELE_Issue01_Contributor_06_mehrdad-mosaferi.zip"},{"id":"RV-01-07","name":"Sergey Borisov","series":"Between the Raindrops","role":"Photography","pages":[30,31,32,33],"creditPage":45,"pack":"REVELE_Issue01_Contributor_07_sergey-borisov.zip"},{"id":"RV-01-08","name":"Marco Franco","series":"Unseen Power","role":"Photography","pages":[5,34,35,36,37],"creditPage":45,"pack":"REVELE_Issue01_Contributor_08_marco-franco.zip"},{"id":"RV-01-09","name":"Mia Conolly","series":"CHAMA","role":"Photography & direction","pages":[1,2,38,39,40,41,46,47],"creditPage":45,"pack":"REVELE_Issue01_Contributor_09_mia-conolly.zip"},{"id":"RV-01-10","name":"Olga Kireytseva","series":"Between the Raindrops","role":"Model, stylist & shoot organizer","pages":[30,31,32,33],"creditPage":45,"pack":"REVELE_Issue01_Contributor_10_olga-kireytseva.zip"}];
 const key = () => process.env.PEECHO_MERCHANT_API_KEY;
 const secret = () => process.env.PEECHO_SECRET_KEY;
 const orderId = (value: unknown) => /^\d{1,18}$/.test(String(value ?? ""));
@@ -49,7 +50,17 @@ router.get("/admin/print-edition", requireAdmin, async (_req,res) => {
   const { rows: orders } = await pool.query("SELECT order_id AS id,status,copies,currency,created_at AS created,updated_at AS updated FROM print_orders ORDER BY updated_at DESC LIMIT 100");
   const { rows: totals } = await pool.query("SELECT status,COUNT(*)::int AS orders,SUM(copies)::int AS copies FROM print_orders GROUP BY status ORDER BY status");
   const { rows: metrics } = await pool.query("SELECT event,COALESCE(SUM(total),0)::int AS total FROM site_metrics WHERE page='issue' AND event IN ('print_click','print_preview') AND day>(now() AT TIME ZONE 'UTC')::date-30 GROUP BY event");
-  res.json({ ...config, apiConfigured: !!key(), webhookConfigured: !!key() && !!secret(), orders, totals, metrics });
+  const { rows: events } = await pool.query("SELECT contributor_id AS \"contributorId\", status, note, created_at AS \"createdAt\" FROM contributor_pack_events ORDER BY id DESC");
+  const contributors = contributorPacks.map(p => ({...p, preparedAt:"2027-01-01", status:events.find(e=>e.contributorId===p.id)?.status ?? "prepared", history:events.filter(e=>e.contributorId===p.id).slice(0,20)}));
+  res.json({ ...config, contributors, apiConfigured: !!key(), webhookConfigured: !!key() && !!secret(), orders, totals, metrics });
+});
+router.post("/admin/print-edition/contributors/:id", requireAdmin, throttled, async (req,res) => {
+  const id=req.params.id;
+  if (!contributorPacks.some(p=>p.id===id)) return res.status(404).json({error:"Contributor not found."});
+  const status=req.body?.status;
+  if (status!=="sent" && status!=="prepared") return res.status(400).json({error:"Invalid delivery status."});
+  await pool.query("INSERT INTO contributor_pack_events(contributor_id,status,note) VALUES ($1,$2,$3)",[id,status,clean(req.body?.note,300)]);
+  res.json({success:true});
 });
 router.patch("/admin/print-edition", requireAdmin, async (req,res) => {
   if (typeof req.body?.enabled !== "boolean") return res.status(400).json({error:"Choose enabled or disabled."});
