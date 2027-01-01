@@ -1,3 +1,4 @@
+import "./public/assets/feature-links.js";
 // Vercel Routing Middleware.
 // Runs on every page request (not on /assets/* or files with an extension —
 // see the matcher below) and rewrites the static index.html's <title> and
@@ -181,10 +182,14 @@ export async function renderPage(request,readAsset) {
   if (featuredMatch) {
     try {
       const id = decodeURIComponent(featuredMatch[1]); // a malformed %-escape throws: fall back to the generic page below
-      const itemRes = await fetch(`${API_BASE}/api/featured/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(2500) });
-      if (itemRes.status === 404) return notFound();
-      if (itemRes.ok) {
-        const item = (await itemRes.json()).item;
+      const listRes = await fetch(`${API_BASE}/api/featured`, { signal: AbortSignal.timeout(5000) });
+      if (listRes.ok) {
+        const items = (await listRes.json()).featured || [];
+        const item = globalThis.reveleFeatureLinks.find(items,id);
+        if (!item) return notFound();
+        const slug = globalThis.reveleFeatureLinks.map(items).get(String(item.id));
+        const canonicalPath = "/featured/" + encodeURIComponent(slug);
+        if (path !== canonicalPath) return Response.redirect(SITE_URL + canonicalPath + url.search, 301);
         const title = `${item.series} — Révèle`;
         const description = (item.story || "").trim() || `By ${item.photographer}, featured in Révèle.`;
         const image = (item.imageUrls && item.imageUrls[0]) || defaultImage;

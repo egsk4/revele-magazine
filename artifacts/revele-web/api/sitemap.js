@@ -1,3 +1,4 @@
+import "../public/assets/feature-links.js";
 import { SITE_URL, API_BASE, PAGES, readPublication, pageId, callClosed } from "../seo-config.js";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -11,9 +12,11 @@ export default async function handler(_req, res) {
   if (!hidden.includes("featured")) try {
     const r = await fetch(`${API_BASE}/api/featured`, { signal: AbortSignal.timeout(5000) });
     if (r.ok) {
-      for (const f of (await r.json()).featured || []) {
+      const items = (await r.json()).featured || [];
+      const slugs = globalThis.reveleFeatureLinks.map(items);
+      for (const f of items) {
         const d = f.updatedAt || f.createdAt;
-        urls.push({ loc: `${SITE_URL}/featured/${encodeURIComponent(f.id)}`, lastmod: d ? new Date(d).toISOString() : undefined });
+        urls.push({ loc: `${SITE_URL}/featured/${encodeURIComponent(slugs.get(String(f.id)))}`, lastmod: d ? new Date(d).toISOString() : undefined });
       }
     }
   } catch {

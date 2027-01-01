@@ -16,6 +16,11 @@ window.homePicks = (() => {
       const response = await fetch(API + "/api/home-picks", { signal: AbortSignal.timeout(30000) });
       if (!response.ok) throw Error();
       const { photos } = await response.json();
+      let slugs = new Map();
+      try {
+        const features = await fetch(API + "/api/featured", {signal:AbortSignal.timeout(5000)});
+        if (features.ok) slugs = reveleFeatureLinks.map((await features.json()).featured || []);
+      } catch {}
       if (loading !== version) return;
       const cards = photos.slice(0, limit).map((photo) => {
         const source = el("img", {
@@ -25,7 +30,7 @@ window.homePicks = (() => {
         });
         const card = el(
           "a",
-          { href: "/featured/" + encodeURIComponent(photo.storyId) },
+          { href: "/featured/" + encodeURIComponent(slugs.get(String(photo.storyId)) || photo.storyId) },
           source,
           el("em", {}, photo.series),
           el("span", {}, "By " + photo.photographer),

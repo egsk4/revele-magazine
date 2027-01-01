@@ -683,6 +683,7 @@ function adminLogout(expired = false) {
   $("#admin-featured-list").replaceChildren();
   _adminFeaturedCache = {};
   window.homePicks?.reset();
+  resetFeaturePicker();
   document.getElementById("admin-gate-wrap").style.display = "";
   document.getElementById("admin-panel").style.display = "none";
   document.getElementById("admin-pw").value = "";
@@ -980,7 +981,7 @@ function renderAdminList(subs) {
       year: "numeric",
     });
     const isNew = adminPrevLoginTime && new Date(sub.createdAt) > adminPrevLoginTime;
-    const canFeature = sub.status === "accepted" || sub.status === "shortlist";
+    const canFeature = ["accepted","shortlist","published"].includes(sub.status);
     row.innerHTML = `<div class="admin-row-top"><div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0"><input type="checkbox" class="admin-cb" data-change="toggleBulk" data-row="${escHtml(sub.id)}" style="margin-top:5px"><div style="flex:1;min-width:0"><div class="admin-row-name">${escHtml(sub.name)}${isNew ? '<span class="new-badge">NEW</span>' : ""}${sub.notes ? '<span class="notes-dot" title="Has notes"></span>' : ""}${sub.consentAt ? "" : '<span class="new-badge" style="background:var(--err);color:#fff" title="No consent record">NO CONSENT</span>'}</div><div class="admin-row-series">${escHtml(sub.series)}</div><div class="admin-row-email">${escHtml(sub.email)}</div><div style="margin-top:5px">${renderStarsHtml(sub.id, sub.rating || 0)}</div></div></div><div class="admin-row-actions"><select class="admin-select" data-change="updateSubStatus" data-row="${escHtml(sub.id)}">${statuses.map((s) => '<option value="' + s + '"' + (sub.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>").join("")}</select><button class="admin-view-btn" data-click="markAsRead" data-row="${escHtml(sub.id)}">View</button>${canFeature ? '<button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px;color:var(--gold);border-color:rgba(200,160,106,0.4)" data-sid="' + escHtml(sub.id) + '" data-sname="' + escHtml(sub.name) + '" data-click="promoteToFeatured">★ Feature</button>' : ""}<button class="admin-del-btn" data-sid="${escHtml(sub.id)}" data-sname="${escHtml(sub.name)}" data-click="deleteSub">Delete</button></div></div><div class="admin-row-bottom"><span class="admin-id">ID: ${escHtml(sub.id.substring(0, 8))}…</span><span class="admin-date">${date}</span>${sub.instagram ? '<span class="admin-insta">' + escHtml(sub.instagram) + "</span>" : ""}<span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div>`;
     row.querySelector(".admin-cb").setAttribute("aria-label", "Select " + sub.series);
     row.querySelector(".admin-select").setAttribute("aria-label", "Status of " + sub.series);
@@ -1839,7 +1840,9 @@ async function loadAdminFeatured() {
     if (session !== adminToken || request !== featuredRequest) return;
     if (!res.ok) throw Error();
     window.homePicks?.edit(data.featured, data.homePicks);
+    loadFeaturePicker(data.featured || []);
     _adminFeaturedCache = {};
+    const adminSlugs = reveleFeatureLinks.map((data.featured || []).filter(f => f.status === "published"));
     if (data.featured)
       data.featured.forEach(function (f) {
         _adminFeaturedCache[f.id] = f;
@@ -1877,7 +1880,8 @@ async function loadAdminFeatured() {
             f.status +
             '" data-click="toggleFeaturedStatus">' +
             (f.status === "published" ? "Unpublish" : "Publish") +
-            '</button><button class="admin-del-btn" data-fid="' +
+            '</button>' + (f.status === "published" ? '<a class="btn btn-ghost" target="_blank" rel="noopener" href="/featured/' + encodeURIComponent(adminSlugs.get(String(f.id)) || f.id) + '">View live ↗</a>' : '') +
+            '<button class="admin-del-btn" data-fid="' +
             escHtml(f.id) +
             '" data-fname="' +
             escHtml(f.series) +
@@ -1889,6 +1893,7 @@ async function loadAdminFeatured() {
   } catch (err) {
     if (session !== adminToken || request !== featuredRequest) return;
     window.homePicks?.loadFailed();
+    resetFeaturePicker("Could not load features. Refresh to try again.");
     console.error("[loadAdminFeatured]");
   }
 }
@@ -1927,30 +1932,121 @@ async function deleteFeaturedEntry(id, name) {
   }
 }
 
-async function promoteToFeatured(subId, name) {
-  if (!confirm('Add "' + name + '" to the Featured Editor as a draft?')) return;
+// Selection uses the existing protected promotion endpoint; no public changes until Publish.
+let pickerVersion = 0, pickerBusy = false;
+function resetFeaturePicker(message = "") {
+  pickerVersion++;
+  pickerBusy = false;
+  $("#feature-source-list").replaceChildren();
+  $("#feature-source-add").disabled = true;
+  $("#feature-source-list").inert = false;
+  $("#feature-source-status").disabled = false;
+  $("#feature-source-refresh").disabled = false;
+  $("#feature-source-count").textContent = "";
+  $("#feature-source-message").textContent = message;
+}
+const featureNorm = value => String(value || "").normalize("NFKC").trim().toLowerCase();
+function existingFeature(sub, features) {
+  return features.find(f => f.submissionId === sub.id ||
+    (featureNorm(f.series) && featureNorm(f.series) === featureNorm(sub.series) &&
+     featureNorm(f.photographer) === featureNorm(sub.name)));
+}
+async function featureRequest(path, options = {}, token = adminToken) {
+  if (!token || token !== adminToken) throw Error("Session expired.");
+  const res = await fetch(API + "/api/admin/" + path, {
+    ...options, cache:"no-store", headers:{Authorization:"Bearer " + token}
+  });
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error || "Request failed.");
+  return data;
+}
+function countFeaturePicks() {
+  const n = $("#feature-source-list").querySelectorAll("input:checked:not(:disabled)").length;
+  $("#feature-source-count").textContent = n + " selected";
+  $("#feature-source-add").disabled = pickerBusy || !n;
+}
+async function loadFeaturePicker(features) {
+  const token = adminToken, version = ++pickerVersion;
+  if (!token || pickerBusy) return;
+  const list = $("#feature-source-list"), message = $("#feature-source-message");
+  list.replaceChildren();
+  $("#feature-source-add").disabled = true;
+  $("#feature-source-count").textContent = "";
+  message.textContent = "Loading submissions…";
   try {
-    const res = await fetch(`${API}/api/admin/subs/${encodeURIComponent(subId)}/feature`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
-    if (res.ok) {
-      alert('"' + name + '" added as a draft. Open the Featured Editor to publish it.');
-      _featuredLoaded = false;
-      if (activeDesk === "featured") loadAdminFeatured();
+    const status = $("#feature-source-status").value;
+    const data = await featureRequest("subs?status=" + encodeURIComponent(status), {}, token);
+    if (version !== pickerVersion || token !== adminToken) return;
+    const rows = (data.submissions || []).filter(s => s.status === status);
+    for (const sub of rows) {
+      const existing = existingFeature(sub, features);
+      const hasPhotos = (sub.files || []).some(key => /\.(?:jpe?g|png|webp)$/i.test(key));
+      const checkbox = el("input", {type:"checkbox", value:sub.id, disabled:!!existing || !hasPhotos, onchange:countFeaturePicks});
+      const info = el("span", {}, el("strong", {}, sub.series || "Untitled"), el("small", {}, (sub.name || "Unknown photographer") + " · " +
+        (existing ? (existing.status === "published" ? "Already featured" : "Draft exists") : (hasPhotos ? sub.files.length + " photographs" : "No web-ready photographs"))));
+      const row = el("label",{className:"feature-source-row"},checkbox,info);
+      list.append(row);
     }
+    message.textContent = rows.length ? "" : "No " + status + " submissions found.";
+    countFeaturePicks();
   } catch (err) {
-    console.error("[promoteToFeatured]");
+    if (version === pickerVersion && token === adminToken) message.textContent = err.message || "Unable to load submissions.";
   }
 }
-
+async function addFeatureDrafts(ids) {
+  if (!ids.length || pickerBusy || !adminToken) return;
+  const token = adminToken;
+  pickerBusy = true;
+  $("#feature-source-add").disabled = true;
+  $("#feature-source-list").inert = true;
+  $("#feature-source-status").disabled = true;
+  $("#feature-source-refresh").disabled = true;
+  let added = 0, skipped = 0, failures = [];
+  try {
+    const [{featured}, {submissions}] = await Promise.all([featureRequest("featured",{},token),featureRequest("subs",{},token)]);
+    for (const id of ids) {
+      if (token !== adminToken) break;
+      const sub = submissions.find(s => s.id === id);
+      if (!sub || !["accepted","shortlist","published"].includes(sub.status)) { failures.push("Submission no longer eligible"); continue; }
+      if (existingFeature(sub, featured)) { skipped++; continue; }
+      $("#feature-source-message").textContent = "Creating draft " + (added + skipped + failures.length + 1) + " of " + ids.length + "…";
+      try {
+        await featureRequest("subs/" + encodeURIComponent(id) + "/feature",{method:"POST"},token);
+        featured.push({submissionId:id,series:sub.series,photographer:sub.name});
+        added++;
+      } catch (err) { failures.push((sub.series || "Submission") + ": " + err.message); }
+    }
+  } catch (err) { failures.push(err.message); }
+  finally {
+    if (token === adminToken) {
+      pickerBusy = false;
+      $("#feature-source-list").inert = false;
+      $("#feature-source-status").disabled = false;
+      $("#feature-source-refresh").disabled = false;
+      const summary = added + " draft(s) added; " + skipped + " already featured." + (failures.length ? " " + failures.join("; ") : "");
+      say(summary);
+      if (activeDesk !== "featured") showDesk("featured"); else loadAdminFeatured();
+    }
+  }
+}
+$("#feature-source-add").onclick = () => addFeatureDrafts([...$("#feature-source-list").querySelectorAll("input:checked:not(:disabled)")].map(x=>x.value));
+$("#feature-source-refresh").onclick = loadAdminFeatured;
+$("#feature-source-status").onchange = () => loadFeaturePicker(Object.values(_adminFeaturedCache));
+async function promoteToFeatured(subId, name) {
+  if (!confirm('Add "' + name + '" to the Featured Editor as a draft?')) return;
+  await addFeatureDrafts([subId]);
+}
+let publicFeatureSlugs = new Map();
+function featurePath(f) {
+  return "/featured/" + encodeURIComponent(publicFeatureSlugs.get(String(f.id)) || f.id);
+}
 function featuredCardHtml(f, wide) {
   const urls = f.imageUrls || [];
   if (urls.length === 0) {
     return (
-      '<div class="featured-card featured-card--text" data-fid="' +
-      escHtml(f.id) +
-      '" data-click="viewFeatured">' +
+      '<a class="featured-card featured-card--text" href="' +
+      escHtml(featurePath(f)) +
+      '">' +
       '<div class="featured-card-copy">' +
       '<div class="featured-card-issue">' +
       escHtml(f.issue) +
@@ -1965,15 +2061,15 @@ function featuredCardHtml(f, wide) {
       escHtml((f.story || "").substring(0, 220)) +
       "</div>" +
       '<div class="featured-card-read">Read the spread</div>' +
-      "</div></div>"
+      "</div></a>"
     );
   }
   return (
-    '<div class="featured-card' +
+    '<a class="featured-card' +
     (wide ? " is-wide" : "") +
-    '" data-fid="' +
-    escHtml(f.id) +
-    '" data-click="viewFeatured">' +
+    '" href="' +
+    escHtml(featurePath(f)) +
+    '">' +
     '<img src="' +
     escHtml(urls[0]) +
     '" alt="' +
@@ -1990,7 +2086,7 @@ function featuredCardHtml(f, wide) {
     escHtml(f.photographer) +
     "</strong></div>" +
     '<div class="featured-card-read">View the spread</div>' +
-    "</div></div>"
+    "</div></a>"
   );
 }
 
@@ -2004,6 +2100,7 @@ async function loadFeatured() {
     const data = await res.json();
     _featuredLoaded = true;
     const items = data.featured || [];
+    publicFeatureSlugs = reveleFeatureLinks.map(items);
     if (items.length === 0) {
       container.innerHTML =
         '<div class="featured-empty">No features have been published yet.</div>';
@@ -2023,9 +2120,9 @@ async function loadFeatured() {
     let html = "";
     if (hero) {
       html +=
-        '<div class="featured-hero" data-fid="' +
-        escHtml(hero.id) +
-        '" data-click="viewFeatured">' +
+        '<a class="featured-hero" href="' +
+        escHtml(featurePath(hero)) +
+        '">' +
         '<img src="' +
         escHtml(hero.imageUrls[0]) +
         '" alt="' +
@@ -2043,7 +2140,7 @@ async function loadFeatured() {
         "</strong>" +
         (hero.instagram ? " &nbsp;·&nbsp; <span>" + escHtml(hero.instagram) + "</span>" : "") +
         "</div>" +
-        "</div></div>";
+        "</div></a>";
     }
     if (rest.length) {
       html +=
@@ -2073,7 +2170,17 @@ async function viewFeatured(id) {
   const view = featureView;
   window.scrollTo(0, 0);
   try {
-    const res = await fetch(`${API}/api/featured/${encodeURIComponent(id)}`, {
+    let resolvedId = id;
+    try {
+      const list = await fetch(API + "/api/featured", {signal:AbortSignal.timeout(10000)});
+      if (list.ok) {
+        const items = (await list.json()).featured || [];
+        const item = reveleFeatureLinks.find(items,id);
+        if (item) resolvedId = item.id;
+        publicFeatureSlugs = reveleFeatureLinks.map(items);
+      }
+    } catch {}
+    const res = await fetch(`${API}/api/featured/${encodeURIComponent(resolvedId)}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(30000),
     });
@@ -2081,6 +2188,8 @@ async function viewFeatured(id) {
     const data = await res.json();
     if (view !== featureView) return;
     if (!data.item) throw Error();
+    history.replaceState(null,"",featurePath(data.item));
+    document.title = data.item.series + " — " + data.item.photographer + " | Révèle";
     renderFeaturedDetail(data.item);
   } catch (err) {
     if (view !== featureView) return;

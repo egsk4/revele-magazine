@@ -1833,6 +1833,11 @@
         letter-spacing: 0.1em;
       }
       /* --- cover story (hero) --- */
+      a.featured-card, a.featured-hero { display:block; color:inherit; text-decoration:none; }
+      .feature-source-row { display:flex; align-items:center; gap:12px; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); }
+      .feature-source-row input { flex-shrink:0; accent-color:var(--gold); width:18px; height:18px; }
+      .feature-source-row span { overflow-wrap:anywhere; min-width:0; }
+      .feature-source-row small { display:block; color:var(--text-3); margin-top:4px; }
       .featured-hero {
         position: relative;
         width: 100%;
@@ -5440,6 +5445,21 @@
             </div>
 
             <div id="admin-featured-section" data-pane="featured" hidden>
+              <div class="desk-card" id="published-picker">
+                <h2 class="desk-heading">Feature published submissions</h2>
+                <p>Choose submissions to create website feature drafts. Review their photos, story and credits, then publish the ones you want.</p>
+                <div class="desk-line">
+                  <label for="feature-source-status">Submission status</label>
+                  <select id="feature-source-status"><option value="published">Published</option><option value="accepted">Accepted</option></select>
+                  <button type="button" class="btn btn-ghost" id="feature-source-refresh">Refresh</button>
+                </div>
+                <div id="feature-source-list" aria-label="Eligible submissions" style="display:grid;gap:8px;margin:14px 0"></div>
+                <div class="desk-line">
+                  <button type="button" class="btn btn-gold" id="feature-source-add" disabled>Add selected as drafts</button>
+                  <span id="feature-source-count"></span>
+                </div>
+                <p id="feature-source-message" role="status" aria-live="polite"></p>
+              </div>
               <details id="home-editor" class="desk-card">
                 <summary>Homepage photos <span id="pick-total"></span></summary>
                 <p>Select up to five photographs from published series. Each includes the photographer’s name and links to the feature.</p>
@@ -5474,7 +5494,7 @@
                     margin-bottom: 18px;
                   "
                 >
-                  Create and manage editorial features that appear on the public Featured page. Promote accepted
+                  Create and manage editorial features that appear on the public Featured page. Promote accepted or published
                   submissions with one click, or create entries manually.
                 </p>
                 <button class="btn btn-gold" style="font-size: 0.6rem" data-click="openNewFeaturedForm">
@@ -5652,13 +5672,14 @@
       <button id="compare-toggle" hidden aria-pressed="false">Pin for comparison</button>
       <img id="compare-image" alt="Pinned photograph" hidden />
     </dialog>
-    <script src="/assets/home-picks.js?v=3"></script>
+    <script src="/assets/feature-links.js?v=1"></script>
+    <script src="/assets/home-picks.js?v=4"></script>
     <script src="/assets/publication.js?v=5"></script>
     <script src="/assets/members.js?v=3"></script>
     <script src="/assets/desk.js?v=8"></script>
     <script src="/assets/site-editor.js?v=2"></script>
     <script src="/assets/checkpoints.js"></script>
-    <script src="/assets/revele.js?v=6"></script>
+    <script src="/assets/revele.js?v=7"></script>
     <script src="/assets/print-edition.js?v=5"></script>
     <script src="/assets/discount-admin.js?v=1"></script>
     <script src="/assets/contributor-admin.js?v=3"></script>
