@@ -647,6 +647,7 @@ function adminLogout(expired = false) {
   members.clearAdmin();
   desk.logout(expired);
   window.printEdition?.clear();
+  window.contributorDesk?.clear();
   window.discountAdmin?.clear();
   adminToken = null;
   window._editSub = null;
@@ -709,6 +710,7 @@ function showDesk(name) {
   if (name === "featured") loadAdminFeatured();
   if (name === "analytics") loadAnalytics();
   if (name === "print") window.printEdition?.open();
+  if (name === "contributors") window.contributorDesk?.open();
   if (name === "discounts") window.discountAdmin?.open();
   desk.open(name);
   if(name==="claims")members.claimQueue();

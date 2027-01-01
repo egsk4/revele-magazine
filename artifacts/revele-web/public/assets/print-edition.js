@@ -52,7 +52,7 @@
       try { await desk.api("print-edition","PATCH",{enabled:!data.enabled}); await publicLoad(); await open(); }
       catch(e) { status.textContent=e.message; toggle.disabled=false; }
     });
-    controls.append(toggle,link("Peecho publication",dashboard),link("Test checkout",checkout),link("Read full digital edition","/assets/print-preview.html"),button("Discounts",()=>showDesk("discounts")));
+    controls.append(toggle,link("Peecho publication",dashboard),link("Test checkout",checkout),link("Read full digital edition","/assets/print-preview.html"),button("Discounts",()=>showDesk("discounts")),button("Contributor packs",()=>showDesk("contributors")));
     card.append(status,controls,node("p","Price, shipping, refunds and production are managed in Peecho. Hiding print ordering keeps the free digital reader available and does not disable separately shared checkout links.","desk-note"));
     const analytics = node("div",null,"desk-card");
     analytics.append(node("h3","Reader activity · last 30 days"));
@@ -93,30 +93,7 @@
       table.append(body); wrapper.append(table); orders.append(wrapper);
     }
     orders.append(node("p","Only orders verified for this publication are retained. Sync historical orders by ID. Revenue and payout reports remain in Peecho.","desk-note"));
-    const packs=node("div",null,"desk-card");
-    packs.append(node("h3","Contributor release desk"),node("p","Private HD tearsheets and publication certificates are prepared. Files are held in the editor’s private Library, not on the public website. Record dispatch only after you personally send a pack.","desk-note"));
-    if(!Array.isArray(data.contributors)){packs.append(node("p","Contributor records are not available yet. Refresh after the API deploys.","desk-note"));}
-    else {
-      packs.append(node("p",data.contributors.filter(p=>p.status==="sent").length+" of "+data.contributors.length+" packs marked sent","desk-note"));
-      for(const p of data.contributors) {
-        const item=node("section",null,"desk-card");
-        item.append(node("h4",p.name+" · "+p.id),node("p",p.series+" — "+p.role),node("p","Pages "+p.pages.join(", ")+" · Credits "+p.creditPage+" · Prepared "+p.preparedAt,"desk-note"),node("p",p.pack,"desk-note"),node("p",p.status==="sent"?"Delivery recorded":"Prepared — not sent","desk-note"));
-        const mark=button(p.status==="sent"?"Reopen delivery":"Record as sent",async()=>{
-          const status=p.status==="sent"?"prepared":"sent";
-          if(!confirm(status==="sent"?"Confirm you have actually sent this contributor’s files. This does not send an email.":"Return this pack to prepared status?"))return;
-          const note=prompt("Optional delivery note (no private contact details):","");
-          if(note===null)return;
-          mark.disabled=true;
-          try {await desk.api("print-edition/contributors/"+encodeURIComponent(p.id),"POST",{status,note:note.slice(0,300)});await open();}
-          catch(e){mark.disabled=false;item.append(node("p",e.message,"desk-note"));}
-        });
-        item.append(mark);
-        const history=node("details");history.append(node("summary","Delivery history"),node("p","Prepared · "+p.preparedAt,"desk-note"));
-        for(const event of p.history||[]) history.append(node("p",new Date(event.createdAt).toLocaleString()+" · "+event.status+(event.note?" · "+event.note:""),"desk-note"));
-        item.append(history);packs.append(item);
-      }
-    }
-    panel.replaceChildren(heading,desc,card,analytics,orders,packs,button("Refresh",open));
+    panel.replaceChildren(heading,desc,card,analytics,orders,button("Refresh",open));
   }
   window.printEdition={open,publicLoad,clear(){generation++; panel.replaceChildren();}};
   publicLoad();

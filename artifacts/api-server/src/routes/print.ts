@@ -45,13 +45,24 @@ async function refreshOrder(id: string) {
 router.get("/print-edition", async (_req,res) => {
   res.json(await configuration());
 });
+async function contributorRecords() {
+  const { rows: events } = await pool.query("SELECT contributor_id AS \"contributorId\", status, note, created_at AS \"createdAt\" FROM contributor_pack_events ORDER BY id DESC");
+  const contributors = contributorPacks.map(p => ({...p, preparedAt:"2027-01-01", status:events.find(e=>e.contributorId===p.id)?.status ?? "prepared", history:events.filter(e=>e.contributorId===p.id).slice(0,20)}));
+  return contributors;
+}
+router.get("/admin/contributor-packs", requireAdmin, async (_req,res) => {
+  res.setHeader("Cache-Control","no-store");
+  try { res.json({ contributors: await contributorRecords() }); }
+  catch { res.status(503).json({error:"Contributor records are temporarily unavailable. Try again."}); }
+});
 router.get("/admin/print-edition", requireAdmin, async (_req,res) => {
   const config = await configuration();
   const { rows: orders } = await pool.query("SELECT order_id AS id,status,copies,currency,created_at AS created,updated_at AS updated FROM print_orders ORDER BY updated_at DESC LIMIT 100");
   const { rows: totals } = await pool.query("SELECT status,COUNT(*)::int AS orders,SUM(copies)::int AS copies FROM print_orders GROUP BY status ORDER BY status");
   const { rows: metrics } = await pool.query("SELECT event,COALESCE(SUM(total),0)::int AS total FROM site_metrics WHERE page='issue' AND event IN ('print_click','print_preview') AND day>(now() AT TIME ZONE 'UTC')::date-30 GROUP BY event");
-  const { rows: events } = await pool.query("SELECT contributor_id AS \"contributorId\", status, note, created_at AS \"createdAt\" FROM contributor_pack_events ORDER BY id DESC");
-  const contributors = contributorPacks.map(p => ({...p, preparedAt:"2027-01-01", status:events.find(e=>e.contributorId===p.id)?.status ?? "prepared", history:events.filter(e=>e.contributorId===p.id).slice(0,20)}));
+  let contributors;
+  try { contributors = await contributorRecords(); }
+  catch { /* Keep print settings available if the contributor store is unavailable. */ }
   res.json({ ...config, contributors, apiConfigured: !!key(), webhookConfigured: !!key() && !!secret(), orders, totals, metrics });
 });
 router.post("/admin/print-edition/contributors/:id", requireAdmin, throttled, async (req,res) => {
