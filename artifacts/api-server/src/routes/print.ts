@@ -5,7 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import { HeadObjectCommand, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { r2, R2_BUCKET } from "../lib/r2";
-import { validEmail, validMessage, mailReady, mailSender, sendContributorEmail } from "../lib/contributorMail";
+import { validEmail, validMessage, mailReady, mailSender, testRecipient, liveDeliveryReady, sendContributorEmail } from "../lib/contributorMail";
 import { requireAdmin } from "../middleware/requireAdmin";
 
 const router = Router();
@@ -56,10 +56,34 @@ async function contributorRecords() {
 }
 router.get("/admin/contributor-packs", requireAdmin, async (_req,res) => {
   res.setHeader("Cache-Control","no-store");
-  try { res.json({ contributors: await contributorRecords(), mailConfigured:mailReady(), mailSender:mailSender() }); }
+  try { res.json({ contributors: await contributorRecords(), mailConfigured:mailReady(), mailSender:mailSender(), testRecipient:testRecipient(), deliveryEnabled:liveDeliveryReady() }); }
   catch { res.status(503).json({error:"Contributor records are temporarily unavailable. Try again."}); }
 });
 const mailLimit = rateLimit({windowMs:60000,limit:12,legacyHeaders:false});
+// An isolated test-only route. The recipient is pinned on the server, not supplied
+// by the browser, and no contributor record or private file is touched.
+const testLimit=rateLimit({windowMs:60000,limit:4,legacyHeaders:false});
+router.get("/admin/contributor-email-test",requireAdmin,async(_req,res)=>{
+  const {rows}=await pool.query("SELECT request_id AS id,subject,state,created_at AS \"createdAt\" FROM contributor_mail_events WHERE contributor_id='TEST' ORDER BY created_at DESC LIMIT 10");
+  res.json({recipient:testRecipient(),sender:mailSender(),mailConfigured:mailReady(),history:rows});
+});
+router.post("/admin/contributor-email-test",requireAdmin,testLimit,async(req,res)=>{
+  const to=testRecipient();
+  if(!to)return res.status(503).json({error:"No private test recipient is configured."});
+  if(!mailReady())return res.status(503).json({error:"Zoho Mail must be authorized before a test can be sent."});
+  // Do not accept a recipient or contributor ID from the client.
+  if("to" in (req.body??{})||"contributorId" in (req.body??{})||!validMessage({...req.body,to}))return res.status(400).json({error:"Confirm a valid test subject and message."});
+  const {subject,message,requestId}=req.body;
+  const safeSubject=("[TEST] "+subject.trim()).slice(0,180);
+  const inserted=await pool.query("INSERT INTO contributor_mail_events(request_id,contributor_id,recipient,subject,state) VALUES ($1,'TEST',$2,$3,'pending') ON CONFLICT DO NOTHING RETURNING request_id",[requestId,to,safeSubject]);
+  if(!inserted.rowCount){
+    const prior=await pool.query("SELECT state FROM contributor_mail_events WHERE request_id=$1 AND contributor_id='TEST'",[requestId]);
+    return prior.rowCount?res.json({state:prior.rows[0].state,reused:true}):res.status(409).json({error:"Request already recorded."});
+  }
+  const result=await sendContributorEmail(to,safeSubject,message,null);
+  await pool.query("UPDATE contributor_mail_events SET state=$2,provider_id=$3,updated_at=now() WHERE request_id=$1 AND contributor_id='TEST'",[requestId,result.state,result.providerId??null]);
+  res.json({state:result.state});
+});
 const packKey = (p: typeof contributorPacks[number]) => "contributor-packs/issue-01/invasion-v1/"+p.id+".zip";
 async function packAvailable(p: typeof contributorPacks[number]) {
   try {
@@ -78,7 +102,7 @@ router.get("/admin/contributor-packs/:id/email", requireAdmin, async (req,res)=>
   const {rows:contacts}=await pool.query("SELECT DISTINCT name,email,series FROM submissions WHERE status='accepted' AND email IS NOT NULL AND (lower(trim(name))=lower($1) OR lower(trim(series))=lower($2)) LIMIT 20",[p.name,p.series]);
   let stored=false,storageAvailable=true;
   try{stored=await packAvailable(p);}catch{storageAvailable=false;}
-  res.json({mailConfigured:mailReady(),sender:mailSender(),stored,storageAvailable,contacts:contacts.filter(c=>validEmail(c.email)),history:rows});
+  res.json({mailConfigured:mailReady(),deliveryEnabled:liveDeliveryReady(),sender:mailSender(),stored,storageAvailable,contacts:contacts.filter(c=>validEmail(c.email)),history:rows});
 });
 router.post("/admin/contributor-packs/:id/upload",requireAdmin,mailLimit,async(req,res)=>{
   const p=contributorPacks.find(x=>x.id===req.params.id);
@@ -93,6 +117,7 @@ router.post("/admin/contributor-packs/:id/email",requireAdmin,mailLimit,async(re
   if(!p)return res.status(404).json({error:"Contributor not found."});
   if(!validMessage(req.body))return res.status(400).json({error:"Verify the recipient, subject and message and confirm before sending."});
   if(!mailReady())return res.status(503).json({error:"Connect Zoho Mail in Render before sending."});
+  if(!liveDeliveryReady())return res.status(403).json({error:"Live contributor delivery is locked while testing."});
   if(!await packAvailable(p))return res.status(409).json({error:"The corrected private pack has not been uploaded."});
   const {to,subject,message,requestId}=req.body;
   // A retry with the same request ID is never sent again. Pending/unknown delivery

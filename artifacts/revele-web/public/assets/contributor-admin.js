@@ -17,13 +17,13 @@
       catch(e) { if(e.status!==404)throw e; data=await desk.api("print-edition"); }
       if(seq!==generation||!ready())return;
       if(!Array.isArray(data.contributors)||data.contributors.length!==roster.length)throw Error("Delivery records have not synced yet.");
-      render(data.contributors,true,undefined,data.mailConfigured);
+      render(data.contributors,true,undefined,data);
     } catch(e) {
       if(seq!==generation||!ready())return;
       render(roster,false,e.message);
     }
   }
-  function render(records,live,error,mailConfigured) {
+  function render(records,live,error,config={}) {
     const intro=node("p","Issue 01 · The First Gaze. Each pack contains HD tearsheets, a publication certificate and the relevant credits page. Files are stored privately; delivery emails use expiring links. No credentials or HD files are published.","desk-note");
     const summary=node("div",null,"pack-summary");
     const sent=records.filter(p=>p.status==="sent").length;
@@ -59,8 +59,47 @@
     }
     panel.replaceChildren(heading(),intro,summary);
     if(!live){const warning=node("p","Server records unavailable. The roster below is read-only. "+(error||""),"pack-error");warning.setAttribute("role","alert");panel.append(warning);}
-    if(live&&mailConfigured===false)panel.append(node("p","Zoho Mail is not connected yet. You can prepare messages and store the private packs; sending activates once the mailbox is authorized.","pack-error"));
+    if(live&&config.mailConfigured===false)panel.append(node("p","Zoho Mail is not connected yet. You can prepare messages and store the private packs; sending activates once the mailbox is authorized.","pack-error"));
+    if(live){
+      const card=node("div",null,"pack-composer");
+      card.append(node("h3","Test email · safe mode"),node("p","Send only to your configured private test inbox. No contributor files or delivery records are used.","desk-note"));
+      if(!config.deliveryEnabled)card.append(node("p","Live contributor sending is locked while testing.","desk-note"));
+      const content=node("div",null,"pack-body");content.hidden=true;content.style.display="none";
+      card.append(button("Open test composer",()=>{content.hidden=!content.hidden;content.style.display=content.hidden?"none":"";if(!content.hidden)loadTestComposer(content);}),content);
+      panel.append(card);
+    }
     panel.append(list);
+  }
+  async function loadTestComposer(target){
+    target.replaceChildren(node("p","Loading test settings…","desk-note"));
+    try{
+      const data=await desk.api("contributor-email-test");
+      if(!ready()||!target.isConnected)return;
+      const field=(name,tag,value,max)=>{const label=node("label",name),el=node(tag);el.value=value;el.maxLength=max;label.append(el);return [label,el];};
+      const [subjectLabel,subject]=field("Subject","input","RÉVÈLE Issue 01 — publication email test",160);
+      const [bodyLabel,body]=field("Message","textarea","Hello,\n\nThis is a test of RÉVÈLE’s contributor email system for Issue 01, The First Gaze. No contributor has been contacted and no actual publication pack is attached.\n\nRÉVÈLE Editorial",12000);
+      body.rows=6;
+      const preview=node("details",null,"pack-preview"),previewText=node("pre"),status=node("p",null,"desk-note");
+      preview.append(node("summary","Preview test email"),previewText);
+      const refresh=()=>{previewText.textContent="From: "+(data.sender||"Zoho not connected")+"\nTo: "+(data.recipient||"Test inbox not configured")+"\nSubject: [TEST] "+subject.value+"\n\n"+body.value+"\n\nTEST ONLY — no contributor files or records were accessed.";};
+      subject.oninput=body.oninput=refresh;refresh();
+      const send=button("Send test email",async()=>{
+        if(!subject.value.trim()||!body.value.trim()){status.textContent="Enter a subject and message.";return;}
+        if(!confirm("Send one test email only to "+data.recipient+"?"))return;
+        send.disabled=true;status.textContent="Submitting test to Zoho…";
+        try{
+          const r=await desk.api("contributor-email-test","POST",{subject:subject.value.trim(),message:body.value,requestId:crypto.randomUUID(),confirmed:true});
+          status.textContent=r.state==="accepted"?"Test accepted by Zoho. Check the test inbox.":r.state==="failed"?"Zoho could not send this test. Verify authorization.":"Test status uncertain. Check Zoho Sent mail before retrying.";
+          if(r.state==="failed")send.disabled=false;
+        }catch(e){status.textContent=e.message+" Refresh history before retrying.";}
+      });
+      send.disabled=!data.mailConfigured||!data.recipient;
+      const history=node("ul",null,"pack-history");
+      for(const e of data.history||[])history.append(node("li",new Date(e.createdAt).toLocaleString()+" · "+e.state+" · "+e.subject));
+      if(!history.children.length)history.append(node("li","No test emails yet."));
+      status.setAttribute("role","status");
+      target.replaceChildren(node("p","To: "+(data.recipient||"Not configured"),"desk-note"),node("p","From: "+(data.sender||"Zoho not authorized"),"desk-note"),subjectLabel,bodyLabel,preview,send,status,node("b","Test history"),history);
+    }catch(e){target.replaceChildren(node("p",e.message,"pack-error"),button("Retry",()=>loadTestComposer(target)));}
   }
   async function loadComposer(p, target) {
     target.replaceChildren(node("p","Loading email and file status…","desk-note"));
@@ -102,7 +141,7 @@
           // Pending/unknown remains disabled to avoid a duplicate.
         }catch(e){message.textContent=e.message+" Check delivery history before retrying.";}
       });
-      send.disabled=!data.stored||!data.mailConfigured;
+      send.disabled=!data.stored||!data.mailConfigured||!data.deliveryEnabled;
       const upload=node("input");upload.type="file";upload.accept=".zip,application/zip";
       const uploadLabel=node("label","Store corrected ZIP privately (one-time)");uploadLabel.append(upload);
       const uploadButton=button("Upload private pack",async()=>{
@@ -123,6 +162,7 @@
       target.replaceChildren(title,status);
       if(!data.stored&&data.storageAvailable)target.append(uploadLabel,uploadButton);
       target.append(node("p","From: "+(data.sender||"Zoho Mail not connected"),"desk-note"),contact,toLabel,subjectLabel,messageLabel,preview,send,message,node("b","Email history"),logs);
+      if(!data.deliveryEnabled)target.append(node("p","Live contributor sending is locked while testing.","desk-note"));
       message.setAttribute("role","status");
     }catch(e){target.replaceChildren(node("p","Email workspace unavailable: "+e.message,"pack-error"),button("Retry",()=>loadComposer(p,target)));}
   }

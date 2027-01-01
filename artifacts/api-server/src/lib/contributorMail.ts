@@ -23,6 +23,13 @@ function configuration() {
 }
 export function mailReady() { return Boolean(configuration()); }
 export function mailSender() { return configuration()?.from ?? null; }
+export function testRecipient() {
+  const address=process.env.CONTRIBUTOR_TEST_EMAIL;
+  return validEmail(address)?address:null;
+}
+// Real delivery explicitly remains locked until the editor enables it after testing.
+export function liveDeliveryReady(){return mailReady() && process.env.CONTRIBUTOR_DELIVERY_ENABLED==="true";}
+
 export function validMessage(v: any) {
   return validEmail(v?.to) && typeof v?.subject === "string" && v.subject.trim().length > 0 &&
     v.subject.length <= 180 && !/[\r\n]/.test(v.subject) &&
@@ -43,7 +50,7 @@ async function accessToken(config: NonNullable<ReturnType<typeof configuration>>
   cachedToken = {token:data.access_token, until:Date.now()+Math.max(0,Math.min(3600,Number(data.expires_in)||3600)-120)*1000};
   return cachedToken.token;
 }
-export async function sendContributorEmail(to: string, subject: string, message: string, url: string):
+export async function sendContributorEmail(to: string, subject: string, message: string, url: string | null):
  Promise<{state:"accepted"|"failed"|"unknown"; providerId?:string}> {
   const config = configuration();
   if (!config) return {state:"failed"};
@@ -54,8 +61,8 @@ export async function sendContributorEmail(to: string, subject: string, message:
       method:"POST", redirect:"error", signal:AbortSignal.timeout(18000),
       headers:{"Authorization":"Zoho-oauthtoken "+token,"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({fromAddress:config.from,toAddress:to,subject,
-        content:message+"\n\nYour private publication pack (HD tearsheets, certificate and credits):\n"+url+
-        "\n\nThis link expires in seven days. Please keep it private.\nRÉVÈLE — revelemagazine.com",
+        content:message+(url?"\n\nYour private publication pack (HD tearsheets, certificate and credits):\n"+url+
+        "\n\nThis link expires in seven days. Please keep it private.":"\n\nTEST ONLY — no contributor files or records were accessed.")+"\nRÉVÈLE — revelemagazine.com",
         mailFormat:"plaintext",encoding:"UTF-8",askReceipt:"no"}),
     });
     const data = await response.json().catch(() => null);
