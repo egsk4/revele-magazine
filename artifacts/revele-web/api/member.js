@@ -1,5 +1,6 @@
 // The browser stays on the magazine origin, including on Safari with cross-site
 // cookies disabled. Only this fixed list of API operations may receive a session.
+import { randomUUID } from "node:crypto";
 import { API_BASE, SITE_URL } from "../seo-config.js";
 const operations = {
   signup: "members/signup",
@@ -23,7 +24,16 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Vercel-CDN-Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  const reference = randomUUID();
   const send = (status, value) => {
+    if (status >= 400) {
+      const ref = typeof value.requestId==="string" && /^[a-f0-9-]{36}$/i.test(value.requestId) ? value.requestId : reference;
+      const code = typeof value.code==="string" && /^[A-Z_0-9]{1,64}$/.test(value.code) ? value.code : ({400:"INVALID_REQUEST",401:"AUTH_REQUIRED",403:"ACCESS_DENIED",404:"NOT_FOUND",405:"METHOD_NOT_ALLOWED",409:"CONFLICT",429:"RATE_LIMITED",502:"UPSTREAM_ERROR",503:"SERVICE_UNAVAILABLE"}[status] || "REQUEST_FAILED");
+      value={...value,code,requestId:ref};
+      res.setHeader("X-Request-ID",ref);
+      const message=JSON.stringify({event:"member_proxy_error",status,code,reference:ref});
+      if(status>=500)console.error(message);else console.info(message);
+    }
     res.statusCode = status;
     res.setHeader("Content-Type", "application/json");
     res.end(JSON.stringify(value));
@@ -93,6 +103,8 @@ export default async function handler(req, res) {
     if (response.status === 401 && !publicAction) cookie("");
     if (action === "session" && response.status === 401)
       return send(200, { member: null });
+    const retryAfter = response.headers.get("Retry-After");
+    if (retryAfter && /^\d{1,5}$/.test(retryAfter))res.setHeader("Retry-After",retryAfter);
     return send(response.status, safe);
   } catch {
     return send(503, { error: "Could not reach your account. Please retry." });

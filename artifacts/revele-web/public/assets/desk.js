@@ -1,6 +1,7 @@
 // Signed-in editorial workspace. Keep secrets and review records out of public settings.
 const desk = (() => {
   const drawings = {
+    diagnostics: "M3 12h4l3-7 4 14 3-7h4",
     issues: "M3 4h8v16H3z M13 4h8v16h-8z M6 8h2 M16 8h2 M6 12h2 M16 12h2",
     claims: "M4 20v-2a6 6 0 0 1 12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 11l2 2 4-5",
     overview: "M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z",
@@ -79,7 +80,7 @@ const desk = (() => {
     const data = await r.json().catch(() => null);
     if (!r.ok || !data)
       throw Object.assign(
-        Error(data?.error || "Unable to complete the request. Try again."),
+        Error((data?.error || "Unable to complete the request. Try again.")+(data?.requestId && (r.status===404||r.status>=429)?" · Ref: "+data.requestId:"")),
         { status: r.status },
       );
     return data;
@@ -93,6 +94,7 @@ const desk = (() => {
       box(
         "panel routes",
         row("issues", "Issues", "Manage editions, calls and issue-specific review", () => showDesk("issues")),
+        row("diagnostics", "System diagnostics", "Server activity, errors and support references", () => showDesk("diagnostics")),
         row("contributors", "Contributor packs", "Tearsheets, certificates and delivery history", () => showDesk("contributors")),
         row("featured", "Curate features", "Published stories and homepage picks", () => showDesk("featured")),
         row("print", "Print edition", "Peecho orders and storefront", () => showDesk("print")),
@@ -125,10 +127,11 @@ const desk = (() => {
     $("#desk-exit").hidden = false;
     $("#p-admin").dataset.tab = name;
     document.body.classList.add("signed-in");
-    const more = ["issues", "analytics", "settings", "alerts","claims","print","discounts","featured"].includes(name);
+    const more = ["issues", "analytics", "settings", "alerts","claims","print","discounts","featured","diagnostics"].includes(name);
     $(".desk-tabs").classList.toggle("in-more", more);
     if (name === "overview") overview();
     if (name === "issues") window.issueDesk?.open();
+    if (name === "diagnostics") diagnostics();
     if (name === "analytics") traffic();
     if (name === "site" || name === "settings") siteEditor.open(name);
     if (name === "featured" && !$("#featured-heading"))
@@ -138,6 +141,28 @@ const desk = (() => {
         }),
       );
     window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  async function diagnostics() {
+    const area=$("#diagnostics-admin"), current=epoch;
+    const title=heading("System diagnostics","Operations");
+    const refresh=button("Refresh",diagnostics,"tool","refresh");
+    area.replaceChildren(title,refresh,note("Loading server activity…"));
+    try {
+      const data=await api("diagnostics");
+      if(current!==epoch||!adminToken||activeDesk!=="diagnostics")return;
+      const metric=(label,value)=>box("panel",el("small",{},label),el("h3",{},fmt(value)));
+      const stats=box("desk-columns",metric("Requests",data.requests),metric("Server errors",data.serverErrors),metric("Slow requests (2s+)",data.slowRequests),metric("DB connections waiting",data.databasePool?.waiting));
+      const log=box("panel",el("h3",{},"Recent errors and slow requests"));
+      if(!data.recent?.length)log.append(note("No recent errors or slow requests recorded."));
+      for(const e of data.recent||[]){
+        const item=box("panel",el("strong",{},e.status+" · "+e.code),note(e.method+" "+e.route+" · "+e.ms+" ms · "+new Date(e.at).toLocaleString()),note("Ref: "+e.reference),button("Copy reference",()=>navigator.clipboard.writeText(e.reference).then(()=>say("Reference copied")).catch(()=>say("Could not copy"))));
+        item.style.overflowWrap="anywhere";log.append(item);
+      }
+      area.replaceChildren(title,refresh,note("Current server instance since "+new Date(data.startedAt).toLocaleString()+". Recent events reset on redeploy. Hosting logs retain deployment history."),stats,log);
+    } catch(error) {
+      if(current!==epoch||!adminToken||activeDesk!=="diagnostics")return;
+      area.replaceChildren(title,refresh,note(error.message));
+    }
   }
   function settingsReady() {
     if (!adminToken) return;
@@ -150,7 +175,7 @@ const desk = (() => {
     siteEditor.logout(expired);
     document.body.classList.remove("signed-in");
     $("#desk-exit").hidden = true;
-    for (const id of ["overview", "website", "site-settings", "audience", "issues-admin"])
+    for (const id of ["overview", "website", "site-settings", "audience", "issues-admin","diagnostics-admin"])
       $("#" + id).replaceChildren();
   }
   function inbox(status) {

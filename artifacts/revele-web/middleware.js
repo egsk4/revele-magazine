@@ -1,4 +1,5 @@
 import "./public/assets/feature-links.js";
+import { randomUUID } from "node:crypto";
 // Vercel Routing Middleware.
 // Runs on every page request (not on /assets/* or files with an extension —
 // see the matcher below) and rewrites the static index.html's <title> and
@@ -117,10 +118,18 @@ const htmlHeaders = {
   "Cache-Control": "no-store"
 };
 
-const NOT_FOUND_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — Révèle</title><meta name="robots" content="noindex"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f5f5f7;font-family:Inter,system-ui,sans-serif;text-align:center}a{color:#c8a06a}h1{font-weight:300}</style></head><body><main><h1>Page not found</h1><p>The page you were looking for doesn't exist.</p><p><a href="/">Back to Révèle</a></p></main></body></html>`;
-const notFound = () =>
-  new Response(NOT_FOUND_HTML, { status: 404, headers: htmlHeaders });
-
+const errorPage = (status, code, title, body) => {
+  const reference = randomUUID();
+  const message = {event:"page_error",status,code,reference};
+  if (status >= 500) console.error(JSON.stringify(message));
+  else console.info(JSON.stringify(message));
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} — RÉVÈLE</title><meta name="robots" content="noindex"><style>:root{color-scheme:dark light}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#f5f5f7;font-family:system-ui,sans-serif;text-align:center}main{padding:2rem;max-width:32rem}a{color:#c8a06a}h1{font:400 clamp(2rem,8vw,4.5rem)/1 Georgia,serif;margin:1rem 0}small{display:block;margin-top:2rem;color:#b0b0b0;overflow-wrap:anywhere}nav{display:flex;justify-content:center;gap:1.5rem;flex-wrap:wrap} @media(prefers-color-scheme:light){body{background:#f5f5f7;color:#1a1a1a}a,small{color:#76572a}}</style></head><body><main><p>RÉVÈLE / ${status}</p><h1>${title}</h1><p>${body}</p><nav><a href="/">Home</a><a href="/issues">Issues</a><a href="/contact">Contact</a></nav><small>${code} · Ref: ${reference}</small></main></body></html>`;
+  return new Response(html,{status,headers:{...htmlHeaders,"X-Request-ID":reference,...(status===503?{"Retry-After":"15"}:{})}});
+};
+const notFound = (featured=false) => featured
+  ? errorPage(404,"FEATURE_NOT_FOUND","Feature unavailable","This story may have moved or is no longer published.")
+  : errorPage(404,"PAGE_NOT_FOUND","Page not found","This address does not match a page in RÉVÈLE.");
+const unavailable = () => errorPage(503,"FEATURE_TEMPORARILY_UNAVAILABLE","Please try again","The editorial service is temporarily unavailable. Your account and submissions are unaffected.");
 const htmlResponse = (html) =>
   new Response(html, { headers: htmlHeaders });
 
@@ -140,6 +149,8 @@ export async function renderPage(request,readAsset) {
 
   if (!Object.hasOwn(PAGES,path) && !PRIVATE_PATHS.includes(path) && !featuredMatch) return notFound();
 
+  const shell = Promise.resolve().then(()=>readAsset(new URL("/index.html", url.origin)))
+    .then(r=>r.ok?r.text():undefined).catch(()=>undefined);
   const publication = PRIVATE_PATHS.includes(path) ? null : await readPublication();
   const hidden = publication?.hiddenPages ?? [];
   const id = pageId(path);
@@ -151,14 +162,8 @@ export async function renderPage(request,readAsset) {
   const logo = site.media?.logo?.file ? API_BASE + "/api/site-images/" + site.media.logo.file : undefined;
   const defaultImage = site.media?.share?.file
       ? API_BASE + "/api/site-images/" + site.media.share.file : SITE_URL + DEFAULT_IMAGE_PATH;
-  let html;
-  try {
-    const staticRes = await readAsset(new URL("/index.html", url.origin));
-    if (!staticRes.ok) return undefined; // let Vercel's normal handling take over
-    html = await staticRes.text();
-  } catch {
-    return undefined;
-  }
+  let html = await shell;
+  if (!html) return undefined; // retain Vercel fallback
 
   // Preload the actual cover on Home. All other photographs wait until their
   // section is visible, including the original cover when it has been replaced.
@@ -185,7 +190,7 @@ export async function renderPage(request,readAsset) {
       if (listRes.ok) {
         const items = (await listRes.json()).featured || [];
         const item = globalThis.reveleFeatureLinks.find(items,id);
-        if (!item) return notFound();
+        if (!item) return notFound(true);
         const slug = globalThis.reveleFeatureLinks.map(items).get(String(item.id));
         const canonicalPath = "/featured/" + encodeURIComponent(slug);
         if (path !== canonicalPath) return Response.redirect(SITE_URL + canonicalPath + url.search, 301);
@@ -208,11 +213,11 @@ export async function renderPage(request,readAsset) {
         },logo);
         return htmlResponse(injectMeta(html, { title, description, image, url: canonical, jsonLd: ld }));
       }
-    } catch {
-      // Bad address encoding or API slow/asleep: fall back to the generic /featured meta (still 200, canonical to the item URL).
+    } catch (error) {
+      if(error instanceof URIError) return notFound(true);
     }
-    const f = PAGES["/featured"];
-    return htmlResponse(injectMeta(html, { title: f.title, description: f.description, image: defaultImage, url: canonical }));
+    return unavailable();
+
   }
 
   const meta = {...PAGES[path]};

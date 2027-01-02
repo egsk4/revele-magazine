@@ -130,9 +130,10 @@ const members = (() => {
       }
       throw Object.assign(
         new Error(
-          data?.error || "Could not reach your account. Please try again.",
+          (data?.error || "Could not reach your account. Please try again.") +
+          (data?.requestId && (res.status===404 || res.status>=429) ? " · Ref: "+data.requestId : ""),
         ),
-        { status: res.status },
+        { status: res.status, requestId: data?.requestId },
       );
     }
     return data;

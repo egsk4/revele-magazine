@@ -60,8 +60,8 @@ router.post("/upload-url", requireMember, uploadLimiter, async (req, res) => {
     );
     res.json({ uploadUrl, fileKey });
   } catch (err) {
-    console.error("Error generating upload URL");
-    res.status(500).json({ error: "Failed to generate upload URL" });
+    console.error("Error generating upload URL",{reference:res.getHeader("X-Request-ID"),code:"UPLOAD_LINK_FAILED"});
+    res.status(500).json({ error: "Could not prepare the photo upload. Please retry.",code:"UPLOAD_LINK_FAILED" });
   }
 });
 

@@ -6,11 +6,13 @@ import {
 import { randomUUID } from "node:crypto";
 import { r2, R2_BUCKET } from "./r2";
 import { imageHeaderMatches } from "./imageHeader";
+import { createAdmission } from "./diagnostics";
 
 export class InvalidImage extends Error {}
-export async function verifyImage(key: string, max: number) {
+export async function verifyImage(key: string, max: number, signal = AbortSignal.timeout(20000)) {
   const object = await r2.send(
     new GetObjectCommand({ Bucket: R2_BUCKET, Key: key, Range: "bytes=0-31" }),
+    {abortSignal:signal},
   );
   const size = Number(object.ContentRange?.split("/")[1]);
   if (
@@ -34,21 +36,29 @@ export async function verifyImage(key: string, max: number) {
 export async function discardCopies(keys: string[]) {
   await Promise.allSettled(
     keys.map((Key) =>
-      r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key })),
+      r2.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key }), {abortSignal:AbortSignal.timeout(15000)}),
     ),
   );
 }
 
 // Browser PUT links remain valid for several minutes. Keep a separate verified
 // object that the original PUT URL cannot modify, even during that window.
+const admission = createAdmission(3);
 export async function sealSeries(keys: string[]) {
+  const release=admission.acquire();
+  if(!release)throw Error("Image verification capacity temporarily busy");
+  try { return await sealSeriesWork(keys); }
+  finally { release(); }
+}
+async function sealSeriesWork(keys:string[]) {
+  const signal = AbortSignal.timeout(70000);
   const verified = [];
   let total = 0;
   for (let start = 0; start < keys.length; start += 4) {
     const batch = await Promise.all(
       keys
         .slice(start, start + 4)
-        .map((key) => verifyImage(key, 300 * 1024 ** 2)),
+        .map((key) => verifyImage(key, 300 * 1024 ** 2, signal)),
     );
     for (const item of batch) {
       total += item.size;
@@ -73,6 +83,7 @@ export async function sealSeries(keys: string[]) {
               ContentType: item.type,
               CacheControl: "private, no-store",
             }),
+            {abortSignal:signal},
           );
           if (!result.CopyObjectResult?.ETag) throw Error("Image copy failed");
           return Key;

@@ -45,3 +45,20 @@
   .secondskin-chapters span{padding:0 10px;font-size:.7rem}
   #p-admin .issues-grid{grid-template-columns:1fr}
 }
+
+/* A text-only announcement doesn't need the old cover's overlapping masthead. */
+body:has(#p-home:not([hidden])) > header,
+body:has(#p-home:not([hidden])) > header:not(.scrolled) {
+  margin-bottom:0; background:var(--bg); color:var(--fg);
+  box-shadow:inset 0 -1px var(--line);
+}
+#p-home .edition {padding-top:clamp(18px,3vw,42px)}
+#p-home .print-edition {margin-top:0}
+.secondskin-hero {min-height:clamp(320px,45vh,520px);padding-block:clamp(42px,6vw,78px)}
+@media(max-width:700px) {
+  .secondskin-hero {min-height:0;padding:48px 20px 42px}
+  .secondskin-hero h1 {margin-bottom:16px!important}
+  .secondskin-kicker {margin-bottom:18px!important}
+  .secondskin-question {margin-bottom:16px!important}
+  #p-home .edition {padding-top:24px}
+}

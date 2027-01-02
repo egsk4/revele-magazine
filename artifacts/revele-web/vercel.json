@@ -59,6 +59,33 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/assets/fonts/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/assets/issue-01-preview/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=60"
+        }
+      ]
+    },
+    {
+      "source": "/assets/issue-01-print-cover.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=60"
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { pool } from "@workspace/db";
+import { diagnostics } from "../lib/diagnostics";
 import { r2, R2_BUCKET } from "../lib/r2";
 import { requireAdmin } from "../middleware/requireAdmin";
 
@@ -90,5 +91,9 @@ router.get("/admin/capacity", requireAdmin, async (_req, res) => {
           "Inventory unavailable. Check R2 list permissions and database access. Try again shortly.",
       });
   }
+});
+// A lightweight snapshot only; unlike capacity inventory this makes no storage requests.
+router.get("/admin/diagnostics", requireAdmin, (_req,res)=>{
+  res.json({...diagnostics(),databasePool:{total:pool.totalCount,idle:pool.idleCount,waiting:pool.waitingCount}});
 });
 export default router;

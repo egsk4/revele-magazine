@@ -16,6 +16,7 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { requestId, errorBody, recordRequest, routeGroup } from "./lib/diagnostics";
 
 const app: Express = express();
 app.disable("x-powered-by");
@@ -44,15 +45,16 @@ app.set("trust proxy", 1);
 app.use(
   pinoHttp({
     logger,
+    genReqId: () => requestId(),
+    customLogLevel(_req,res,err) {
+      return err || res.statusCode>=500 ? "error" : res.statusCode>=400 ? "warn" : "info";
+    },
     serializers: {
       req(req) {
         return {
           id: req.id,
           method: req.method,
-          // /api/track/<email> would put personal data in the logs
-          url: req.url
-            ?.split("?")[0]
-            ?.replace(/^\/api\/track\/.*/, "/api/track/[redacted]"),
+          url: routeGroup(req.url || ""),
         };
       },
       res(res) {
@@ -63,6 +65,31 @@ app.use(
     },
   }),
 );
+// Attach a safe correlation reference even to rate-limit and validation responses.
+app.use((req, res, next) => {
+  const id = String(req.id);
+  const start = performance.now();
+  res.setHeader("X-Request-ID", id);
+  const json = res.json.bind(res);
+  let responseCode: string | undefined;
+  res.json = (body?: unknown) => {
+    if(res.statusCode >= 400) {
+      const value = errorBody(body,res.statusCode,id);
+      responseCode = String(value.code);
+      return json(value);
+    }
+    return json(body);
+  };
+  let recorded=false;
+  const finish=(aborted=false)=>{
+    if(recorded)return;
+    recorded=true;
+    recordRequest({reference:id,url:req.originalUrl,method:req.method,status:aborted?499:res.statusCode,ms:performance.now()-start,code:aborted?"CLIENT_DISCONNECTED":responseCode});
+  };
+  res.on("finish",()=>finish());
+  res.on("close",()=>finish(!res.writableFinished));
+  next();
+});
 app.use(
   cors({
     origin(origin, callback) {
@@ -72,6 +99,7 @@ app.use(
     },
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Authorization", "Content-Type"],
+    exposedHeaders: ["X-Request-ID", "Retry-After"],
     maxAge: 600,
   }),
 );
@@ -109,9 +137,17 @@ app.use((req, res, next) => {
 });
 
 app.use("/api", router);
+app.use((_req,res) => {
+  res.status(404).json({error:"The requested API endpoint does not exist.",code:"API_ROUTE_NOT_FOUND"});
+});
 
 // A rejected CORS origin (or any thrown error) gets a plain JSON reply, not an HTML stack page.
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(err);
+  // Avoid logging raw error messages which can contain storage URLs or personal data.
+  if (!err.message.startsWith("CORS:") && !(err instanceof AuthBusy)) {
+    logger.error({reference:String(req.id),route:routeGroup(req.originalUrl),kind:err.name==="Error"?"Error":"RequestError"},"Request processing failed");
+  }
   if (err instanceof AuthBusy)
     return void res
       .status(503)

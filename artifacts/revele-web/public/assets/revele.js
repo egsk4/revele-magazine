@@ -93,7 +93,10 @@ document.addEventListener("click", (e) => {
 });
 addEventListener("popstate", route);
 addEventListener("hashchange", route);
-addEventListener("scroll", prog);
+let scrollFrame = 0;
+addEventListener("scroll", () => {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; prog(); });
+}, { passive: true });
 function prog() {
   const h = document.documentElement.scrollHeight - innerHeight;
   document.getElementById("bar").style.transform = "scaleX(" + (h > 0 ? Math.max(0, scrollY / h) : 0) + ")";
@@ -347,11 +350,12 @@ function enter() {
 
 let SUBMISSION_DEADLINE;
 async function checkBackend() {
+  const counter = $("#sub-counter");
+  if (!counter || !counter.getClientRects().length) return;
   try {
-    const res = await fetch(API + "/api/count");
+    const res = await fetch(API + "/api/count", {signal:AbortSignal.timeout(8000)});
     if (!res.ok) throw Error();
     const { count } = await res.json();
-    const counter = $("#sub-counter");
     counter.textContent = count.toLocaleString("en");
     if (!calm)
       counter.animate(
@@ -435,17 +439,29 @@ async function uploadFileToR2(file, onProgress) {
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
     };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("Upload failed")));
-    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(Object.assign(new Error("Upload failed"),{retryable:[403,408,429].includes(xhr.status)||xhr.status>=500})));
+    xhr.onerror = () => reject(Object.assign(new Error("Upload failed"),{retryable:true}));
     let timer;
     const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>xhr.abort(),90000)};
     xhr.upload.addEventListener("progress",arm);
-    xhr.onabort=xhr.ontimeout=()=>reject(new Error("Upload failed"));
+    xhr.onabort=xhr.ontimeout=()=>reject(Object.assign(new Error("Upload failed"),{retryable:true}));
     xhr.onloadend=()=>clearTimeout(timer);
     xhr.send(file);arm();
   });
 
   return data.fileKey;
+}
+
+// Safe retry: only an individual temporary upload, never an unconfirmed final submission.
+async function uploadWithRetry(file, stillHere) {
+  for (let attempt=0; attempt<3; attempt++) {
+    if (!stillHere()) throw Error("Session changed");
+    try { return await uploadFileToR2(file); }
+    catch (error) {
+      if (attempt===2 || !(error.retryable || [408,429,500,502,503,504].includes(error.status) || error.name==="TimeoutError" || error instanceof TypeError)) throw error;
+      await new Promise(resolve=>setTimeout(resolve, 700*2**attempt+Math.random()*300));
+    }
+  }
 }
 
 async function submitForm() {
@@ -519,22 +535,27 @@ async function submitForm() {
     const stillHere=()=>members.username===username&&state===checkpoints.current;
     let data=state.pending ? await members.request("receipt",{intent}) : null;
     if(!data?.id){
-      const fileKeys = [];
-      for(let i=0;i<files.length;i++){
+      const fileKeys = new Array(files.length);
+      // Two concurrent uploads keep slower devices responsive. Save every completed
+      // batch even when another file fails, and preserve the photographer's ordering.
+      for(let start=0;start<files.length;start+=2){
         if(!stillHere())throw Error("Session changed");
-        const file=files[i];
-        let cached=state.files.get(file);
-        if(!cached||cached.until<=Date.now()){
+        const batch=files.slice(start,start+2);
+        progressEl.textContent="Uploading "+(start+1)+"–"+(start+batch.length)+" of "+files.length+" images…";
+        const results=await Promise.allSettled(batch.map(async (file)=>{
+          let cached=state.files.get(file);
+          if(cached&&cached.until>Date.now())return cached;
           if(file.key)throw Error("expired");
-          progressEl.textContent="Uploading image "+(i+1)+" of "+files.length+"…";
-          const until=Date.now()+23*3600000;
-          const key=await uploadFileToR2(file);
-          if(!stillHere())throw Error("Session changed");
-          cached={key,until};
-          state.files.set(file,cached);
-          if(!await checkpoints.save())throw Error("draft");
+          const key=await uploadWithRetry(file,stillHere);
+          return {key,until:Date.now()+23*3600000};
+        }));
+        if(!stillHere())throw Error("Session changed");
+        for(let i=0;i<results.length;i++)if(results[i].status==="fulfilled"){
+          const cached=results[i].value;state.files.set(batch[i],cached);fileKeys[start+i]=cached.key;
         }
-        fileKeys.push(cached.key);
+        if(!await checkpoints.save())throw Error("draft");
+        const failed=results.find(result=>result.status==="rejected");
+        if(failed)throw failed.reason;
       }
       progressEl.textContent="Finalizing submission…";
       btnTxt.textContent="Sending…";
@@ -544,7 +565,18 @@ async function submitForm() {
         data=await members.request("submit",{intent,username,name,email,instagram:insta,series:title,credits,story,issue,files:fileKeys,revision,consent:document.getElementById("agree").checked});
       }catch(err){
         if(!stillHere())throw err;
-        data=await members.request("receipt",{intent}).catch(()=>null);
+        const checkReceipt=()=>members.request("receipt",{intent}).catch(()=>null);
+        data=await checkReceipt();
+        if(!data?.id && (!err.status || err.status>=500)){
+          progressEl.textContent="Checking whether your submission was received…";
+          for(const delay of [1200,2500,5000]){
+            if(!stillHere())throw err;
+            await new Promise(resolve=>setTimeout(resolve,delay));
+            if(!stillHere())throw err;
+            data=await checkReceipt();
+            if(data?.id)break;
+          }
+        }
         if(!data?.id){
           if(err.status===400||err.status===409){
             for(const file of files)state.files.delete(file);

@@ -37,7 +37,15 @@ export const PRIVATE_PATHS = ["/admin"];
 export const pageId = path => path === "/" ? "home" : path === "/issues" ? "issue" : path.startsWith("/featured/") ? "featured" : path.slice(1);
 export const OPTIONAL_PAGES = Object.keys(PAGES).map(pageId);
 
-export async function readPublication() {
+let publicationInFlight;
+export function readPublication() {
+  if (publicationInFlight) return publicationInFlight;
+  const pending=fetchPublication();
+  publicationInFlight=pending;
+  pending.finally(()=>{if(publicationInFlight===pending)publicationInFlight=undefined;});
+  return pending;
+}
+async function fetchPublication() {
   try {
     const r = await fetch(API_BASE + "/api/settings", {cache:"no-store",signal:AbortSignal.timeout(2800)});
     if (r.ok) {
