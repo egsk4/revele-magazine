@@ -15,8 +15,8 @@
     const text = isOpen ? "Issue 02 · Submissions open" : current ? "Issue 02 · Submissions closed" : "Issue 02 · In development";
     document.querySelectorAll("[data-issue02-state]").forEach(node => node.textContent = text);
     document.querySelectorAll("[data-issue02-note]").forEach(node => {
-      node.textContent = isOpen ? "The submission window is open. Review the guidelines before sending your series." :
-        "Our next submission window will be announced. The full inaugural issue remains available.";
+      node.textContent = isOpen ? "Submissions open." :
+        "Submission dates to be announced.";
     });
     document.querySelectorAll(".secondskin-submit").forEach(node => node.hidden = !isOpen);
   }

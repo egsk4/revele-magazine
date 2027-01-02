@@ -55,3 +55,14 @@ test("synthetic CMS copy entries without a parent do not interrupt publication s
   assert.equal(ctx.words({key:"home-closed",original:"Submissions closed"}),"Submissions closed");
   assert.equal(ctx.words({key:"archive",original:"Issue 01 — The First Gaze",parent:{closest:()=>true}}),"Issue 01 — The First Gaze");
 });
+
+test("the new teaser follows the selected theme and contains only the essential announcement",()=>{
+  const css=readFileSync(new URL("../public/assets/second-skin.css",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+  assert.match(css,/\.secondskin-hero,\.secondskin-brief\s*\{\s*color:var\(--text\); background:var\(--bg\)/);
+  assert.doesNotMatch(css,/background:\s*#(?:fff|f5f5f7)\b/i);
+  const hero=html.slice(html.indexOf('class="secondskin-hero"'),html.indexOf('class="cover legacy-issue"'));
+  assert.match(hero,/Second <i>Skin<\/i>/);
+  assert.equal((hero.match(/<p\b/g)||[]).length,2);
+  assert.doesNotMatch(hero,/secondskin-fold|secondskin-edition|secondskin-baseline/);
+});
