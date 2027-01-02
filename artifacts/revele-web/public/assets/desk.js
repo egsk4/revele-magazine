@@ -1,6 +1,7 @@
 // Signed-in editorial workspace. Keep secrets and review records out of public settings.
 const desk = (() => {
   const drawings = {
+    issues: "M3 4h8v16H3z M13 4h8v16h-8z M6 8h2 M16 8h2 M6 12h2 M16 12h2",
     claims: "M4 20v-2a6 6 0 0 1 12 0v2 M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 11l2 2 4-5",
     overview: "M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z",
     inbox: "M3 13l3-9h12l3 9v7H3z M3 13h5l2 3h4l2-3h5",
@@ -91,6 +92,7 @@ const desk = (() => {
       heading("More", "Editorial tools"),
       box(
         "panel routes",
+        row("issues", "Issues", "Manage editions, calls and issue-specific review", () => showDesk("issues")),
         row("contributors", "Contributor packs", "Tearsheets, certificates and delivery history", () => showDesk("contributors")),
         row("featured", "Curate features", "Published stories and homepage picks", () => showDesk("featured")),
         row("print", "Print edition", "Peecho orders and storefront", () => showDesk("print")),
@@ -123,9 +125,10 @@ const desk = (() => {
     $("#desk-exit").hidden = false;
     $("#p-admin").dataset.tab = name;
     document.body.classList.add("signed-in");
-    const more = ["analytics", "settings", "alerts","claims","print","discounts","featured"].includes(name);
+    const more = ["issues", "analytics", "settings", "alerts","claims","print","discounts","featured"].includes(name);
     $(".desk-tabs").classList.toggle("in-more", more);
     if (name === "overview") overview();
+    if (name === "issues") window.issueDesk?.open();
     if (name === "analytics") traffic();
     if (name === "site" || name === "settings") siteEditor.open(name);
     if (name === "featured" && !$("#featured-heading"))
@@ -139,6 +142,7 @@ const desk = (() => {
   function settingsReady() {
     if (!adminToken) return;
     if (activeDesk === "overview") overview();
+    if (activeDesk === "issues") window.issueDesk?.open();
     if (["site", "settings"].includes(activeDesk)) siteEditor.open(activeDesk);
   }
   function logout(expired) {
@@ -146,7 +150,7 @@ const desk = (() => {
     siteEditor.logout(expired);
     document.body.classList.remove("signed-in");
     $("#desk-exit").hidden = true;
-    for (const id of ["overview", "website", "site-settings", "audience"])
+    for (const id of ["overview", "website", "site-settings", "audience", "issues-admin"])
       $("#" + id).replaceChildren();
   }
   function inbox(status) {
@@ -226,6 +230,7 @@ const desk = (() => {
     );
     const jobs = box(
       "panel routes",
+      row("issues", "Manage issues", "Issue 02 · Second Skin", () => showDesk("issues")),
       row("contributors", "Contributor packs", "Tearsheets, certificates and delivery records", () => showDesk("contributors")),
       row("site", "Edit website", "Photos, copy and page previews", () =>
         showDesk("site"),

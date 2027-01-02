@@ -163,8 +163,7 @@ export async function renderPage(request,readAsset) {
   // Preload the actual cover on Home. All other photographs wait until their
   // section is visible, including the original cover when it has been replaced.
   if (path === "/" && publication && fallback) {
-    const heroFile = site.media?.hero1?.file;
-    const cover = heroFile ? API_BASE + "/api/site-images/" + heroFile : "/assets/mood-02.jpg";
+    const cover = "/assets/issue-01-print-cover.jpg";
     html = rep(html, "</head>", `<link rel="preload" as="image" href="${escapeHtml(cover)}" fetchpriority="high"></head>`);
   }
   const canonical = SITE_URL + path;
@@ -219,9 +218,9 @@ export async function renderPage(request,readAsset) {
   const meta = {...PAGES[path]};
   if(site.titles?.[id])meta.title=site.titles[id];
   if(site.descriptions?.[id])meta.description=site.descriptions[id];
-  if (callClosed(publication) && ["opencall","submit"].includes(id)) {
-    meta.title = "Submissions closed — Révèle";
-    meta.description = "This call for photographs has closed.";
+  if (callClosed(publication) && id === "submit") {
+    meta.title = "Submissions closed — RÉVÈLE";
+    meta.description = "Second Skin, Issue 02, is in development. Check the editorial brief for updates.";
   }
   if(!fallback){meta.title="Révèle";meta.description="The magazine is offline.";}
   return htmlResponse(

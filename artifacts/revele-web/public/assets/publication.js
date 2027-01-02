@@ -73,6 +73,7 @@ const publication = (() => {
   const now = () => Date.now() + offset;
   const isOpen = () =>
     visibilityReady &&
+    window.issueDesk?.issueKey(current.issue || "Issue 01") === "02" &&
     !hiddenPages.has("submit") &&
     SUBMISSION_DEADLINE !== undefined &&
     (!SUBMISSION_DEADLINE || now() < SUBMISSION_DEADLINE.getTime());
@@ -247,9 +248,9 @@ const publication = (() => {
   function words(t) {
     return (
       current.copy?.[t.key] ??
-      t.original
+      (t.parent.closest("[data-fixed-issue]") ? t.original : t.original
         .replaceAll("Issue 01", current.issue || "Issue 01")
-        .replaceAll("The First Gaze", current.title || "The First Gaze")
+        .replaceAll("The First Gaze", current.title || "The First Gaze"))
     );
   }
   function restoreLabel(parent) {
@@ -267,12 +268,12 @@ const publication = (() => {
     const name = site.title || "The First Gaze",
       parts = name.trim().split(/\s+/),
       last = parts.pop();
-    for (const title of all(".cover-copy h1,.issue-note h2")) {
+    for (const title of all(".cover-copy h1")) {
       title.replaceChildren(parts.join(" "));
       if (parts.length) title.append(title.tagName === "H1" ? el("br") : " ");
       title.append(el("i", {}, last));
     }
-    $("#f-issue").textContent = name;
+    $("#f-issue").textContent = "Second Skin";
     $(".cover").setAttribute("aria-label", issueLabel());
     $(".edition .specs").setAttribute(
       "aria-label",
@@ -346,6 +347,7 @@ const publication = (() => {
   }
   function updateCall() {
     const state = !visibilityReady ? "unknown" : isOpen() ? "open" : "closed";
+    window.issueDesk?.syncPublic(state, current);
     if (lastCall === state) return;
     lastCall = state;
     document.documentElement.dataset.call = state;

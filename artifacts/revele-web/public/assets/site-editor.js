@@ -314,6 +314,8 @@ const siteEditor = (() => {
       ["issue", "title"].some((k) => site[k] !== undefined && !site[k].trim())
     )
       return "Add the issue number and title under Brand & footer.";
+    if (!draft.hiddenPages.includes("submit") && (!draft.deadline || Date.parse(draft.deadline) > publication.now()) && (window.issueDesk.issueKey(site.issue) !== "02" || !draft.deadline))
+      return "Use Admin → Issues to activate Second Skin with an approved future deadline.";
     if (draft.deadline === "")
       return "Choose a valid date in Settings or open without a deadline.";
     return "";

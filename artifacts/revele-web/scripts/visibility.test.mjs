@@ -25,7 +25,7 @@ test("the sitemap follows visibility while the call is open", async (t) => {
   const pages = ["press"];
   t.mock.method(globalThis, "fetch", async (url) =>
     String(url).endsWith("/settings")
-      ? Response.json({ hiddenPages: pages })
+      ? Response.json({ hiddenPages: pages, site: { issue: "Issue 02" }, deadline: "2099-01-01T00:00:00Z" })
       : Response.json({ featured: [] }),
   );
   let xml;
@@ -113,7 +113,7 @@ test("published content cannot break out of the settings script", async (t) => {
   );
 });
 
-test("preload only the current cover on the visible home page", async (t) => {
+test("preload the published Issue 01 cover on the visible home page", async (t) => {
   const config = {
     hiddenPages: [],
     site: { media: { hero1: { file: "cover.jpg" } } },
@@ -127,7 +127,7 @@ test("preload only the current cover on the visible home page", async (t) => {
     middleware(new Request("https://example.org" + path)).then((r) => r.text());
   assert.match(
     await request("/"),
-    /as="image" href="[^"]+\/site-images\/cover.jpg"/,
+    /as="image" href="\/assets\/issue-01-print-cover.jpg"/,
   );
   assert.doesNotMatch(await request("/status"), /as="image"/);
   config.hiddenPages = OPTIONAL_PAGES;

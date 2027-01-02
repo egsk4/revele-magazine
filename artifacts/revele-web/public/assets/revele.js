@@ -62,7 +62,7 @@ function go(k) {
   const title =
     { home: "Visual Arts Magazine", opencall: "Open Call", "featured-detail": "Featured", faq: "FAQ" }[k] ||
     k[0].toUpperCase() + k.slice(1);
-  if (initialRouteDone) document.title = title + " — Révèle";
+  if (initialRouteDone) document.title = k === "opencall" ? "Second Skin — RÉVÈLE Issue 02" : k === "issue" ? "Issues — RÉVÈLE" : title + " — Révèle";
   publication.visit(k);
   if (k === "issue" || k === "home") window.printEdition?.publicLoad();
   members.visit(k);
@@ -369,7 +369,7 @@ let hiddenPages = new Set(["mood"]), visibilityReady = false;
 function loadDeadline() {return publication.load();}
 function checkDeadline() {publication.updateCall();}
 function renderDeadline() {
-  if (!SUBMISSION_DEADLINE) {
+  if (!SUBMISSION_DEADLINE || window.issueDesk?.issueKey(publication.live?.site?.issue) !== "02") {
     $("#oc-deadline-long").textContent = "To be announced";
     return;
   }
@@ -676,6 +676,7 @@ function adminLogout(expired = false) {
   $("#nf-image-thumbs").replaceChildren();
   $("#admin-search").value = "";
   $("#inbox-view").value = "";
+  $("#inbox-issue").value = "";
   $("#admin-sort").value = "newest";
   setFilter("", false);
   $("#admin-list").replaceChildren();
@@ -838,9 +839,12 @@ setInterval(() => {
   )
     loadAlerts();
 }, 30000);
+document.getElementById("inbox-issue").addEventListener("change", () => { filterInbox(); loadAdminStats(); });
 function filterInbox() {
   const view = $("#inbox-view").value;
-  const shown = inboxRows.filter((s) =>
+  const selectedIssue = $("#inbox-issue").value;
+  const scoped = inboxRows.filter(s => !selectedIssue || window.issueDesk.issueKey(s.issue) === selectedIssue);
+  const shown = scoped.filter((s) =>
     view === "unread" ? !s.isRead : view === "rated" ? s.rating >= 4 : view === "notes" ? Boolean(s.notes) : true,
   );
   if ($("#admin-sort").value === "rating") shown.sort((a, b) => (b.rating || 0) - (a.rating || 0));
@@ -849,6 +853,8 @@ function filterInbox() {
   renderAdminList(shown);
 }
 function clearInbox() {
+  $("#inbox-issue").value = "";
+  loadAdminStats();
   $("#inbox-view").value = "";
   $("#admin-search").value = "";
   $("#admin-sort").value = "newest";
@@ -935,10 +941,18 @@ async function loadAdmin() {
 
 async function loadAdminStats() {
   if (!adminToken) return;
+  const session = adminToken, issue = $("#inbox-issue").value;
+  for(const stat of ["total","received","reviewing","shortlist","accepted","declined","published"]) document.getElementById("st-"+stat).textContent = "—";
   try {
+    if(issue){
+      const {submissions}=await desk.api("subs");
+      if(session !== adminToken || $("#inbox-issue").value !== issue) return;
+      window.issueDesk.updateStats(submissions.filter(s=>window.issueDesk.issueKey(s.issue)===issue));
+      return;
+    }
     const res = await fetch(`${API}/api/admin/stats`, { headers: { Authorization: `Bearer ${adminToken}` } });
     const data = await res.json();
-    if (!res.ok || !adminToken) return;
+    if (!res.ok || session !== adminToken || $("#inbox-issue").value !== issue) return;
     document.getElementById("st-total").textContent = data.total;
     document.getElementById("st-received").textContent = data.received;
     document.getElementById("st-reviewing").textContent = data.reviewing;
@@ -982,7 +996,7 @@ function renderAdminList(subs) {
     });
     const isNew = adminPrevLoginTime && new Date(sub.createdAt) > adminPrevLoginTime;
     const canFeature = ["accepted","shortlist","published"].includes(sub.status);
-    row.innerHTML = `<div class="admin-row-top"><div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0"><input type="checkbox" class="admin-cb" data-change="toggleBulk" data-row="${escHtml(sub.id)}" style="margin-top:5px"><div style="flex:1;min-width:0"><div class="admin-row-name">${escHtml(sub.name)}${isNew ? '<span class="new-badge">NEW</span>' : ""}${sub.notes ? '<span class="notes-dot" title="Has notes"></span>' : ""}${sub.consentAt ? "" : '<span class="new-badge" style="background:var(--err);color:#fff" title="No consent record">NO CONSENT</span>'}</div><div class="admin-row-series">${escHtml(sub.series)}</div><div class="admin-row-email">${escHtml(sub.email)}</div><div style="margin-top:5px">${renderStarsHtml(sub.id, sub.rating || 0)}</div></div></div><div class="admin-row-actions"><select class="admin-select" data-change="updateSubStatus" data-row="${escHtml(sub.id)}">${statuses.map((s) => '<option value="' + s + '"' + (sub.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>").join("")}</select><button class="admin-view-btn" data-click="markAsRead" data-row="${escHtml(sub.id)}">View</button>${canFeature ? '<button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px;color:var(--gold);border-color:rgba(200,160,106,0.4)" data-sid="' + escHtml(sub.id) + '" data-sname="' + escHtml(sub.name) + '" data-click="promoteToFeatured">★ Feature</button>' : ""}<button class="admin-del-btn" data-sid="${escHtml(sub.id)}" data-sname="${escHtml(sub.name)}" data-click="deleteSub">Delete</button></div></div><div class="admin-row-bottom"><span class="admin-id">ID: ${escHtml(sub.id.substring(0, 8))}…</span><span class="admin-date">${date}</span>${sub.instagram ? '<span class="admin-insta">' + escHtml(sub.instagram) + "</span>" : ""}<span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div>`;
+    row.innerHTML = `<div class="admin-row-top"><div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0"><input type="checkbox" class="admin-cb" data-change="toggleBulk" data-row="${escHtml(sub.id)}" style="margin-top:5px"><div style="flex:1;min-width:0"><div class="admin-row-name">${escHtml(sub.name)}${isNew ? '<span class="new-badge">NEW</span>' : ""}${sub.notes ? '<span class="notes-dot" title="Has notes"></span>' : ""}${sub.consentAt ? "" : '<span class="new-badge" style="background:var(--err);color:#fff" title="No consent record">NO CONSENT</span>'}</div><div class="admin-row-series">${escHtml(sub.series)}</div><div class="admin-row-email">${escHtml(sub.email)}</div><div style="margin-top:5px">${renderStarsHtml(sub.id, sub.rating || 0)}</div></div></div><div class="admin-row-actions"><select class="admin-select" data-change="updateSubStatus" data-row="${escHtml(sub.id)}">${statuses.map((s) => '<option value="' + s + '"' + (sub.status === s ? " selected" : "") + ">" + s.charAt(0).toUpperCase() + s.slice(1) + "</option>").join("")}</select><button class="admin-view-btn" data-click="markAsRead" data-row="${escHtml(sub.id)}">View</button>${canFeature ? '<button class="btn btn-ghost" style="font-size:0.5rem;padding:5px 10px;color:var(--gold);border-color:rgba(200,160,106,0.4)" data-sid="' + escHtml(sub.id) + '" data-sname="' + escHtml(sub.name) + '" data-click="promoteToFeatured">★ Feature</button>' : ""}<button class="admin-del-btn" data-sid="${escHtml(sub.id)}" data-sname="${escHtml(sub.name)}" data-click="deleteSub">Delete</button></div></div><div class="admin-row-bottom"><span class="admin-id">ID: ${escHtml(sub.id.substring(0, 8))}…</span><span class="admin-date">${date}</span><span class="admin-date">${escHtml(sub.issue || "Unassigned")}</span>${sub.instagram ? '<span class="admin-insta">' + escHtml(sub.instagram) + "</span>" : ""}<span class="status-badge ${escHtml(sub.status)}">${escHtml(sub.status)}</span></div>`;
     row.querySelector(".admin-cb").setAttribute("aria-label", "Select " + sub.series);
     row.querySelector(".admin-select").setAttribute("aria-label", "Status of " + sub.series);
     row

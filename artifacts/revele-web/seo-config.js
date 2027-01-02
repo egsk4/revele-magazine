@@ -17,9 +17,9 @@ export const ORG = {
 
 // Public, indexable pages. Private routes (e.g. /admin) are deliberately absent.
 export const PAGES = {
-  "/": { title: "RÉVÈLE — Independent Fashion & Photography Magazine", description: "RÉVÈLE is an independent magazine exploring fashion, culture and identity through photography. Discover Issue 01: The First Gaze and the stories behind the image." },
+  "/": { title: "RÉVÈLE — Independent Fashion & Photography Magazine", description: "RÉVÈLE is an independent magazine exploring fashion, culture and identity through photography. Discover The First Gaze, our free inaugural issue, and Second Skin, RÉVÈLE Issue 02 in development." },
   "/about": { title: "About Révèle — The Story Behind the Image", description: "Révèle is dedicated to the story that lives behind the photograph — the moment before the shutter, the world the photographer carried into the frame, the silence after." },
-  "/issues": { title: "The First Gaze — RÉVÈLE Issue 01 | Free Digital Magazine & Print", description: "Discover RÉVÈLE Issue 01: The First Gaze, a 48-page fashion and photography magazine featuring nine photographers. Read all 48 pages free online and order the collectible print edition." },
+  "/issues": { title: "RÉVÈLE Issues — The First Gaze & Second Skin", description: "Read The First Gaze free or collect it in print, and explore Second Skin, the creative direction for RÉVÈLE Issue 02." },
   "/mood": { title: "Mood — The Aesthetic of Révèle", description: "A visual mood board of the tone and texture Révèle is drawn to: the quiet, the overlooked, the tender." },
   "/submit": { title: "Submit Your Photography — Révèle", description: "Submit your photography, and optionally the story behind it, for consideration in an upcoming issue of Révèle." },
   "/guidelines": { title: "Submission Guidelines — Révèle", description: "Review the image formats, series length, team credits and submission requirements for Révèle." },
@@ -29,7 +29,7 @@ export const PAGES = {
   "/terms": { title: "Terms of Service — Révèle", description: "The terms that apply to using the Révèle website and submitting work for publication." },
   "/privacy": { title: "Privacy Policy — Révèle", description: "How Révèle collects, uses and protects personal data from submissions and the website." },
   "/press": { title: "Press & Brand Assets — Révèle", description: "Press and media resources for Révèle, a visual arts magazine based in Doha, Qatar." },
-  "/opencall": { title: "Open Call — Issue 01: The First Gaze — Révèle", description: "Révèle's open call for photographers: the theme of Issue 01, The First Gaze, the requirements, and the submission deadline." },
+  "/opencall": { title: "Second Skin — Issue 02 Editorial Brief — RÉVÈLE", description: "Discover Second Skin: dress, the body and identity. Learn the creative direction and check the current submission status." },
   "/featured": { title: "Featured Photographers — Révèle", description: "Editorial features from photographers whose work has been selected for Révèle, each with the full story behind the series." },
 };
 export const PRIVATE_PATHS = ["/admin"];
@@ -53,5 +53,5 @@ export async function hiddenPages() {
   return (await readPublication())?.hiddenPages ?? ["mood"];
 }
 export function callClosed(config){
-  return !config || config.hiddenPages.includes("submit") || !!(config.deadline && Date.parse(config.deadline)<=Date.now());
+  return !config || !/^issue\s*0?2$/i.test(config.site?.issue || "") || config.hiddenPages.includes("submit") || !!(config.deadline && Date.parse(config.deadline)<=Date.now());
 }
