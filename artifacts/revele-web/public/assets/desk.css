@@ -51,8 +51,9 @@ body:is(.offline, :has(#p-admin:not([hidden])))
   width: min(394px, 100% - 32px);
   max-height: 80dvh;
   overflow: auto;
-  background: #f7f4ee;
-  color: #1a1714;
+  background: var(--bg-2);
+  border: 1px solid var(--border-2);
+  color: var(--text);
   box-shadow: 0 10px 50px #0005;
   padding: 22px;
   border-radius: 16px;
@@ -68,7 +69,7 @@ body:is(.offline, :has(#p-admin:not([hidden])))
   font:
     400 13px/1.5 Inter,
     sans-serif;
-  color: #433f39;
+  color: var(--text-2);
   margin: 9px 0 16px;
 }
 #consent > div {
@@ -82,14 +83,14 @@ body:is(.offline, :has(#p-admin:not([hidden])))
   color: inherit;
   font-size: 13px;
   box-shadow: none;
-  border: 1px solid #77716a;
+  border: 1px solid var(--border-2);
   min-height: 46px;
   padding: 6px;
 }
 #consent > div button:hover,
 #consent > div button:focus-visible {
-  background: #241f1a;
-  color: white;
+  background: var(--gold);
+  color: var(--bg);
 }
 #preferences,
 button[data-legal] {
