@@ -248,7 +248,7 @@ const publication = (() => {
   function words(t) {
     return (
       current.copy?.[t.key] ??
-      (t.parent.closest("[data-fixed-issue]") ? t.original : t.original
+      (t.parent?.closest("[data-fixed-issue]") ? t.original : t.original
         .replaceAll("Issue 01", current.issue || "Issue 01")
         .replaceAll("The First Gaze", current.title || "The First Gaze"))
     );
@@ -518,7 +518,11 @@ const publication = (() => {
       return true;
     } catch {
       if (version !== request || previewing) return;
-      if (!live) loading(true);
+      if (!live || document.documentElement.classList.contains("booting")) {
+        live = null;
+        visibilityReady = false;
+        loading(true);
+      }
       else if (active !== "admin" && lastCall !== "closed") {
         visibilityReady = false;
         updateCall();

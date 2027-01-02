@@ -46,3 +46,12 @@ test("the published reader and checkout remain in the archive",()=>{
   assert.match(html,/id="inbox-issue"/);
   assert.match(html,/id="issues-admin"/);
 });
+
+test("synthetic CMS copy entries without a parent do not interrupt publication startup",()=>{
+  const js=readFileSync(new URL("../public/assets/publication.js",import.meta.url),"utf8");
+  const functionSource=js.slice(js.indexOf("  function words(t)"),js.indexOf("  function restoreLabel"));
+  const ctx={current:{issue:"Issue 02",title:"Second Skin"}};
+  vm.runInNewContext(functionSource,ctx);
+  assert.equal(ctx.words({key:"home-closed",original:"Submissions closed"}),"Submissions closed");
+  assert.equal(ctx.words({key:"archive",original:"Issue 01 — The First Gaze",parent:{closest:()=>true}}),"Issue 01 — The First Gaze");
+});
